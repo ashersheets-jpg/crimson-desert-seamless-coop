@@ -5,6 +5,11 @@ One-PC testing uses the echo peer ("stand-in"): build/port3479/*.sh; after every
 test save Out, shipped cdmp.ini restored.
 
 ## Waiting on the user (kept current)
+- 2026-11-30 18:50 BACK FROM THE BREAK (the owner). NOTHING NEW TO DECIDE. The owner confirmed from Brycecco's video
+  that the HOST takes no damage in boss fights (B07 / T13). The Spacewar question below is closed (the owner answered
+  Borque; he sorted it out). One DM from Noah on the account is left unopened for the owner. New: a live roadmap page
+  for the owner's phone (https://claude.ai/artifact/Y7eo5JVW4CuH4ZPd4hZ5PS, private to the owner): its rows are
+  updated by me through the page's data store as work lands (status, tasks, log; "Time estimate (2026-11-30)").
 - 2026-11-26 16:45 RESUMED (the limit reset at 16:40). The four helpers resumed; pins84.py applied. The Spacewar
   QUESTION below still waits for you (Borque, 20:35 UTC in #play-testing-feedback: "I sent you a dm about a problem that
   is now avoiding us to make more testing"; not answered by me).
@@ -12200,3 +12205,27 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
 - 19:17 pp71 (the full checklist, 31 steps) started on c0e832b6: hostrevive u2revive fall armwrest shop chest static real
   fresh xess fsr latehook display lowsave stall revive loot crime leave door farfight farfight2 newsave solostart mounts
   mountfight nosave retry stuck mismatch lagrun.
+- 19:17 Discord (read only, the pass runs): #general PapiHongo (00:11 UTC) still has no partner to test with. To post
+  after the pass: a short reply (the game update switched today's builds off; the 3840 build is in testing;
+  #find-a-co-op-partner). #play-testing-feedback, DMs: nothing new.
+- 19:28 pp71-hostrevive 53/0 (shots: the popup closed, the host back at its checkpoint, the guest 116 m away).
+- 19:37 pp71-u2revive 43/12: the GUEST'S GAME CRASHED at 19:36:30 (an access violation in the game's own code,
+  CrimsonDesert.exe+0x3E74F73 reading 0x138; stack 0x169C97A <- 0x35BAA05 <- 0x42C1240 <- 0x16B96F2 <- 0x16B80FE <- thread
+  0x16C39CF; the second exception is our crash capture's own guarded read, guest_s3.cpp:159). The guest lay dead from
+  19:35:58 (killfriend; our revive screen up, input held), the host teleported 430 m away at 19:36:27 (the step's
+  script), the crash came 3 s later, BEFORE the test's U (19:36:45). The same sequence passed on 3732 (pp65b). Around
+  it the guest routed the host's 2292 / 2380 sequencer Acks to the host character's own manager (GuestSeqRoute).
+  Also on the guest: "GuestXVeto: unsupported game build or unreadable sections; nothing installed" (a build check
+  not ported?). To analyze after the pass (no scripts while it runs). (Rule slip ~19:38: a third no-op `echo`.)
+
+## Time estimate (2026-11-30 18:50, reconciled with 2026-11-14's table; shown live on the owner's roadmap page)
+- Unit: RUNNING hours (hands-on work x ~2 for test runs, re-runs after fixes, game-update ports), as before.
+- Two-player big update, by group (running h): foundation 90-184 (incl. finishing the 3840 port 10-20 and the boss
+  mechanics 20-40, which now include the owner-confirmed "host takes no damage in boss fights"), items 10-22,
+  minigames 32-66 (real PvP minigames 20-44 wait on the owner's seat call), combat and safety 24-48, release 8-16.
+  TOTAL 164-336 h (about 7-14 days around the clock). On 14 Nov the same tasks were 94-175 h of work = 188-350 h
+  running: the gains since (cutscenes, duel extras, arm wrestling, mounted combat, photo mode) were partly eaten by
+  two game updates (3732 and 3840, ~25-35 h each with re-runs) and new tester findings.
+- After that: 3-4 player co-op 160-320 h running (80-160 h of work, re-estimated 2026-11-17; was 40-80).
+- Per-task rows (percent, hours, note) live in the page's store (data/roadmap/tasks); the generator is
+  tools/gen/roadmap_live/ (gen.py writes the documents to out/, mktest.py a local test page; the store is the truth).

@@ -1,0 +1,274 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+.rm { max-width: 760px; margin: 0 auto; color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+.rm h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-xs); }
+.rm h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.rm-lede { color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-lg); }
+.rm-lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.rm-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); margin-bottom: var(--cds-gap-lg); }
+.rm-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.rm-clockbox { min-height: 150px; }
+.rm-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(40px, 12vw, 64px); line-height: 1.05; margin: var(--cds-gap-xs) 0; font-variant-numeric: tabular-nums; }
+.rm-tick { font-variant-numeric: tabular-nums; margin: 0 0 var(--cds-gap-sm); }
+.rm-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 0; }
+.rm-stale { color: var(--color-warn); }
+.rm-now p { margin: 0 0 var(--cds-gap-md); }
+.rm-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; margin-bottom: var(--cds-gap-xs); }
+.rm-toolbar h2 { margin: 0; }
+.rm-tasks { min-height: 240px; }
+.rm-group { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); letter-spacing: 0.04em; text-transform: uppercase; margin: var(--cds-gap-lg) 0 var(--cds-gap-xs); }
+.rm-task { padding: var(--cds-pad-sm) 0; border-top: 1px solid var(--color-border-line); }
+.rm-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
+.rm-name { min-width: 0; }
+.rm-pct { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); white-space: nowrap; }
+.rm-badge { display: inline-block; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-left: 6px; white-space: nowrap; }
+.rm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.rm-track { height: 6px; border-radius: 3px; background: var(--color-border-line); margin: 6px 0; overflow: hidden; }
+.rm-fill { height: 100%; border-radius: 3px; }
+.rm-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); min-width: 0; }
+.rm-hours { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rm-log { list-style: none; padding: 0; margin: 0; }
+.rm-log li { padding: var(--cds-pad-sm) 0; border-top: 1px solid var(--color-border-line); }
+.rm-log time { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.rm-about { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-lg); }
+</style>
+
+<div class="rm">
+  <header id="top">
+    <h1>Co-op+ roadmap</h1>
+    <p class="rm-lede">The two-player big update is <b data-draw="pct" data-source="totals" data-field="pct" data-row="0" class="dash-skeleton">—</b> done on average, with <b data-draw="near" data-source="totals" data-field="near" data-row="0" class="dash-skeleton">—</b> of its <b data-draw="count" data-source="totals" data-field="count" data-row="0" class="dash-skeleton">—</b> tasks at 90% or more.</p>
+  </header>
+
+  <section id="clock" class="rm-card">
+    <p class="rm-label">Estimated time left for the two-player big update, in running hours</p>
+    <div data-draw="clock" data-source="totals status" class="rm-clockbox dash-skeleton">—</div>
+    <p class="rm-sub">Then 3-4 player co-op: <span data-draw="later" data-source="totals" class="dash-skeleton">—</span> more.</p>
+  </section>
+
+  <section id="now" class="rm-card rm-now">
+    <h2>Working on now</h2>
+    <p data-draw="now" data-source="status" data-field="now" data-row="0" class="dash-skeleton">—</p>
+    <h2>Next</h2>
+    <p data-draw="next" data-source="status" data-field="next" data-row="0" class="dash-skeleton">—</p>
+    <p class="rm-sub">Latest posted playtest build: <span data-draw="build" data-source="status" data-field="build" data-row="0">—</span></p>
+  </section>
+
+  <section id="tasks">
+    <div class="rm-toolbar">
+      <h2>Tasks</h2>
+      <select class="dash-select" id="show" aria-label="Which tasks to show">
+        <option value="all">All tasks</option>
+        <option value="open">Not finished</option>
+        <option value="you">Waiting on you</option>
+      </select>
+    </div>
+    <div data-draw="tasks" data-source="tasks" class="rm-tasks dash-skeleton"></div>
+  </section>
+
+  <section id="log" class="rm-card" style="margin-top: var(--cds-gap-lg)">
+    <h2>Latest</h2>
+    <ul data-draw="log" data-source="log" class="rm-log"></ul>
+  </section>
+
+  <details id="about" class="rm-about">
+    <summary>How these numbers are made</summary>
+    <p>Percentages and hours are Claude's estimates, not measurements. Hours are running hours: working time including test runs, re-runs after each fix and ports to new game versions, about twice the hands-on work. The big number counts down from the last estimate as time passes and is set again each time the page is updated. The overall figure is the average of the two-player tasks' percentages.</p>
+  </details>
+</div>
+
+<script>
+dash.calc('totals', {
+  title: 'Totals',
+  description: 'Hours left and progress, added up over the roadmap tasks.',
+  inputs: ['tasks'],
+  fn: (tasks) => {
+    const two = tasks.filter((t) => t.state !== 'later');
+    const later = tasks.filter((t) => t.state === 'later');
+    const sum = (rows, key) => rows.reduce((a, t) => a + (Number(t[key]) || 0), 0);
+    return [{
+      two_lo: sum(two, 'lo'),
+      two_hi: sum(two, 'hi'),
+      later_lo: sum(later, 'lo'),
+      later_hi: sum(later, 'hi'),
+      pct: two.length ? Math.round(sum(two, 'pct') / two.length) : 0,
+      near: two.filter((t) => Number(t.pct) >= 90).length,
+      count: two.length,
+    }];
+  },
+});
+
+const rmFirst = (id) => {
+  const d = dash.data(id);
+  return d.status === 'ok' && d.data && d.data.length ? d.data[0] : null;
+};
+const rmWhen = d3.timeFormat('%a %-d %b, %H:%M');
+const rmDay = d3.timeFormat('%a %-d %b');
+const rmPad = (n) => String(n).padStart(2, '0');
+function rmAgo(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.floor(m / 60);
+  if (h < 48) return h + ' h ' + (m % 60) + ' min ago';
+  return Math.round(h / 24) + ' days ago';
+}
+
+function rmSimple(name, src, fmt) {
+  dash.draw(name, (el) => {
+    const d = dash.data(src);
+    if (d.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    const r = rmFirst(src);
+    el.textContent = r ? fmt(r) : (d.status === 'error' ? "didn't load" : '—');
+  });
+}
+rmSimple('pct', 'totals', (r) => r.pct + '%');
+rmSimple('near', 'totals', (r) => String(r.near));
+rmSimple('count', 'totals', (r) => String(r.count));
+rmSimple('later', 'totals', (r) => r.later_lo + '–' + r.later_hi + ' h');
+rmSimple('now', 'status', (r) => r.now || '—');
+rmSimple('next', 'status', (r) => r.next || '—');
+rmSimple('build', 'status', (r) => r.build || '—');
+
+function rmPaint(made) {
+  const box = made.big.parentNode;
+  const t = rmFirst('totals');
+  const s = rmFirst('status');
+  const loading = dash.data('tasks').status === 'loading' || dash.data('status').status === 'loading';
+  if (!t || !s) {
+    if (!loading && box) box.classList.remove('dash-skeleton');
+    const bad = dash.data('tasks').status === 'error' || dash.data('status').status === 'error';
+    made.big.textContent = bad ? "The estimate didn't load." : '—';
+    made.tick.textContent = '';
+    made.win.textContent = '';
+    made.upd.textContent = '';
+    return;
+  }
+  if (box) box.classList.remove('dash-skeleton');
+  const now = Date.now();
+  const since = Date.parse(s.updated_at);
+  const age = Math.max(0, now - since);
+  const gone = s.paused ? 0 : age / 3.6e6;
+  const lo = Math.max(0, t.two_lo - gone);
+  const hi = Math.max(0, t.two_hi - gone);
+  made.big.textContent = Math.round(lo) + '–' + Math.round(hi) + ' h';
+  const mid = Math.max(0, ((t.two_lo + t.two_hi) / 2 - gone) * 3600);
+  made.tick.textContent = 'Middle of the range: ' + Math.floor(mid / 3600) + ':' + rmPad(Math.floor((mid % 3600) / 60)) + ':' + rmPad(Math.floor(mid % 60)) + (s.paused ? ' (paused)' : '');
+  made.win.textContent = 'Around the clock that is about ' + Math.round(lo / 24) + '–' + Math.round(hi / 24) + ' days: done between ' + rmDay(new Date(now + lo * 3.6e6)) + ' and ' + rmDay(new Date(now + hi * 3.6e6)) + '.';
+  const stale = age > 12 * 3.6e6;
+  made.upd.textContent = 'Estimate last set ' + rmAgo(age) + ' (' + rmWhen(new Date(since)) + '). It counts down between updates.' + (stale ? ' No update for over 12 hours, so it may be off.' : '');
+  made.upd.classList.toggle('rm-stale', stale);
+}
+
+dash.draw('clock', {
+  mount(el) {
+    el.replaceChildren();
+    const make = (cls) => { const p = document.createElement('p'); p.className = cls; return p; };
+    const made = { big: make('rm-big'), tick: make('rm-tick'), win: make('rm-sub'), upd: make('rm-sub'), timer: 0 };
+    el.append(made.big, made.tick, made.win, made.upd);
+    made.timer = setInterval(() => rmPaint(made), 1000);
+    return made;
+  },
+  update(el, made) { rmPaint(made); },
+  unmount(el, made) { clearInterval(made.timer); },
+});
+
+const RM_STATE = {
+  done: { label: 'Done', color: 'var(--color-ok)' },
+  active: { label: 'Working on it', color: 'var(--color-fg)' },
+  you: { label: 'Waits on you', color: 'var(--color-warn)' },
+  later: { label: 'After two-player', color: 'var(--color-fg-muted)' },
+};
+
+dash.draw('tasks', (el) => {
+  const d = dash.data('tasks');
+  if (d.status === 'loading') return;
+  el.classList.remove('dash-skeleton');
+  el.replaceChildren();
+  const say = (text) => { const p = document.createElement('p'); p.className = 'rm-note'; p.textContent = text; el.append(p); };
+  if (d.status !== 'ok') { say(d.status === 'error' ? "The task list didn't load." : '—'); return; }
+  let show = 'all';
+  document.querySelectorAll('#show').forEach((s) => { show = s.value || 'all'; });
+  const rows = d.data.slice()
+    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+    .filter((t) => show === 'all' || (show === 'open' ? Number(t.pct) < 100 : t.state === 'you'));
+  if (!rows.length) { say(show === 'you' ? 'Nothing waits on you right now.' : 'Nothing to show.'); return; }
+  let group = null;
+  for (const t of rows) {
+    if (t.group !== group) {
+      group = t.group;
+      const h = document.createElement('h3');
+      h.className = 'rm-group';
+      h.textContent = group;
+      el.append(h);
+    }
+    const pct = Math.max(0, Math.min(100, Number(t.pct) || 0));
+    const box = document.createElement('div');
+    box.className = 'rm-task';
+    const top = document.createElement('div');
+    top.className = 'rm-row';
+    const name = document.createElement('span');
+    name.className = 'rm-name';
+    name.textContent = t.task;
+    const st = RM_STATE[t.state];
+    if (st) {
+      const badge = document.createElement('span');
+      badge.className = 'rm-badge';
+      const dot = document.createElement('span');
+      dot.className = 'rm-dot';
+      dot.style.background = st.color;
+      badge.append(dot, document.createTextNode(st.label));
+      name.append(badge);
+    }
+    const p = document.createElement('span');
+    p.className = 'rm-pct';
+    p.textContent = pct + '%';
+    top.append(name, p);
+    const track = document.createElement('div');
+    track.className = 'rm-track';
+    track.setAttribute('role', 'img');
+    track.setAttribute('aria-label', t.task + ': ' + pct + '% done');
+    const fill = document.createElement('div');
+    fill.className = 'rm-fill';
+    fill.style.width = pct + '%';
+    fill.style.background = pct >= 100 ? 'var(--color-ok)' : dash.colors[0];
+    track.append(fill);
+    const bottom = document.createElement('div');
+    bottom.className = 'rm-row';
+    const note = document.createElement('span');
+    note.className = 'rm-note';
+    note.textContent = t.note || '';
+    const hrs = document.createElement('span');
+    hrs.className = 'rm-hours';
+    hrs.textContent = Number(t.hi) > 0 ? t.lo + '–' + t.hi + ' h' : 'nothing left';
+    bottom.append(note, hrs);
+    box.append(top, track, bottom);
+    el.append(box);
+  }
+});
+
+document.querySelectorAll('#show').forEach((s) => s.addEventListener('change', () => dash.draw('tasks')));
+
+dash.draw('log', (ul) => {
+  const d = dash.data('log');
+  if (d.status === 'loading') return;
+  ul.replaceChildren();
+  const add = (when, text) => {
+    const li = document.createElement('li');
+    if (when) {
+      const tm = document.createElement('time');
+      tm.dateTime = when.toISOString();
+      tm.textContent = rmWhen(when);
+      li.append(tm);
+    }
+    li.append(document.createTextNode(text));
+    ul.append(li);
+  };
+  if (d.status !== 'ok') { add(null, d.status === 'error' ? "The updates didn't load." : '—'); return; }
+  d.data.slice()
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)))
+    .slice(0, 8)
+    .forEach((r) => add(new Date(r.at), r.text || ''));
+});
+</script>
