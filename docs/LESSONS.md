@@ -1054,6 +1054,9 @@ Both came right after a sentence announcing the next step: the shell call was th
 test runs, the first call of any new step is Grep or Read, decided before the sentence is written. A third one
 (~02:33, pp76-armwrest's log read) shows the sentence itself is the trigger: during a test, write no sentence before a
 tool call at all; the Grep goes first, the words after its result.
+A fourth (~10:44, pp78): a read-only Bash `sed -n` to print four long log lines that Grep had shown as "[Omitted long
+matching line]". The pull here was a tool limit, not a sentence. During a test, long lines are read with Read
+(offset = the Grep line number, limit 1-25) or a narrower Grep with `-o`. Bash is not the fallback.
 
 ## A port's steps are a list: run them from the list, then let the first live step judge (2026-11-30, 3850)
 What happened: the 3850 port ran p85 scan / scan2 / judge / apply / heads but not `inline` (remote_interp's four

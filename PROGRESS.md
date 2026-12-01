@@ -12362,3 +12362,12 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   0xC9E0C0 / 3850 0xCF3010) reads 20 fixed fields, not 19: one more u8 after the old last byte, and the length is
   checked, so the 55-byte grip from 3732's capture was refused ("E Push" forever). kCatchTemplate is 56 bytes now (the
   new byte 0); optd_shop_twin passes. 09:22 pp77s: armwrest, u2revive x2, farfight2 x2, shop on the build tree.
+- pp77s: the four crash-prone runs clean (the null guard skipped 1-5 empty entries per run, the list check nulled 0
+  bad ones); the friend's arm-wrestling match WON on 3850 (grip 7 -> 8 -> 10, +30 prize) and its game then unspawned
+  the opponent without a result screen (3850's flow; the armwrest check now accepts it); the shop's host crash at
+  exe+0x169FA80 (pp76) did not repeat. Committed b69a323; 10:26 pp78: the full 31-step pass on b69a323e.
+- 10:45 pp78 hostrevive FAILED, not the mod: the host's dock teleport arrived (10:33:43, (-10239, -3957)), it was
+  hit there (hp 294 -> 270) and at ~10:33:52 the game put it back at its last safe spot (-10349, -3920; the server
+  position too), the river's respawn with its ~10% health toll, so no bandit killed it in the 100 s. No fall-guard
+  line (our guard did not do it); pp76 passed the same step. To do after the pass: re-run hostrevive (+ smoke). If it
+  repeats, move the host's tp a few metres inland. (Slip: one read-only Bash call while the pass ran; LESSONS rule.)
