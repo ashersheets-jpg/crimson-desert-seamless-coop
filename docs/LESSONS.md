@@ -1027,3 +1027,25 @@ with portmap.data), and grep prepost.sh and the step scripts for message numbers
 A failing check whose log line is there with another number is a kit fix, not a finding.
 Also (the same day): the old slip came back once more: a no-op Bash call during a test (19:05). The rule above holds:
 during a test the next call is Read / Grep / Write / Edit or nothing.
+
+## A crash in the game's own code: read the caller before bisecting settings (2026-12-01, cs140 on 3850)
+What happened: the joined player's game crashed at exe+0x3E74E73 (rcx 0, read of 0x138) in every u2revive since 3840.
+Six bisect runs (~50 min) switched guest settings one at a time; the sixth (denying the host character's own scenes)
+only moved the crash elsewhere. Then the caller, read in five minutes, showed the whole story: the job loop turns an
+empty list entry into a null object ON PURPOSE (lea rcx,[p-0x28] ; cmove rcx,0) and calls a function whose first read
+is [rcx+0x138]; that function's own early exit (three checks already jump there) is valid from the faulting read.
+Rule: for an access violation in game code with a null register, disassemble the faulting function's prologue, its
+early exits and the caller's loop FIRST (build/port3850 portmap/fmap: callers + disasm). If the caller can pass null
+and an exit of the function itself is valid from the read, a vectored-handler guard there (as kCompNull / kMeshNull in
+guest_s3.cpp: matched address, register and fault address, code bytes checked, never patched) is the direct fix; a
+settings bisect is for the root cause afterwards, if it still matters. A bisect step that changes what the game
+creates (a deny list) can make a new crash of its own: read it as "this setting is not the fix", not as data.
+Also (the same day): a no-op Bash call during cs140g ("echo skip", ~01:27). Same rule: Read / Grep / Write / Edit only.
+
+## A port's steps are a list: run them from the list, then let the first live step judge (2026-11-30, 3850)
+What happened: the 3850 port ran p85 scan / scan2 / judge / apply / heads but not `inline` (remote_interp's four
+`{addr, {bytes}}` sites), and fixed the protection stubs by hand in the first file naming each, missing identity_probe's
+own copy of kStatusLoad and mount_sync's RideOff bytes (declared above their address). pp73-fresh's refusal diff against
+the last good run (hand/refusals84.py) showed all four at once. Rule: run every p8x sub-command in order (scan, scan2,
+judge, apply, heads, inline), grep the whole tree for each hand-fixed old value, and make the first live step a
+refusal diff against the previous build's same step before any checklist.

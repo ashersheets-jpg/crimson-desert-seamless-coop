@@ -12255,3 +12255,32 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   MountSync's RideOff stub, User2Stages O (Logout stub; it also stopped NpcActivation's containment: "limpieza=false"),
   RemoteInterp's delay reads (p85 inline not run yet), identity_probe's own kStatusLoad. Fixed: native 95f655a, outer
   cb6c749 (package cb6c7497). 19:45 pp74-fresh started.
+- 19:53 pp74-fresh 45 / 0 (only 3840's three refusals). UiPause's clock line capped (native 5aa222d), door's log limit
+  480 (outer dec7e64); package dec7e640. Brycecco's reply posted in his DM (19:53).
+- 19:56-00:16 pp75 (dec7e640, all 31 steps on 3850): 1345 pass, 32 fail. 27 steps clean, including leave 27 / 0 (the
+  fight rule fires again: friend>NPC 20, NPC>friend 22 after the DoFrameEventReq fix), chest 49 / 0 (5 s walk), stall
+  56 / 0. Failing: the friend's crash at exe+0x3E74E73 in u2revive (11), armwrest (10) and farfight2 (10; also
+  User2Stages [close] 189 lines, log 434/min after the crash), and door 48 / 1 (a new WRN: User2Shops [nested vf48]
+  inside user 2's deferred delete 2059, return exe+0x227118D, the host's manager kept). The crash comes in every
+  u2revive / armwrest since 3840: deterministic. Before each: the host arrives at the Hernand inn, its character's five
+  sequencers are deleted (2292) and re-prepared (2380) on the friend's game through GuestSeqRoute (routed to X), then
+  1-5 s later the null in the StaticMesh list. Bisect: build/native/cs140.sh (u2revive + one guest native setting).
+  (Rule slip ~20:06: a no-op Bash call during pp75's u2revive. The rule stands: Read / Grep / Write / Edit only.)
+- 00:17 #general reply to PapiHongo (nobody answers in #find-a-co-op-partner) was refused by the session's permission
+  check (auto mode); not retried; for the owner. 00:18 cs140a (guest_seq_route=0) started.
+
+## 2026-12-01: the friend's crash (cs140, u2revive on dec7e640, one guest setting per run)
+- cs140a guest_seq_route=0: no crash. cs140b guest_x_interaction_stage=0: crash. cs140c merchant_unhide=0: crash (the
+  MerchantUnhide-thread idea dropped; build/port3850/fix_mu_thread.py kept, not applied). cs140d deny 1B34BB42: crash.
+  cs140e deny the four inn scenes: crash, 4 s after the host character's scenes were re-prepared at the inn. Over
+  b-e the crash comes 4-6 s after those prepares (8-10 s after the five deletes).
+- cs140f deny the 30 resources the host character's own scenes used (bound only to it): a DIFFERENT crash 8 s after
+  the join, on the main thread at exe+0xC2D858 (the 2524 consumer 0xC2D670, called from the 2524 handler 0xDC8A80,
+  reading branch 1 of a found instance: garbage). Denying them is not a fix.
+- 01:2x The crash site read: the job 0x42C10C0 walks two lists of mesh updates, turns each entry's pointer into its
+  object with the null-keeping cast (lea rcx,[p-0x28] ; cmove rcx,0) and calls 0x3E74E50, whose first read is
+  [rcx+0x138]: an EMPTY entry crashes. The function's own exit 0x3E7527F (three early-outs go there) is valid from
+  the read (rsp the prologue's), and none of its 36 callers reads RAX. Guard (native, guest_s3.cpp, both games): a
+  vectored handler as the kCompNull one: a fault AT 0x3E74E73 with RCX == 0 and address 0x138 resumes at 0x3E7527F;
+  "mesh list null skips" in the GuestS3 summary, one line per 5 s while it grows. Built; 01:25 cs140g (u2revive,
+  defaults) started on the build tree.
