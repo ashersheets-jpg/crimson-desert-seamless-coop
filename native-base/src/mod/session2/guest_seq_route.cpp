@@ -1197,6 +1197,16 @@ DWORD WINAPI install_thread(LPVOID) {
             g_point_on[i].store(false);
             continue;
         }
+        // TEST ONLY (2026-12-01): guest_seq_route_off names this point by the number its lines carry: left native.
+        if (const std::string nm = gsr::point_name(d.point), num = nm.substr(0, nm.find(' '));
+            !lc.s2_guest_seq_route_off.empty() && num.size() == 4 &&
+            (" " + lc.s2_guest_seq_route_off + " ").find(num) != std::string::npos) {
+            g_how[i].store(static_cast<uint8_t>(How::NotWanted));
+            g_point_on[i].store(false);
+            refused += std::format(" {} (TEST ONLY: guest_seq_route_off={}; its foreign packets are dropped by the gate)",
+                                   nm, lc.s2_guest_seq_route_off);
+            continue;
+        }
         std::string why;
         if (d.point == Point::P2524) {  // the inner check first: no 2524 into X without it
             const Ctx inner[] = {{kP2524Lookup, kLookupBytes},       {0xA9E48F, kLookupHomeBytes},

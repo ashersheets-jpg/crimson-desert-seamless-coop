@@ -17,6 +17,7 @@
 #include <string_view>
 #include <vector>
 
+#include "mod/config.h"
 #include "mod/game/fault_line.h"
 #include "mod/game/hook_traps.h"
 #include "mod/game/offsets.h"
@@ -116,6 +117,20 @@ constexpr uint8_t kMeshNullExitBytes[] = {0x48, 0x8B, 0x9C, 0x24, 0x80, 0x00, 0x
                                           0x41, 0x5F, 0x41, 0x5E, 0x41, 0x5D, 0x41, 0x5C, 0x5F, 0x5E, 0x5D, 0xC3};
 constexpr uintptr_t kMeshNullEntry = 0x3E74E50, kMeshNullResume = 0x3E7527F;
 constexpr Site kMeshNull{0x3E74E73, kMeshNullBytes, 7, "0x3E74E73 (the mesh update job's object read)"};
+// mesh_list_check (2026-12-01, cs140-cs148): the job's run 0x42C10C0 (slot 2 of its vtable 0x632E400) walks two
+// processing lists that the buffer swap 0x42C0D90 filled from the pending ones: 16-byte entries at [0x73A3210] (count
+// [0x73A3218], the node pointer at +8) and node pointers at [0x73A3220] (count [0x73A3228]); each node has its vtable at
+// +0 (the release 0x35BA93D calls [[node]]). cs148a (a probe on the swap): 0 of 3000+ swaps overlapped a running job, so
+// the bad entries are in the pending list before the swap: something on 3840+ puts them there (the job's code is
+// 3732's, instruction for instruction). Before each run every entry is checked; one that is not null and whose node
+// does not read, is not 8-aligned or whose vtable is not inside the game's image is set to null, which the game's own
+// code skips (the sort 0x35BA800 and its release test for null; the per-object call is kMeshNull's guard).
+constexpr uintptr_t kMeshJobRun = 0x42C10C0, kMeshJobVtable = 0x632E400;
+constexpr uint8_t kMeshJobRunBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74,
+                                        0x24, 0x18, 0x57};
+constexpr uintptr_t kMeshList1 = 0x73A3210, kMeshList1Count = 0x73A3218, kMeshList2 = 0x73A3220,
+                    kMeshList2Count = 0x73A3228;
+constexpr uint32_t kMeshListMax = 1u << 20;
 
 // Offsets (build 2976; p8-raiz-invitado.md §5, companeros.md).
 constexpr uint32_t kCc_Actor = 0x08, kCc_Ack60 = 0x60, kCc_Default0 = 0x70, kCc_Default1 = 0x78, kCc_Layer0 = 0x88,
@@ -155,6 +170,10 @@ std::atomic<uint64_t> c_comp_null{0};
 std::atomic<bool> g_comp_null_on{false};
 std::atomic<uint64_t> c_mesh_null{0};
 std::atomic<bool> g_mesh_null_on{false};
+SafetyHookInline g_h_mesh_job;
+std::atomic<bool> g_mesh_check_on{false};
+uintptr_t g_image_end = 0;
+std::atomic<uint64_t> c_mesh_runs{0}, c_mesh_invalid{0}, c_mesh_last_bad{0}, c_mesh_start_null[2] = {};
 SafetyHookInline g_h_start;
 
 s3::Ring<kRingSize> g_ring;
@@ -548,6 +567,82 @@ bool arm_mesh_null_veh() noexcept {
     return g_mesh_null_veh != nullptr;
 }
 
+// A guarded write of null into one list slot (the job's own thread, before the job reads it).
+bool null_slot(uintptr_t slot) noexcept {
+    __try {
+        *reinterpret_cast<volatile uintptr_t*>(slot) = 0;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+void check_mesh_slot(uintptr_t slot, int list) noexcept {
+    uintptr_t node = 0, vt = 0;
+    if (!game::fast_read(slot, &node, sizeof node)) return;
+    if (!node) {
+        c_mesh_start_null[list].fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    if ((node & 7) == 0 && game::fast_read(node, &vt, sizeof vt) && vt >= g_base && vt < g_image_end) return;
+    if (null_slot(slot)) {
+        c_mesh_invalid.fetch_add(1, std::memory_order_relaxed);
+        c_mesh_last_bad.store(node, std::memory_order_relaxed);
+    }
+}
+
+// The job's run (a worker): its two processing lists checked first.
+uintptr_t __fastcall mesh_job_detour(uintptr_t self) noexcept {
+    c_mesh_runs.fetch_add(1, std::memory_order_relaxed);
+    uintptr_t a = 0;
+    uint32_t n = 0;
+    if (game::fast_read(g_base + kMeshList1, &a, sizeof a) && game::fast_read(g_base + kMeshList1Count, &n, sizeof n) &&
+        a && n < kMeshListMax) {
+        for (uint32_t i = 0; i < n; ++i) check_mesh_slot(a + static_cast<uintptr_t>(i) * 16 + 8, 0);
+    }
+    a = 0;
+    n = 0;
+    if (game::fast_read(g_base + kMeshList2, &a, sizeof a) && game::fast_read(g_base + kMeshList2Count, &n, sizeof n) &&
+        a && n < kMeshListMax) {
+        for (uint32_t i = 0; i < n; ++i) check_mesh_slot(a + static_cast<uintptr_t>(i) * 8, 1);
+    }
+    return g_h_mesh_job.unsafe_call<uintptr_t>(self);
+}
+
+// Once per process (guest install thread, host guard thread): the entry's bytes and the vtable's slot 2 checked.
+bool arm_mesh_list_check() noexcept {
+    static std::atomic<bool> armed{false};
+    if (armed.load()) return true;
+    if (!loaded_config().s2_mesh_list_check) return false;
+    IMAGE_DOS_HEADER dos{};
+    IMAGE_NT_HEADERS64 nt{};
+    uintptr_t slot2 = 0;
+    if (!game::safe_read(g_base, &dos, sizeof dos) || !game::safe_read(g_base + dos.e_lfanew, &nt, sizeof nt) ||
+        !bytes_match(kMeshJobRun, kMeshJobRunBytes) ||
+        !game::safe_read(g_base + kMeshJobVtable + 0x10, &slot2, sizeof slot2) || slot2 != g_base + kMeshJobRun)
+        return false;
+    if (armed.exchange(true)) return true;
+    g_image_end = g_base + nt.OptionalHeader.SizeOfImage;
+    auto j = safetyhook::InlineHook::create(reinterpret_cast<void*>(g_base + kMeshJobRun),
+                                            reinterpret_cast<void*>(&mesh_job_detour), safetyhook::InlineHook::StartDisabled);
+    if (!j) {
+        armed.store(false);
+        return false;
+    }
+    g_h_mesh_job = std::move(*j);
+    if (!g_h_mesh_job.enable()) {
+        armed.store(false);
+        return false;
+    }
+    return true;
+}
+
+std::string mesh_check_text() {
+    return g_mesh_check_on.load() ? "ON: before each run of the mesh update job 0x42C10C0 its list entries that are not "
+                                    "an object of the game are set to null (the game skips nulls)"
+                                  : "OFF (mesh_list_check=0, or the code is not the expected one)";
+}
+
 std::string mesh_null_text() {
     return g_mesh_null_on.load() ? "guarded by a vectored handler (an empty entry's read there resumes at the "
                                    "function's own exit 0x3E7527F; the code is not patched)"
@@ -690,6 +785,8 @@ DWORD WINAPI install_thread(LPVOID) {
             g_mesh_null_on = arm_mesh_null_veh();
             log::info("GuestS3 guard (Co-op+, 3850): the mesh update job's object read exe+0x{:X} {}", kMeshNull.rva,
                       mesh_null_text());
+            g_mesh_check_on = arm_mesh_list_check();
+            log::info("GuestS3 guard (Co-op+, 3850) mesh_list_check: {}", mesh_check_text());
             if (g_diag.load()) {
                 // One owner per entry: with guest_remote_update_guard=1, horse_diag hooks 0x85FBA0.
                 if (!g_update_taken.load()) g_update_on = make_mid(kUpdate, g_h_update, on_update);
@@ -1507,6 +1604,8 @@ DWORD WINAPI host_move_thread(LPVOID) {
     g_mesh_null_on = arm_mesh_null_veh();
     log::info("HostMoveGuard (Co-op+, host): the mesh update job's object read exe+0x{:X} {}", kMeshNull.rva,
               mesh_null_text());
+    g_mesh_check_on = arm_mesh_list_check();
+    log::info("HostMoveGuard (Co-op+, host) mesh_list_check: {}", mesh_check_text());
     return 0;
 }
 }  // namespace
@@ -1518,7 +1617,7 @@ void host_move_guard_start() {
 
 uint64_t host_move_guard_skips() noexcept {
     return c_move_null.load(std::memory_order_relaxed) + c_comp_null.load(std::memory_order_relaxed) +
-           c_mesh_null.load(std::memory_order_relaxed);
+           c_mesh_null.load(std::memory_order_relaxed) + c_mesh_invalid.load(std::memory_order_relaxed);
 }
 
 void guest_s3_start(bool diag, bool crash_dump, bool update_guard, bool actor_diag, bool update_site_taken) {
@@ -1537,7 +1636,12 @@ bool guest_s3_wanted() { return g_started.load(); }
 void guest_s3_tick() noexcept {
     // The crash capture's records too (printed here, never in its handler).
     if (!g_started.load() || (!g_diag.load() && !g_guard.load() && !g_crash_on.load())) return;
-    static uint64_t s_mesh_logged = 0;
+    static uint64_t s_mesh_logged = 0, s_invalid_logged = 0;
+    if (const uint64_t bad = c_mesh_invalid.load(std::memory_order_relaxed); bad != s_invalid_logged) {
+        log::info("GuestS3 guard: mesh_list_check set {} bad entr{} of the mesh update job's lists to null so far (last "
+                  "0x{:X}; {} runs checked)", bad, bad == 1 ? "y" : "ies", c_mesh_last_bad.load(), c_mesh_runs.load());
+        s_invalid_logged = bad;
+    }
     if (const uint64_t mn = c_mesh_null.load(std::memory_order_relaxed); mn != s_mesh_logged) {
         log::info("GuestS3 guard: the mesh update job met {} empty entr{} so far (skipped at exe+0x{:X}; the game "
                   "crashed there before 2026-12-01)", mn, mn == 1 ? "y" : "ies", kMeshNull.rva);
@@ -1554,11 +1658,12 @@ std::string guest_s3_describe() {
     if (!g_started.load()) return {};
     return std::format(" | GuestS3 diag {} guard {} crash {} | local 0x{:08X} | null actions {} (remote {}) | guard "
                        "skips {} keys {} recovered {} stuck {} | 2723 vf188 false {} | dumps {} | move null skips {} | component "
-                       "null skips {} | mesh list null skips {}",
+                       "null skips {} | mesh list null skips {} | mesh list check runs {} bad nulled {} nulls at the job's start {} / {}",
                        g_diag.load() ? "on" : "off", g_guard.load() ? (g_null_on.load() ? "ON" : "OFF") : "off",
                        g_crash_on.load() ? "on" : "off", local(), c_null.load(), c_null_remote.load(), c_skips.load(),
                        g_guard_tab.size(), c_recovered.load(), c_stuck.load(), c_spawn_al0.load(), c_dumps.load(), c_move_null.load(),
-                       c_comp_null.load(), c_mesh_null.load());
+                       c_comp_null.load(), c_mesh_null.load(), c_mesh_runs.load(), c_mesh_invalid.load(),
+                       c_mesh_start_null[0].load(), c_mesh_start_null[1].load());
 }
 
 void guest_s3_on_host_packet(uint16_t opcode, std::span<const uint8_t> payload, uint64_t epoch) noexcept {
