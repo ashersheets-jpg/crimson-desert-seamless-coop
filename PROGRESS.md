@@ -12383,3 +12383,29 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   party_scaling only heals enemies, boss_safe only limits the guest's lethal blows; the server's per-actor
   SetAvoidByCutScene state, set during sequencer steps, is the lead: a copied story scene could leave the host's
   avoid flag on), then the shop host crash 0x169FA80, cs137 (dye vendor), cs136 (church windows).
+- 15:45 Discord: Brycecco's DM thread shows my 30 Nov reply (00:53 UTC, asking for a boss AFTER the prologue) went out;
+  his video's fights are the prologue's (Black Bears, Myurdin). Boss no-damage now waits for their next session.
+- 15:47 the host's crash at exe+0x169FA80 (pp76-shop): 0x169F9D0 takes the lock at +0x50 and, unless [rdi+0x160] is
+  the sentinel 0x70BE008 or byte +0x19F is set, marks that object and calls its vf 0x28: the vtable read 0 (a
+  released, zeroed request). Guard (native b827c87): a vectored handler, as kMeshNull; at the call with RAX 0 reading
+  0x28 it resumes at the function's own skip 0x169FA9B. Bytes before / at / after checked; armed on the host thread
+  and the guest's install thread. Build OK, unit tests: only the 14 baseline failures. cs137a: "HostMoveGuard ... a
+  released request's virtual call exe+0x169FA80 guarded" (armed live).
+- 15:49 cs137a (the dye vendor, b69a323e + the build tree): no dye screen on either game: the sweep's HELD R never
+  opened it, though the host ended facing the dye seller with "R Dye" on screen (hb); the joined player ended facing
+  the candle seller ("E Buy"). The joined player moved normally after (W: 2.4 m). cs137.sh now taps R after the
+  sweep; 16:05 cs137b (R tap) and 16:18 cs137c (R held 1.5 s): the host still faces the dye seller with "R Dye" on
+  screen and no screen opens (cs137b-hr, cs137c-hs); the joined player still faces the candle seller (gr, gs: on its
+  game the stall's people stand where the candle seller is first in the aim). PARKED: the kit cannot open the dye
+  screen by keys yet (to try: the pad's button for that prompt, or the mouse; or a tester's own run with Diagnose
+  zips). Players have the workaround (open and close a menu: in the 3850 post).
+- 16:33 cs136a (church windows, b69a323e + the build tree): nobody climbed (RemoteMotion Enter calls 0, no window key
+  in either log): the aim 3 m along the testers' yaw 200 turned the joined player to the garden's low wall ("Lean",
+  cs136a-gf); the church wall stands to the other side (g0). 16:46 cs136b with the aim flipped.
+- 16:46 cs136b (aim flipped): the joined player CLIMBED (the host saw PointClimb, FORCED to control mode 1, as
+  remote_climb does) and stood on the church's roof slope with no window prompt (cs136b-gf / gj); no window key in
+  either log. PARKED: the testers' window ("2nd floor, where Bianca's bounty contract is") needs its exact route; ask
+  them for a screenshot of the prompt or a short clip.
+- 17:00 shared cutscenes (a11), option (a'): the hide setter read on 3850 (docs/research/shared-cutscenes.md): a 64-bit
+  mask, every game caller one fixed bit below 32, so a bit above 32 is a reason of our own. Next: a probe (host) that
+  lists user 2's own-scene NPCs with a same-variant twin within 1 m; then the hide on a story save (cs79b-style).

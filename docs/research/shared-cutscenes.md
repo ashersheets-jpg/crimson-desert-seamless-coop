@@ -128,3 +128,16 @@ Still open: the guest's own cinematic (its client plays none: the missing stage-
       itself (0x200 is the co-op shop reason MerchantUnhide clears; read the setter's other callers' bits), and whether a
       hidden copy still blocks the aim / talk (cs79c says the talks failed without doubles too). Off by default, a probe
       first (log the keys it would hide), then cs79b again with it on.
+      2026-12-01, the setter read on 3850 (scratchpad hidebits.py): it keeps a 64-bit mask per info component, +0x3B8
+      (or +0x3C0 when `second` is set), ORs `bits` in (set = 1) or clears them (andn), then compares the combined old
+      and new masks (+0x3B8 | +0x3C0) and acts only on a change. Its 73 callers each pass ONE fixed bit, all below bit
+      32: 0x2, 0x8, 0x80, 0x100, 0x200 (scenes; MerchantUnhide's), 0x400, 0x800, 0x1000, 0x2000, 0x4000, 0x8000,
+      0x20000, 0x80000, 0x100000, 0x200000, 0x400000, 0x800000, 0x1000000, 0x2000000, 0x8000000, 0x10000000,
+      0x20000000, 0x40000000, 0x80000000 (+ a few computed). So a bit ABOVE 32 (e.g. 1 << 40) is a reason of our
+      own that no game code sets or clears: set it on the double, clear it when the friend's scene ends. To check live:
+      that a bit above 32 hides at all (the renderer may test the whole mask or only known bits).
+      Who: the host already knows the NPCs bound by user 2's own live scenes (observer_seq_copy_user2_scene_holds,
+      own_binds_ in observer_seq_copy_logic.h, freed by on_user2_own_deleted). Not every such NPC is a double (a scene
+      of the friend's may bind a plain world NPC): hide only one that has a twin, another actor of the same variant
+      within 1 m on the host's game. The call: merchant_unhide's call_setter path (the worker thread, SEH-guarded),
+      info = [[actor+0x68]+0x20].
