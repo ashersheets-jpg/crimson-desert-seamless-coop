@@ -86,7 +86,7 @@ enum Kind : uint16_t { kEA, kEF, kEN, kER, kKindCount };
 p::EventRing<256> g_ring;
 p::WindowLimiter g_lim[kKindCount] = {{24, 5'000'000}, {24, 5'000'000}, {40, 5'000'000}, {40, 5'000'000}};
 // Nodes (research): the StageChart interaction node's ADD / REMOVE on this client (interaction_share's 3732 sites).
-constexpr uintptr_t kNodeAdd = 0x26B8387, kNodeRemove = 0x26B856D;
+constexpr uintptr_t kNodeAdd = 0x26B8277, kNodeRemove = 0x26B845D;
 SafetyHookMid g_node_add_hook, g_node_rem_hook;
 std::atomic<bool> g_nodes_on{false};
 std::atomic<uintptr_t> g_last_m{0};
@@ -306,7 +306,7 @@ struct CallerSeen {
 CallerSeen g_lookup_callers[16];
 std::atomic<uint64_t> g_lookup_m_x{0}, g_lookup_x{0};
 SafetyHookMid g_lookup_hook;
-constexpr uintptr_t kLookupAt = 0x2282AE0;
+constexpr uintptr_t kLookupAt = 0x22829D0;
 void on_lookup(safetyhook::Context& ctx) noexcept {
     const uintptr_t mgr = ctx.rcx;
     const uint32_t id = static_cast<uint32_t>(ctx.r8 & 0x1FFFFFFFull);
@@ -416,7 +416,7 @@ std::atomic<uint64_t> g_req_calls[2]{};
 SafetyHookMid g_req_hook[2];
 constexpr uintptr_t kReqAt[2] = {0xB394B0, 0xB38CA0};             // the vtable's +0x180 / +0x188 (3840)
 constexpr uint8_t kReqBytes0[5] = {0x48, 0x89, 0x5C, 0x24, 0x10};  // mov [rsp+0x10],rbx
-constexpr uint8_t kReqBytes1[5] = {0xE9, 0x0B, 0x90, 0xD7, 0x08};  // jmp exe+0x98B1CB0 (3732: E9 7B 83 BE 08)
+constexpr uint8_t kReqBytes1[5] = {0xE9, 0x9B, 0x8B, 0xFE, 0x08};  // jmp exe+0x98B1CB0 (3732: E9 7B 83 BE 08)
 std::atomic<uint64_t> g_req_other{0};  // calls for a component whose actor is not a player character
 template <int W>
 void on_req(safetyhook::Context& ctx) noexcept {
@@ -520,7 +520,7 @@ DWORD WINAPI eval_log_thread(LPVOID) {
             }
             if (h == last) continue;
             last = h;
-            log::info("GuestXInter evaluators (3732 research): calls at 0x2433D98 {} | without an evaluator {}{}",
+            log::info("GuestXInter evaluators (3732 research): calls at 0x2433C88 {} | without an evaluator {}{}",
                       g_eval_calls.load(), g_eval_none.load(), list);
         } catch (...) {
         }
@@ -791,15 +791,15 @@ void summary() {
     if (g_early_on.load())
         log::info("GuestXInter early (3732 research, every call of the prompt check): entered {} (the joined player's own "
                   "J 0xA0100066: {}; no stage id: {}; last id 0x{:X}, last J key 0x{:08X}) | past the stage-id / user "
-                  "returns {} | past [rbp-0x80] (0x2363640) {} | past [rsp+0x50] (0x1A36450) {} | at A {}",
+                  "returns {} | past [rbp-0x80] (0x2363530) {} | past [rsp+0x50] (0x1A36340) {} | at A {}",
                   g_early_seen[0].load(), g_early_own.load(), g_early_no_id.load(), g_early_last_id.load(),
                   g_early_last_key.load(), g_early_seen[1].load(), g_early_seen[2].load(), g_early_seen[3].load(),
                   g_calls.load());
     if (g_gates_on.load())
         log::info("GuestXInter gates (3732 research): reached P0 {} (instance +0x168 not 0: {}, last {}) P1 {} (cond id "
                   "-1: {}, last 0x{:X}) P2 {} P3 {} P4 {} | refused with no gate reached {}, after P0 {} (the instance's "
-                  "+0x168, or its dead check 0x2286490 in X), after P1 {} (the player's condition 0x269CCE0), after P2 {} (the condition list), "
-                  "after P3 {} (0x1D45B80), after P4 {} (later)",
+                  "+0x168, or its dead check 0x2286380 in X), after P1 {} (the player's condition 0x269CBD0), after P2 {} (the condition list), "
+                  "after P3 {} (0x1D45A70), after P4 {} (later)",
                   g_gate_seen[0].load(), g_busy_nonzero.load(), g_busy_last.load(), g_gate_seen[1].load(),
                   g_cond_minus1.load(), g_cond_last.load(), g_gate_seen[2].load(), g_gate_seen[3].load(),
                   g_gate_seen[4].load(), g_refused_after[0].load(), g_refused_after[1].load(), g_refused_after[2].load(),
@@ -852,9 +852,9 @@ DWORD WINAPI install_thread(LPVOID) {
         // V only for research or guest_x_eval_fix (2026-11-21: the joined player's shop works through ShopTwin's own
         // entries, which an accepted host entry would hide; release builds leave the game's refusal untouched).
         if ((g_research.load() || g_v_fix.load()) &&
-            context_ok(secs, isl::kTailAt, isl::kTailBytes, "the result's tail 0x2433ECC") &&
+            context_ok(secs, isl::kTailAt, isl::kTailBytes, "the result's tail 0x2433DBC") &&
             p8_install_mid(g_base, secs, isl::kEvalAt, isl::kEvalPatch, isl::kEvalBytes, on_v, g_v_hook, "GuestXInter",
-                           "V, the entry's evaluator test 0x2433D98")) {
+                           "V, the entry's evaluator test 0x2433C88")) {
             g_v_on.store(true, std::memory_order_release);
         }
         log::info("GuestXInter: the evaluator test {} (a redirected entry without an evaluator is {})",
@@ -865,7 +865,7 @@ DWORD WINAPI install_thread(LPVOID) {
         if (g_research.load()) {
             static const uint8_t kLookupBytes[8] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x4C, 0x89, 0x44};
             p8_install_mid(g_base, secs, kLookupAt, 5, kLookupBytes, on_lookup, g_lookup_hook, "GuestXInter",
-                           "the stage lookup's entry 0x2282AE0 (research)");
+                           "the stage lookup's entry 0x22829D0 (research)");
             req_install(secs);
             CloseHandle(CreateThread(nullptr, 0, eval_log_thread, nullptr, 0, nullptr));
         }
@@ -932,7 +932,7 @@ void guest_x_interaction_host_probe_start() {
         return;
     }
     const bool ok = p8_install_mid(g_base, secs, isl::kEvalAt, isl::kEvalPatch, isl::kEvalBytes, on_host_eval,
-                                   g_host_eval_hook, "GuestXInter", "the host's evaluator probe 0x2433D98");
+                                   g_host_eval_hook, "GuestXInter", "the host's evaluator probe 0x2433C88");
     req_install(secs);
     CloseHandle(CreateThread(nullptr, 0, eval_log_thread, nullptr, 0, nullptr));
     log::info("GuestXInter host probe (3732 research, read only): the evaluators of the host's own entries {}",

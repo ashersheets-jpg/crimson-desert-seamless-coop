@@ -44,37 +44,37 @@ namespace p = p8p;
 // 1.0.0.3840: the logic is ServerActorMoveSyncProcessor slot 4, 0x30A69C0 (npc_action_probe.cpp): the same frame and
 // arguments in other registers (this rbx, actor rsi, res r14, context r12, layers rdi, block B r13, the control r15
 // = [[[this+8]+0x68]+0x40]); the OnServer out flag [rbp+0x108] (3732: r14 the control, rbx, rsi, r13, r12, r15, +0xF0).
-constexpr uintptr_t kH1 = 0x30A6A3E;  // 3840: cmp byte [r13+0x279],0 ; je (3732 0x2D73BCD, [r15+0x279])
+constexpr uintptr_t kH1 = 0x30A694E;  // 3840: cmp byte [r13+0x279],0 ; je (3732 0x2D73BCD, [r15+0x279])
 constexpr uint32_t kH1Patch = 8;
-constexpr uint8_t kH1Bytes[] = {0x41, 0x80, 0xBD, 0x79, 0x02, 0x00, 0x00, 0x00, 0x74, 0x12, 0x49, 0x8B, 0xCF, 0xE8, 0xA0, 0x0D};
+constexpr uint8_t kH1Bytes[] = {0x41, 0x80, 0xBD, 0x79, 0x02, 0x00, 0x00, 0x00, 0x74, 0x12, 0x49, 0x8B, 0xCF, 0xE8, 0x80, 0x0D};
 // 0x2A78CB0 lea rbp,[rsp-0xB0]
-constexpr uintptr_t kH1Frame = 0x30A69D5;  // 3840 (3732 0x2D73B70)
+constexpr uintptr_t kH1Frame = 0x30A68E5;  // 3840 (3732 0x2D73B70)
 constexpr uint8_t kH1FrameBytes[] = {0x48, 0x8D, 0xAC, 0x24, 0x50, 0xFF, 0xFF, 0xFF};
 // 0x2A78CBF mov r13,r9 (session) ; mov r12,r8 (-> the two action layers) ; mov rsi,rdx ; mov r14,rcx
 // 3840: mov r12,r9 (context) ; mov rdi,r8 (layers) ; mov r14,rdx (res) ; mov rbx,rcx (this) (3732 0x2D73B7F).
-constexpr uintptr_t kH1Args = 0x30A69E4;
+constexpr uintptr_t kH1Args = 0x30A68F4;
 constexpr uint8_t kH1ArgsBytes[] = {0x4D, 0x8B, 0xE1, 0x49, 0x8B, 0xF8, 0x4C, 0x8B, 0xF2, 0x48, 0x8B, 0xD9};
 // 0x2A78CCB mov rbx,[rcx+8] (the actor)
-constexpr uintptr_t kH1Actor = 0x30A69F0;  // 3840: mov rsi,[rcx+8] (3732 0x2D73B92 mov rbx,[rcx+8]; 3576: after the block load)
+constexpr uintptr_t kH1Actor = 0x30A6900;  // 3840: mov rsi,[rcx+8] (3732 0x2D73B92 mov rbx,[rcx+8]; 3576: after the block load)
 constexpr uint8_t kH1ActorBytes[] = {0x48, 0x8B, 0x71, 0x08};
 // 0x2A78D06 mov r15,[rbp+0x110] (block B, the 5th argument)
-constexpr uintptr_t kH1B = 0x30A6A37;  // 3840: mov r13,[rbp+0x110], after the control load (3732 0x2D73B8B mov r15,..)
+constexpr uintptr_t kH1B = 0x30A6947;  // 3840: mov r13,[rbp+0x110], after the control load (3732 0x2D73B8B mov r15,..)
 constexpr uint8_t kH1BBytes[] = {0x4C, 0x8B, 0xAD, 0x10, 0x01, 0x00, 0x00};
 // 0x2A78D15 je ; mov rcx,r14 ; call 0x232FF90 (-> .xtls) ; xor edi,edi ; mov [rsi],edi ; jmp (return: NO relay)
 // 3840: je ; mov rcx,r15 ; call 0x26777F0 ; xor esi,esi ; mov [r14],esi ; jmp (3732 0x2D73BD5, r14 / [rsi]).
-constexpr uintptr_t kH1Local = 0x30A6A46;
-constexpr uint8_t kH1LocalBytes[] = {0x74, 0x12, 0x49, 0x8B, 0xCF, 0xE8, 0xA0, 0x0D, 0x5D, 0xFF,
+constexpr uintptr_t kH1Local = 0x30A6956;
+constexpr uint8_t kH1LocalBytes[] = {0x74, 0x12, 0x49, 0x8B, 0xCF, 0xE8, 0x80, 0x0D, 0x5D, 0xFF,
                                      0x33, 0xF6, 0x41, 0x89, 0x36, 0xE9, 0x17, 0x04, 0x00, 0x00};
 //   0x2A79060 cmp byte [rbp+0xF0],0 ; jne 0x2A79082                                 patch 7
-constexpr uintptr_t kH1b = 0x30A6E37;  // 3840: cmp byte [rbp+0x108],0 ; jne (3732 0x2D73F20, [rbp+0xF0])
+constexpr uintptr_t kH1b = 0x30A6D47;  // 3840: cmp byte [rbp+0x108],0 ; jne (3732 0x2D73F20, [rbp+0xF0])
 constexpr uint32_t kH1bPatch = 7;
 constexpr uint8_t kH1bBytes[] = {0x80, 0xBD, 0x08, 0x01, 0x00, 0x00, 0x00, 0x75, 0x19, 0xC6, 0x44, 0x24, 0x20, 0x00, 0x4D, 0x8B};
 // 0x2A78FF8 lea rax,[rbp+0xF0] (ServerStartActionOnServer's out flag)
-constexpr uintptr_t kH1bOut = 0x30A6CC8;  // 3840: lea rax,[rbp+0x108] (3732 0x2D73EB8, +0xF0)
+constexpr uintptr_t kH1bOut = 0x30A6BD8;  // 3840: lea rax,[rbp+0x108] (3732 0x2D73EB8, +0xF0)
 constexpr uint8_t kH1bOutBytes[] = {0x48, 0x8D, 0x85, 0x08, 0x01, 0x00, 0x00};
 // 0x2A7906E mov r9,r15 ; lea r8,[rsp+0x60] ; lea rdx,[rbp-0x40] ; mov rcx,r14 ; call 0x2A797C0 (the broadcast)
 // 3840: mov r9,r13 ; lea r8,[rsp+0x60] ; lea rdx,[rbp-0x40] ; mov rcx,r15 ; call 0x2EB1AF0 (3732 0x2D73F2E, r15 / r14).
-constexpr uintptr_t kH1bCall = 0x30A6E45;
+constexpr uintptr_t kH1bCall = 0x30A6D55;
 constexpr uint8_t kH1bCallBytes[] = {0x4D, 0x8B, 0xCD, 0x4C, 0x8D, 0x44, 0x24, 0x60, 0x48, 0x8D,
                                      0x55, 0xC0, 0x49, 0x8B, 0xCF, 0xE8, 0x97, 0xAC, 0xE0, 0xFF};
 

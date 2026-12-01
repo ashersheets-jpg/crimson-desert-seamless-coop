@@ -138,9 +138,9 @@ bool npc_action_probe_wanted() noexcept {return g_wanted.load() && user2_stages_
 void npc_action_probe_install(uintptr_t base,std::span<const gad::Section> sections,bool applied_mid_ready) {
     if (!npc_action_probe_wanted()) return;
     g_base=base;
-    const bool action=install(base,sections,0x30A69C0,  // 3840: ServerActorMoveSyncProcessor slot 4 (3732 0x2D73B60; 2976 0x2A78CA0)
+    const bool action=install(base,sections,0x30A68D0,  // 3840: ServerActorMoveSyncProcessor slot 4 (3732 0x2D73B60; 2976 0x2A78CA0)
                                   kActionBytes,reinterpret_cast<void*>(&action_detour),g_action);
-    const bool node=install(base,sections,0x2BF1ED0,  // 3576 (2976 0x281CEE0), same head
+    const bool node=install(base,sections,0x2BF1DE0,  // 3576 (2976 0x281CEE0), same head
                                 kNodeBytes,reinterpret_cast<void*>(&node_detour),g_node);
     user2_stages_npc_action_probe_ready(action && applied_mid_ready);
     user2_stages_npc_node_probe_ready(node);

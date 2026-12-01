@@ -68,21 +68,21 @@ void give_raw(Give& g, uintptr_t self, uint32_t item, uint64_t count, uint32_t r
         g.item_key = item;
         if (g.inv_idx == 0xFFFF || (item && g.item_idx == 0xFFFF)) return;
         if (!item && slot == 0xFFFF) return;  // "whatever the slot holds" needs a slot
-        const uintptr_t mgr = *reinterpret_cast<uintptr_t*>(*reinterpret_cast<uintptr_t*>(base + 0x73F1268) + 0x50);
+        const uintptr_t mgr = *reinterpret_cast<uintptr_t*>(*reinterpret_cast<uintptr_t*>(base + 0x73F11E8) + 0x50);
         uint64_t scope[8] = {};
-        reinterpret_cast<void* (__fastcall*)(uintptr_t, uint64_t*, uint64_t)>(base + 0x2EBA7E0)(mgr, scope, receiver);
+        reinterpret_cast<void* (__fastcall*)(uintptr_t, uint64_t*, uint64_t)>(base + 0x2EBA6F0)(mgr, scope, receiver);
         g.actor = scope[1];
         const bool valid = (scope[2] & 0xFF) != 0;
         if (valid && g.actor) {
             g.stage = 1;
-            g.holder = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437980)(g.actor);
+            g.holder = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437870)(g.actor);
             const uintptr_t giver_actor = *reinterpret_cast<uintptr_t*>(self + 8);
             if (g.holder && g.holder != self && giver_actor) {
                 g.stage = 2;
-                g.giver_holder = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437980)(giver_actor);
-                reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, uintptr_t, uintptr_t, float)>(base + 0x244A090)(
+                g.giver_holder = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437870)(giver_actor);
+                reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, uintptr_t, uintptr_t, float)>(base + 0x2449F80)(
                     mgr, &g.e_dist, giver_actor, g.actor, 0.0f);
-                const auto entry_of = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t, int16_t, int16_t)>(base + 0x243E800);
+                const auto entry_of = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t, int16_t, int16_t)>(base + 0x243E6F0);
                 if (slot == 0xFFFF) {  // no slot named: the first one that holds enough of the item
                     for (int16_t i = 0; i < 512; ++i) {
                         const uintptr_t e = entry_of(self, static_cast<int16_t>(g.inv_idx), i);
@@ -162,19 +162,19 @@ void give_raw(Give& g, uintptr_t self, uint32_t item, uint64_t count, uint32_t r
                     // zero position is then refused (exe+0x714B154). A give must never drop: the row's entry reads
                     // -1 for the length of this one call, so the worker takes its plain delete (reason 0x2F).
                     const uintptr_t row =  // 3840: the item getter + its table (3732: 0x3DB320)
-                        game::info_row(base + 0x3EA540, base + 0x73F21D8, g.item_idx);
+                        game::info_row(base + 0x3EA540, base + 0x73F2158, g.item_idx);
                     int16_t drop = -1;
                     if (row) drop = *reinterpret_cast<int16_t*>(row + 0x52);
                     g.drop = drop;
                     if (row && drop != -1) *reinterpret_cast<int16_t*>(row + 0x52) = -1;
                     reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, uintptr_t, uint16_t, int16_t, int64_t, void*)>(
-                        base + 0x2FB2DE0)(self, &g.e_discard, giver_actor, inv, static_cast<int16_t>(slot),
+                        base + 0x2FB2CF0)(self, &g.e_discard, giver_actor, inv, static_cast<int16_t>(slot),
                                           static_cast<int64_t>(count), tf);
                     if (row && drop != -1) *reinterpret_cast<int16_t*>(row + 0x52) = drop;
                     if (g.e_discard == 0) {
                         g.stage = 4;
-                        const auto add = reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, void*)>(base + 0x2F870A0);
-                        const auto make = reinterpret_cast<void* (__fastcall*)(void*)>(base + 0x27A2790);
+                        const auto add = reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, void*)>(base + 0x2F86FB0);
+                        const auto make = reinterpret_cast<void* (__fastcall*)(void*)>(base + 0x27A2680);
                         alignas(16) static uint8_t v[0x400];
                         std::memset(v, 0, sizeof v);
                         make(v);
@@ -195,7 +195,7 @@ void give_raw(Give& g, uintptr_t self, uint32_t item, uint64_t count, uint32_t r
                 }
             }
         }
-        reinterpret_cast<void (__fastcall*)(uint64_t*)>(base + 0x16E3B60)(scope);  // the scope's own release
+        reinterpret_cast<void (__fastcall*)(uint64_t*)>(base + 0x16E3A50)(scope);  // the scope's own release
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         g.stage = -1;
     }
@@ -249,10 +249,10 @@ const char* err_name(int code) noexcept {
     if (code == -1) return "-";
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     __try {
-        const uintptr_t table = reinterpret_cast<uintptr_t (__fastcall*)()>(base + 0x16D6C00)();
+        const uintptr_t table = reinterpret_cast<uintptr_t (__fastcall*)()>(base + 0x16D6AF0)();
         if (!table) return "?";
         uint32_t c = static_cast<uint32_t>(code);
-        const auto e = reinterpret_cast<uintptr_t* (__fastcall*)(uintptr_t, uint32_t*)>(base + 0x16D7150)(table, &c);
+        const auto e = reinterpret_cast<uintptr_t* (__fastcall*)(uintptr_t, uint32_t*)>(base + 0x16D7040)(table, &c);
         if (!e || !*e) return "?";
         const char* s = *reinterpret_cast<const char**>(*e);
         return s ? s : "?";
@@ -275,7 +275,7 @@ uint16_t stash_inventory_index(uintptr_t base) noexcept;
 bool inventory_indices(uintptr_t base, uint16_t& bag, uint16_t& wh) noexcept {
     __try {
         // The game's own chain (exe+0xEC03A0, exe+0x2D45EE0): *(*(*(*[exe+0x71C0498]) + 8) + 0x240) + 0xA2 / +0xB2.
-        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F10E8);
+        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F1068);
         if (!slot) return false;
         const uintptr_t root = *reinterpret_cast<uintptr_t*>(slot);
         if (!root) return false;
@@ -294,7 +294,7 @@ bool inventory_indices(uintptr_t base, uint16_t& bag, uint16_t& wh) noexcept {
 // The game's move-table entry of inventory `from` that goes to `to` (row+0x38: 0xA0-byte entries, count at +0x40).
 uintptr_t move_route(uintptr_t base, uint16_t from, uint16_t to) noexcept {
     __try {
-        const uintptr_t row = game::info_row(base + 0x5B1C00, base + 0x73F21B8, from);  // 3840 (3732: 0x57B750)
+        const uintptr_t row = game::info_row(base + 0x5B1C00, base + 0x73F2138, from);  // 3840 (3732: 0x57B750)
         if (!row) return 0;
         const uintptr_t list = *reinterpret_cast<uintptr_t*>(row + 0x38);
         const uint32_t n = *reinterpret_cast<uint32_t*>(row + 0x40);
@@ -310,7 +310,7 @@ uintptr_t move_route(uintptr_t base, uint16_t from, uint16_t to) noexcept {
 
 uint16_t inventory_key_of(uintptr_t base, uint16_t index) noexcept {
     __try {
-        const uintptr_t row = game::info_row(base + 0x5B1C00, base + 0x73F21B8, index);  // 3840 (3732: 0x57B750)
+        const uintptr_t row = game::info_row(base + 0x5B1C00, base + 0x73F2138, index);  // 3840 (3732: 0x57B750)
         return row ? *reinterpret_cast<uint16_t*>(row) : 0xFFFF;  // the key at +0 (3732: +8)
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return 0xFFFF;
@@ -324,7 +324,7 @@ struct StashSlot {
 StashSlot stash_slot(uintptr_t base, uintptr_t holder, uint16_t inv, uint16_t slot) noexcept {
     StashSlot out;
     __try {
-        const uintptr_t e = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t, int16_t, int16_t)>(base + 0x243E800)(
+        const uintptr_t e = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t, int16_t, int16_t)>(base + 0x243E6F0)(
             holder, static_cast<int16_t>(inv), static_cast<int16_t>(slot));
         if (!e) return out;
         out.idx = *reinterpret_cast<uint16_t*>(e + 8);
@@ -383,9 +383,9 @@ void give_move(GiveMove& m, uintptr_t self, uint32_t receiver, uint16_t inv_key,
         *reinterpret_cast<uint16_t*>(g_give_route + 4) = m.bag;
         m.stage = 2;
         const uintptr_t giver_actor = *reinterpret_cast<uintptr_t*>(self + 8);
-        const uintptr_t mgr = *reinterpret_cast<uintptr_t*>(*reinterpret_cast<uintptr_t*>(base + 0x73F1268) + 0x50);
+        const uintptr_t mgr = *reinterpret_cast<uintptr_t*>(*reinterpret_cast<uintptr_t*>(base + 0x73F11E8) + 0x50);
         uint64_t scope[8] = {};
-        reinterpret_cast<void* (__fastcall*)(uintptr_t, uint64_t*, uint64_t)>(base + 0x2EBA7E0)(mgr, scope, receiver);
+        reinterpret_cast<void* (__fastcall*)(uintptr_t, uint64_t*, uint64_t)>(base + 0x2EBA6F0)(mgr, scope, receiver);
         const uintptr_t receiver_actor = scope[1];
         if ((scope[2] & 0xFF) != 0 && receiver_actor && giver_actor && receiver_actor != giver_actor) {
             m.stage = 3;
@@ -415,14 +415,14 @@ void give_move(GiveMove& m, uintptr_t self, uint32_t receiver, uint16_t inv_key,
                 // The count goes BY VALUE (the 3111 worker exe+0x2E0B2B0 passes its own count argument; tcB318-320:
                 // a pointer here read as a huge count -> eErrNoItemIsLack "Not enough items.").
                 reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, uintptr_t, uintptr_t, uintptr_t, uint16_t, uint32_t,
-                                                    uint16_t, int64_t)>(base + 0x2F9EFF0)(
+                                                    uint16_t, int64_t)>(base + 0x2F9EF00)(
                     self, &m.err, giver_actor, receiver_actor, reinterpret_cast<uintptr_t>(g_give_route), m.slot,
                     m.idx, m.sub, n);
                 t_owner_pass = false;
                 if (m.err == 0) m.stage = 5;
             }
         }
-        reinterpret_cast<void (__fastcall*)(uint64_t*)>(base + 0x16E3B60)(scope);
+        reinterpret_cast<void (__fastcall*)(uint64_t*)>(base + 0x16E3A50)(scope);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         t_owner_pass = false;
         m.stage = -2;
@@ -433,7 +433,7 @@ void give_move(GiveMove& m, uintptr_t self, uint32_t receiver, uint16_t inv_key,
 // this holder) and every move route of the bag and the warehouse (from, to, the first bytes of the entry).
 uintptr_t inventory_manager(uintptr_t base) noexcept {
     __try {
-        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F10E8);
+        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F1068);
         const uintptr_t root = slot ? *reinterpret_cast<uintptr_t*>(slot) : 0;
         const uintptr_t info = root ? *reinterpret_cast<uintptr_t*>(root + 8) : 0;
         return info ? *reinterpret_cast<uintptr_t*>(info + 0x220) : 0;  // 3663 (3576 +0x240)
@@ -458,7 +458,7 @@ void route_text(uintptr_t base, uint16_t from, char* out, size_t cap) noexcept {
     out[0] = 0;
     size_t at = 0;
     __try {
-        const uintptr_t row = game::info_row(base + 0x5B1C00, base + 0x73F21B8, from);  // 3840 (3732: 0x57B750)
+        const uintptr_t row = game::info_row(base + 0x5B1C00, base + 0x73F2138, from);  // 3840 (3732: 0x57B750)
         const uintptr_t list = row ? *reinterpret_cast<uintptr_t*>(row + 0x38) : 0;
         const uint32_t n = row ? *reinterpret_cast<uint32_t*>(row + 0x40) : 0;
         for (uint32_t i = 0; list && i < n && i < 40 && at + 96 < cap; ++i) {
@@ -593,14 +593,14 @@ void stash_move(Stash& s, uintptr_t self, bool deposit, uint32_t g, uint32_t r, 
     }
     s.stage = 2;
     __try {
-        const uintptr_t mgr = *reinterpret_cast<uintptr_t*>(*reinterpret_cast<uintptr_t*>(base + 0x73F1268) + 0x50);
+        const uintptr_t mgr = *reinterpret_cast<uintptr_t*>(*reinterpret_cast<uintptr_t*>(base + 0x73F11E8) + 0x50);
         uint64_t scope[8] = {};
-        reinterpret_cast<void* (__fastcall*)(uintptr_t, uint64_t*, uint64_t)>(base + 0x2EBA7E0)(mgr, scope, kHostCharacter);
+        reinterpret_cast<void* (__fastcall*)(uintptr_t, uint64_t*, uint64_t)>(base + 0x2EBA6F0)(mgr, scope, kHostCharacter);
         const uintptr_t host_actor = scope[1];
         if ((scope[2] & 0xFF) != 0 && host_actor && (s.requester != kHostCharacter || host_actor == me)) {
             s.stage = 3;
             const uintptr_t giver_actor = deposit ? me : host_actor, receiver_actor = deposit ? host_actor : me;
-            const uintptr_t src = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437980)(giver_actor);
+            const uintptr_t src = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437870)(giver_actor);
             auto fits = [&](const StashSlot& x) {
                 return x.idx != 0xFFFF && x.n >= static_cast<int64_t>(count) && (hint == 0xFFFF || x.idx == hint);
             };
@@ -625,7 +625,7 @@ void stash_move(Stash& s, uintptr_t self, bool deposit, uint32_t g, uint32_t r, 
                 t_owner_receiver = receiver_actor;
                 t_owner_pass = giver_actor != receiver_actor;
                 reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, uintptr_t, uintptr_t, uintptr_t, uint16_t, uint32_t,
-                                                    uint16_t, int64_t)>(base + 0x2F9EFF0)(
+                                                    uint16_t, int64_t)>(base + 0x2F9EF00)(
                     self, &s.err, giver_actor, receiver_actor, route, s.slot, s.have_idx, s.sub, n);  // count by value
                 t_owner_pass = false;
                 if (s.err == 0) s.stage = 5;
@@ -635,7 +635,7 @@ void stash_move(Stash& s, uintptr_t self, bool deposit, uint32_t g, uint32_t r, 
         } else {
             s.why = "the host's character is not on the server";
         }
-        reinterpret_cast<void (__fastcall*)(uint64_t*)>(base + 0x16E3B60)(scope);
+        reinterpret_cast<void (__fastcall*)(uint64_t*)>(base + 0x16E3A50)(scope);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         t_owner_pass = false;
         s.stage = -2;
@@ -647,8 +647,8 @@ void stash_move(Stash& s, uintptr_t self, bool deposit, uint32_t g, uint32_t r, 
 int lootr_add(uintptr_t base, uintptr_t holder, uint32_t key, uint64_t count) noexcept {
     int e = -1;
     __try {
-        const auto add = reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, void*)>(base + 0x2F870A0);
-        const auto make = reinterpret_cast<void* (__fastcall*)(void*)>(base + 0x27A2790);
+        const auto add = reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, void*)>(base + 0x2F86FB0);
+        const auto make = reinterpret_cast<void* (__fastcall*)(void*)>(base + 0x27A2680);
         alignas(16) static uint8_t v[0x400];
         std::memset(v, 0, sizeof v);
         make(v);
@@ -673,7 +673,7 @@ PenaltySeen g_penalty_seen[4];  // the server thread only
 
 uintptr_t item_row_at(uintptr_t base, uint16_t idx) noexcept {
     __try {
-        return game::info_row(base + 0x3EA540, base + 0x73F21D8, idx);  // 3840: getter + table (3732: 0x3DB320)
+        return game::info_row(base + 0x3EA540, base + 0x73F2158, idx);  // 3840: getter + table (3732: 0x3DB320)
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return 0;
     }
@@ -685,7 +685,7 @@ uint32_t item_key_at(uintptr_t base, uint16_t idx) noexcept {  // lootr.cpp's it
 }
 uintptr_t item_name_obj(uintptr_t base, uint16_t idx) noexcept {  // 3840: in the item table's entry (3732: *(row+0))
     __try {
-        return game::info_name(base + 0x73F21D8, idx);
+        return game::info_name(base + 0x73F2158, idx);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return 0;
     }
@@ -711,7 +711,7 @@ std::string item_name_at(uintptr_t base, uint16_t idx) {
 }
 uintptr_t inventory_holder(uintptr_t base, uintptr_t actor) noexcept {  // stash_move's src
     __try {
-        return reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437980)(actor);
+        return reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437870)(actor);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return 0;
     }
@@ -738,13 +738,13 @@ int penalty_remove(uintptr_t base, uintptr_t actor, uint16_t inv, uint16_t slot,
             uint32_t n, cap;
         } list = {entry, 1, 1};
         uint64_t scope[8] = {};
-        reinterpret_cast<void* (__fastcall*)(uintptr_t, uint64_t*)>(base + 0x300E390)(  // 3840 (3732: 0x2EC97A0)
+        reinterpret_cast<void* (__fastcall*)(uintptr_t, uint64_t*)>(base + 0x300E2A0)(  // 3840 (3732: 0x2EC97A0)
             *reinterpret_cast<uintptr_t*>(tls0 + 0x260), scope);  /* 3840 (3732: 0x250) */
         const int64_t when = _time64(nullptr) + (*reinterpret_cast<uint8_t*>(tls0 + 0x1FB)  /* 3840 (3732: 0x1EB) */
-                                                     ? *reinterpret_cast<int64_t*>(base + 0x730A188)
-                                                     : *reinterpret_cast<int64_t*>(base + 0x73F0FF0));
+                                                     ? *reinterpret_cast<int64_t*>(base + 0x730A108)
+                                                     : *reinterpret_cast<int64_t*>(base + 0x73F0F70));
         reinterpret_cast<int* (__fastcall*)(uintptr_t, int*, uintptr_t, void*, int64_t, uint8_t, uint16_t, uint8_t)>(
-            base + 0x2B7C140)(static_cast<uintptr_t>(scope[2]), &e, actor, &list, when, 0, 0x2F, 1);  // 3732: 0x2A54010
+            base + 0x2B7C050)(static_cast<uintptr_t>(scope[2]), &e, actor, &list, when, 0, 0x2F, 1);  // 3732: 0x2A54010
         if (scope[1]) --*reinterpret_cast<int*>(scope[1]);  // the scope's release, as the handler does
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         e = -2;
@@ -944,7 +944,7 @@ int* __fastcall worker_detour(uintptr_t self, int* err, uint32_t item, uint16_t 
                   st.sub, *st.why ? " | " : "", st.why);
         const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
         int bad = 0;
-        game::fast_read(base + 0x735D6C0, &bad, sizeof bad);
+        game::fast_read(base + 0x735D640, &bad, sizeof bad);
         *err = st.stage == 5 ? 0 : st.err > 0 ? st.err : bad;
         return err;
     }
@@ -978,7 +978,7 @@ int* __fastcall worker_detour(uintptr_t self, int* err, uint32_t item, uint16_t 
         }
         const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
         int bad = 0;
-        game::fast_read(base + 0x735D6C0, &bad, sizeof bad);
+        game::fast_read(base + 0x735D640, &bad, sizeof bad);
         *err = gv.stage == 5 ? 0 : gv.e_discard > 0 ? gv.e_discard : gv.e_add > 0 ? gv.e_add : bad;
         return err;
     }
@@ -1017,8 +1017,8 @@ int* __fastcall worker_detour(uintptr_t self, int* err, uint32_t item, uint16_t 
         // is missing" (0x735D72C, eErrNoInvalidActorKey); anything else comes from the distance check or the move itself.
         const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
         int bad = 0, actor = 0;
-        game::fast_read(base + 0x735D6C0, &bad, sizeof bad);
-        game::fast_read(base + 0x735D72C, &actor, sizeof actor);
+        game::fast_read(base + 0x735D640, &bad, sizeof bad);
+        game::fast_read(base + 0x735D6AC, &actor, sizeof actor);
         log::info("TradeProbe [worker out] err {} (0x{:X}) = {}", e, static_cast<uint32_t>(e),
                   e == 0 ? "none" : e == bad ? "bad item / inventory / entry" : e == actor ? "actor missing"
                                                                                            : "distance or move");
@@ -1026,7 +1026,7 @@ int* __fastcall worker_detour(uintptr_t self, int* err, uint32_t item, uint16_t 
                        // exe+0x735AA74..0x737C2F4), for the decomp
             std::string where;
             std::vector<int> block(0x1000 / 4);
-            for (uintptr_t at = base + 0x7350000; at < base + 0x7380000; at += 0x1000) {
+            for (uintptr_t at = base + 0x734FF7C; at < base + 0x737FF80; at += 0x1000) {
                 if (!game::fast_read(at, block.data(), 0x1000)) continue;
                 for (size_t i = 0; i < block.size(); ++i) {
                     if (block[i] == e) where += std::format(" exe+0x{:X}", at + i * 4 - base);
@@ -1043,10 +1043,10 @@ void on_handler(SafetyHookContext&) {
     if (g_left.load() > 0 && said.fetch_add(1) < 16) log::info("TradeProbe [handler] 3111 reached the server's handler");
 }
 void on_move(SafetyHookContext&) {
-    if (g_left.load() > 0) log::info("TradeProbe [move] 0x2F9EFF0 entered (kind 1)");
+    if (g_left.load() > 0) log::info("TradeProbe [move] 0x2F9EF00 entered (kind 1)");
 }
 void on_move2(SafetyHookContext&) {
-    if (g_left.load() > 0) log::info("TradeProbe [move] 0x2FA1480 entered (kind 2)");
+    if (g_left.load() > 0) log::info("TradeProbe [move] 0x2FA1390 entered (kind 2)");
 }
 SafetyHookMid g_node, g_lookup;
 std::atomic<int> g_node_left{600}, g_lookup_left{80};
@@ -1101,12 +1101,12 @@ int lootr_add_item(uintptr_t holder, uint32_t key, uint64_t count) noexcept {
 void inter_probe_start() {
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     uint8_t head[2]{};
-    if (!game::safe_read(base + 0x26B8030, head, sizeof head)) {
+    if (!game::safe_read(base + 0x26B7F20, head, sizeof head)) {
         log::warn("InterProbe: the node is unreadable; off");
         return;
     }
-    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x26B8030), on_node)) g_node = std::move(*h);
-    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x1A3D150), on_lookup)) {
+    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x26B7F20), on_node)) g_node = std::move(*h);
+    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x1A3D040), on_lookup)) {
         g_lookup = std::move(*h);
     }
     log::info("InterProbe: node {} lookup {} (read only)", static_cast<bool>(g_node), static_cast<bool>(g_lookup));
@@ -1150,34 +1150,34 @@ void trade_probe_set_death_penalty(int percent, uint32_t item_key) {
 void trade_probe_start() {
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     uint8_t head[2]{};
-    if (!game::safe_read(base + 0x2FBA830, head, sizeof head)) {
+    if (!game::safe_read(base + 0x2FBA740, head, sizeof head)) {
         log::warn("TradeProbe: the worker is unreadable; off");
         return;
     }
-    if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2FBA830), worker_detour)) {
+    if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2FBA740), worker_detour)) {
         g_worker = std::move(*h);
     }
-    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2E3D070), on_handler)) {
+    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2E3CF80), on_handler)) {
         g_handler = std::move(*h);
     }
-    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2F9EFF0), on_move)) g_move = std::move(*h);
-    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2FA1480), on_move2)) g_move2 = std::move(*h);
+    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2F9EF00), on_move)) g_move = std::move(*h);
+    if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2FA1390), on_move2)) g_move2 = std::move(*h);
     {
         // 3840: cmp [rdx+0xA0],rax ; je +0x16 (3732 0x2E5D7F8: je +0x0B)
         static const uint8_t kOwnerCmp[9] = {0x48, 0x39, 0x82, 0xA0, 0x00, 0x00, 0x00, 0x74, 0x16};
         uint8_t got[9] = {};
-        if (game::safe_read(base + 0x2FA075A, got, sizeof got) && std::memcmp(got, kOwnerCmp, sizeof got) == 0) {
-            if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2FA075A), on_owner_check)) {
+        if (game::safe_read(base + 0x2FA066A, got, sizeof got) && std::memcmp(got, kOwnerCmp, sizeof got) == 0) {
+            if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2FA066A), on_owner_check)) {
                 g_owner_hook = std::move(*h);
             }
         }
-        log::info("TradeProbe: the move's same-user check (exe+0x2FA075A) {}",
+        log::info("TradeProbe: the move's same-user check (exe+0x2FA066A) {}",
                   g_owner_hook ? "hooked: passes for the mod's own give / stash moves only" : "NOT hooked (bytes differ)");
     }
     {  // which check of the move gives which error (live values of its error constants)
         // 3840, by name (3732 0x71D5D08, 0x71D6F68, 0x71D6F6C for the 2nd, 5th and 6th)
-        static const uintptr_t kErr[] = {0x737C13C, 0x737AF38, 0x737B5D4, 0x737C0C8, 0x737C1A4, 0x737C1A8, 0x737B51C,
-                                         0x735D6C0, 0x737B2A8, 0x735D67C};
+        static const uintptr_t kErr[] = {0x737C0BC, 0x737AEB8, 0x737B554, 0x737C048, 0x737C124, 0x737C128, 0x737B49C,
+                                         0x735D640, 0x737B228, 0x735D5FC};
         std::string line;
         for (const uintptr_t a : kErr) {
             int v = 0;

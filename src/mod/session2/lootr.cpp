@@ -73,12 +73,12 @@ struct BagSnap {
 bool snap_bag(uintptr_t picker, BagSnap& b) noexcept {
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     __try {
-        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F10E8);
+        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F1068);
         const uintptr_t root = *reinterpret_cast<uintptr_t*>(slot);
         const uintptr_t info = *reinterpret_cast<uintptr_t*>(root + 8);
         const uintptr_t mgr = *reinterpret_cast<uintptr_t*>(info + 0x220);  // 3663 (3576 +0x240)
         const uint16_t bag = *reinterpret_cast<uint16_t*>(mgr + 0x72);  // 3840 (3732 +0x7A, 3576 +0xA2)
-        const uintptr_t holder = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437980)(picker);
+        const uintptr_t holder = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437870)(picker);
         if (!holder) return false;
         const uintptr_t list = *reinterpret_cast<uintptr_t*>(holder + 0x18);
         const uint32_t cnt = *reinterpret_cast<uint32_t*>(holder + 0x20);
@@ -104,7 +104,7 @@ bool snap_bag(uintptr_t picker, BagSnap& b) noexcept {
 uint32_t item_key_of(uint16_t idx) noexcept {
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     __try {
-        const uintptr_t row = game::info_row(base + 0x3EA540, base + 0x73F21D8, idx);
+        const uintptr_t row = game::info_row(base + 0x3EA540, base + 0x73F2158, idx);
         return row ? *reinterpret_cast<uint32_t*>(row) : 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return 0;
@@ -203,7 +203,7 @@ void read_pickup(Seen& s, uintptr_t comp, uintptr_t picker) noexcept {
             uint8_t mode = 0xFF;
             s.has_drop = drop_handler(base, *reinterpret_cast<uintptr_t*>(comp + 0x40), mode);
             // 3840: the gimmick row's name object is in its table entry (3732: *(row + 8) of exe+0x3DB080's row).
-            const uintptr_t h = game::info_name(base + 0x73F2200, s.row);
+            const uintptr_t h = game::info_name(base + 0x73F2180, s.row);
             const char* text = h ? *reinterpret_cast<const char**>(h) : nullptr;
             for (size_t c = 0; text && c + 1 < sizeof s.name && text[c]; ++c) s.name[c] = text[c];
         }
@@ -345,14 +345,14 @@ bool body_trim(uintptr_t comp, uint32_t n, uint32_t s, uint32_t* removed) noexce
     __try {
         uint32_t count = *reinterpret_cast<uint32_t*>(comp + 0x60);
         while (count > n && count < 4096) {
-            reinterpret_cast<void (__fastcall*)(uintptr_t, uint32_t)>(base + 0x2458B50)(comp + 0x58, count - 1);
+            reinterpret_cast<void (__fastcall*)(uintptr_t, uint32_t)>(base + 0x2458A40)(comp + 0x58, count - 1);
             const uint32_t now = *reinterpret_cast<uint32_t*>(comp + 0x60);
             if (now >= count) break;  // nothing went: stop
             count = now;
             ++*removed;
         }
         if (*reinterpret_cast<uint32_t*>(comp + 0x50) > s) *reinterpret_cast<uint32_t*>(comp + 0x50) = s;
-        reinterpret_cast<void (__fastcall*)(uintptr_t)>(base + 0x2FD5E30)(comp);
+        reinterpret_cast<void (__fastcall*)(uintptr_t)>(base + 0x2FD5D40)(comp);
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
@@ -405,7 +405,7 @@ int* body_loot_per_player(uintptr_t comp, int* err, uintptr_t looter, uint8_t a,
     *handled = true;
     if (role == 3) {
         int none = 0;
-        game::fast_read(base + 0x737C100, &none, sizeof none);  // "nothing to loot"
+        game::fast_read(base + 0x737C080, &none, sizeof none);  // "nothing to loot"
         *err = none ? none : 1;
         c_body_refused.fetch_add(1);
         return err;
@@ -717,7 +717,7 @@ bool actor_pos(uintptr_t base, uintptr_t actor, float& x, float& y, float& z) no
 // 0 = no Drop handler, 1 = has one (mode = its delivery byte).
 int drop_handler(uintptr_t base, uintptr_t b, uint8_t& mode) noexcept {
     if (!b) return 0;
-    const uintptr_t vt = base + 0x5F8F148;
+    const uintptr_t vt = base + 0x5F8F0F8;
     auto list = [&](uintptr_t p, uint32_t cnt) {
         if (!p || cnt > 64) return false;
         for (uint32_t j = 0; j < cnt; ++j) {
@@ -752,7 +752,7 @@ void chest_scan_read(ChestScan& s, uintptr_t base, uintptr_t host) noexcept {
     __try {
         if (!actor_pos(base, host, s.hx, s.hy, s.hz)) return;
         s.stage = 1;
-        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F1260);
+        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F11E0);
         const uintptr_t sam = slot ? *reinterpret_cast<uintptr_t*>(slot) : 0;
         if (!sam) return;
         const uint32_t n = *reinterpret_cast<uint32_t*>(sam + 0x9C);
@@ -806,7 +806,7 @@ void chest_scan_read(ChestScan& s, uintptr_t base, uintptr_t host) noexcept {
         }
         for (int k = 0; k < s.near_n; ++k) {
             ChestFound& f = s.near_[k];
-            const uintptr_t h = game::info_name(base + 0x73F2200, f.idx);  // 3840: the table entry's name object
+            const uintptr_t h = game::info_name(base + 0x73F2180, f.idx);  // 3840: the table entry's name object
             const char* text = h ? *reinterpret_cast<const char**>(h) : nullptr;
             for (size_t c = 0; text && c + 1 < sizeof f.name && text[c]; ++c) f.name[c] = text[c];
         }
@@ -815,10 +815,10 @@ void chest_scan_read(ChestScan& s, uintptr_t base, uintptr_t host) noexcept {
         for (int k = 0; k < s.n; ++k) {
             ChestFound& f = s.f[k];
             const uintptr_t row =  // 3840: the gimmick getter + its table (3732: 0x3DB080)
-                game::info_row(base + 0x3EAD20, base + 0x73F2200, f.idx);
+                game::info_row(base + 0x3EAD20, base + 0x73F2180, f.idx);
             if (!row) continue;
             f.row_rolls = *reinterpret_cast<uint32_t*>(row + 0x268);
-            const uintptr_t h = game::info_name(base + 0x73F2200, f.idx);  // 3840 (3732: *(row + 8))
+            const uintptr_t h = game::info_name(base + 0x73F2180, f.idx);  // 3840 (3732: *(row + 8))
             const char* text = h ? *reinterpret_cast<const char**>(h) : nullptr;
             for (size_t c = 0; text && c + 1 < sizeof f.name && text[c]; ++c) f.name[c] = text[c];
         }
@@ -859,7 +859,7 @@ void chest_scan_read(ChestScan& s, uintptr_t base, uintptr_t host) noexcept {
                 RowName& rn = g_row_names[at];
                 rn = RowName{};
                 rn.idx = idx;
-                const uintptr_t h = game::info_name(base + 0x73F2200, idx);  // 3840: the table entry's name object
+                const uintptr_t h = game::info_name(base + 0x73F2180, idx);  // 3840: the table entry's name object
                 const char* text = h ? *reinterpret_cast<const char**>(h) : nullptr;
                 char low[sizeof rn.name] = {};
                 for (size_t c = 0; text && c + 1 < sizeof rn.name && text[c]; ++c) {
@@ -1021,7 +1021,7 @@ int players_now(PlayerAt* out, int cap) noexcept {
     int n = 0;
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     __try {
-        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F1260);
+        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + 0x73F11E0);
         const uintptr_t sam = slot ? *reinterpret_cast<uintptr_t*>(slot) : 0;
         if (!sam) return 0;
         const uint32_t cnt = *reinterpret_cast<uint32_t*>(sam + 0x9C);
@@ -1037,7 +1037,7 @@ int players_now(PlayerAt* out, int cap) noexcept {
             p.key = key;
             p.actor = actor;
             if (!actor_pos(base, actor, p.x, p.y, p.z)) continue;
-            p.holder = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437980)(actor);
+            p.holder = reinterpret_cast<uintptr_t (__fastcall*)(uintptr_t)>(base + 0x2437870)(actor);
             if (p.holder) out[n++] = p;
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -2105,24 +2105,24 @@ void lootr_start(bool on, bool probe, bool guest, bool bodies) {
     if (!g_on && !g_probe) return;
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     uint8_t head[2]{};
-    if (!game::safe_read(base + 0x2EE0B20, head, sizeof head)) return;
-    if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2EE0B20), pickup_detour)) {
+    if (!game::safe_read(base + 0x2EE0A30, head, sizeof head)) return;
+    if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2EE0A30), pickup_detour)) {
         g_pickup = std::move(*h);
     }
     if (g_probe || g_bodies_on || (g_on && g_body_share_on)) {
         static const uint8_t kHead[10] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x44, 0x88, 0x4C, 0x24, 0x20};
         uint8_t got[10] = {};
-        if (game::safe_read(base + 0x2FD2010, got, sizeof got) && std::memcmp(got, kHead, sizeof got) == 0) {
-            if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2FD2010), body_loot_detour)) {
+        if (game::safe_read(base + 0x2FD1F20, got, sizeof got) && std::memcmp(got, kHead, sizeof got) == 0) {
+            if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2FD1F20), body_loot_detour)) {
                 g_body_loot = std::move(*h);
             }
         }
         if (g_bodies_on && g_body_loot) {
             // 3840: lea rsi,[rip+0x3127F37] right after the character row's getter (3732 0x2E8E723: ...96 F2 0D 03)
-            static const uint8_t kLea[7] = {0x48, 0x8D, 0x35, 0x37, 0x7F, 0x12, 0x03};
+            static const uint8_t kLea[7] = {0x48, 0x8D, 0x35, 0xF7, 0x7E, 0x12, 0x03};
             uint8_t at[7] = {};
-            if (game::safe_read(base + 0x2FD23BA, at, sizeof at) && std::memcmp(at, kLea, sizeof at) == 0) {
-                if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2FD23BA), on_keep_body)) {
+            if (game::safe_read(base + 0x2FD22CA, at, sizeof at) && std::memcmp(at, kLea, sizeof at) == 0) {
+                if (auto h = safetyhook::MidHook::create(reinterpret_cast<void*>(base + 0x2FD22CA), on_keep_body)) {
                     g_keep_body_hook = std::move(*h);
                 }
             }
@@ -2139,13 +2139,13 @@ void lootr_start(bool on, bool probe, bool guest, bool bodies) {
         static const uint8_t kRoll[15] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18, 0x48, 0x89, 0x7C,
                                           0x24, 0x20};
         uint8_t got[15] = {};
-        if (game::safe_read(base + 0x2EF8240, got, sizeof got) && std::memcmp(got, kDrop, sizeof got) == 0) {
-            if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2EF8240), drop_detour)) {
+        if (game::safe_read(base + 0x2EF8150, got, sizeof got) && std::memcmp(got, kDrop, sizeof got) == 0) {
+            if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2EF8150), drop_detour)) {
                 g_drop = std::move(*h);
             }
         }
-        if (g_probe && game::safe_read(base + 0x2EF74D0, got, sizeof got) && std::memcmp(got, kRoll, sizeof got) == 0) {
-            if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2EF74D0), drop_roll_detour)) {
+        if (g_probe && game::safe_read(base + 0x2EF73E0, got, sizeof got) && std::memcmp(got, kRoll, sizeof got) == 0) {
+            if (auto h = safetyhook::InlineHook::create(reinterpret_cast<void*>(base + 0x2EF73E0), drop_roll_detour)) {
                 g_drop_roll = std::move(*h);
             }
         }

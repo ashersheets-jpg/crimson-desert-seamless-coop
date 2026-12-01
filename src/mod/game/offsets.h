@@ -10,27 +10,27 @@ namespace cdmp::game::build_2976 {
 // CrimsonDesert.exe 1.0.0.2976 = public patch 2.03.02 (Steam build 25477059).
 // Co-op+ port: the ported values below are for 1.0.0.3576 (PE 0x6AED2E85), mapped from the 1.0.0.3549 port (PE 0x6AEB7D59;
 // tools/native-port/scan3576.py in the Co-op+ repo); the namespace keeps its old name.
-inline constexpr uint32_t kPeTimestamp = 0x6B07E5E9;  /* 1.0.0.3840 (3732: 0x6AFDC0CF, 3663: 0x6AF5D198) */  // 1.0.0.3576 (3549: 0x6AEB7D59)
+inline constexpr uint32_t kPeTimestamp = 0x6B0D18E9;  /* 1.0.0.3850 (3840: 0x6B07E5E9, 3732: 0x6AFDC0CF) */  // 1.0.0.3576 (3549: 0x6AEB7D59)
 // Co-op+ port: modules whose addresses are not ported yet compare against this (build 2976), so on 3549
 // they stay off by their own build check (docs/research/native-port-3549.json).
 inline constexpr uint32_t kPeTimestampUnported = 0x6AB28F00;
 inline constexpr uintptr_t kImageBase = 0x140000000;  // fixed, no ASLR
 
 // Static globals (RVAs).
-inline constexpr uintptr_t kWorldSystemSlot = 0x73F0D50;  // -> WorldSystem*
-inline constexpr uintptr_t kChunkOrigin = 0x73DCAF0;      // vec3: world = physics local + this
-inline constexpr uintptr_t kStaticPlayerPos = 0x73FFE08;  // vec3 world pos (cross-check)
+inline constexpr uintptr_t kWorldSystemSlot = 0x73F0CD0;  // -> WorldSystem*
+inline constexpr uintptr_t kChunkOrigin = 0x73DCA70;      // vec3: world = physics local + this
+inline constexpr uintptr_t kStaticPlayerPos = 0x73FFD88;  // vec3 world pos (cross-check)
 
 // vtables (RVAs), used to validate every hop of the chain.
-inline constexpr uintptr_t kVtClientActorManager = 0x5B56000;
-inline constexpr uintptr_t kVtControlledActor = 0x5B237D0;  // ClientChildOnlyInGameActor
-inline constexpr uintptr_t kVtCharacterControl = 0x5B54DA0;
-inline constexpr uintptr_t kVtStatusComponent = 0x5B2C230;
+inline constexpr uintptr_t kVtClientActorManager = 0x5B55FF0;
+inline constexpr uintptr_t kVtControlledActor = 0x5B237C0;  // ClientChildOnlyInGameActor
+inline constexpr uintptr_t kVtCharacterControl = 0x5B54D90;
+inline constexpr uintptr_t kVtStatusComponent = 0x5B2C220;
 // Co-op+ 2026-11-15: 0x5D00F88 (kept through the 3576 and 3663 ports) is no vtable on 3663, so read() always failed
 // with "physics object missing". Read live on both games (cs16e, PlayerReader's one-time line): the object at
 // [inner+0x2D0] has vtable 0x614A050 (no RTTI: an engine class). Not .?AVPhysics@ClientCharacterControlActorComponent
 // (0x59D4450), the first guess.
-inline constexpr uintptr_t kVtPhysicsObject = 0x62DC470;
+inline constexpr uintptr_t kVtPhysicsObject = 0x62DC3F0;
 
 // WorldSystem
 inline constexpr uint32_t kWorldSystem_ActorManager = 0x30;
@@ -65,7 +65,7 @@ inline constexpr uint64_t kStatId_Stamina = 22;  // verified: drains while sprin
 inline constexpr uint32_t kMaxStatEntries = 64;  // sanity bound
 
 // Camera (CrimsonDesertTelemetry layout; vtable and sentinel checked live).
-inline constexpr uintptr_t kCameraSlot = 0x730A338;
+inline constexpr uintptr_t kCameraSlot = 0x730A2B8;
 inline constexpr uintptr_t kVtCamera = 0x5D20718;
 inline constexpr uint32_t kCamera_Block = 0x428;
 inline constexpr uint32_t kCameraBlock_Position = 0x80;
@@ -126,10 +126,10 @@ inline constexpr uint8_t kPinShapeCount = 14, kPinColourCount = 15;
 // component, u16* icon, u16* sub icon, u8* a, u8* b), void; component +0x08 =
 // actor. Icon keys come from a table of u16 at [[[[exe+root]]+8]+0x270].
 inline constexpr uintptr_t kMinimapIconDecide = 0xA595AD;
-inline constexpr uint8_t kMinimapIconDecideHead[] = {0x80, 0x7C, 0x24, 0x48, 0x00, 0x75, 0x6F, 0x8B, 0x05, 0x3A, 0x19, 0x92,
+inline constexpr uint8_t kMinimapIconDecideHead[] = {0x80, 0x7C, 0x24, 0x48, 0x00, 0x75, 0x6F, 0x8B, 0x05, 0xBA, 0x18, 0x92,
                                                      0x06, 0x41, 0x89, 0x06};
-inline constexpr uintptr_t kMinimapIconRoot = 0x73F10E8;
-inline constexpr uintptr_t kMinimapIconRootAlt = 0x73F10F0;  // used under a TLS flag
+inline constexpr uintptr_t kMinimapIconRoot = 0x73F1068;
+inline constexpr uintptr_t kMinimapIconRootAlt = 0x73F1070;  // used under a TLS flag
 inline constexpr int kMinimapIconPlayerArrow = 0x126;       // the local player's arrow
 inline constexpr int kMinimapIconCompanion = 0x100;         // a mercenary in our clan
 inline constexpr int kMinimapIconOutlinedArrow = 0x124;     // key 23, the co-op default
@@ -193,7 +193,7 @@ inline constexpr size_t kLoadRotationFromEnd = 142;
 inline constexpr uint32_t kControl_MoveController = 0xC8;  // X = [CC+0xC8]
 inline constexpr uint32_t kMoveController_Method = 0xF0;   // u8 active movement method
 inline constexpr uint32_t kMoveController_WallUp = 0x178;  /* 3663 (3576 0x120): +0x58 from +0x120 on */  // WallUpMovementMethod*
-inline constexpr uintptr_t kVtWallUpMovementMethod = 0x5B359B0;
+inline constexpr uintptr_t kVtWallUpMovementMethod = 0x5B359A0;
 inline constexpr uint8_t kMoveMethodWallUp = 5;
 inline constexpr uint32_t kControl_WallData = 0xD8;        // D = [CC+0xD8]
 
@@ -213,7 +213,7 @@ inline constexpr uint8_t kPointClimbEnterHead[] = {0x4C, 0x8B, 0xDC, 0x49, 0x89,
 // which a network-driven horse copy has until its first action: crash at
 // +0x76 reading 0x10. Nothing to advance -> return 0 (as the caller does when
 // the rate is <= 0).
-inline constexpr uintptr_t kActionLayerAdvance = 0x227AB10;
+inline constexpr uintptr_t kActionLayerAdvance = 0x227AA00;
 inline constexpr uint8_t kActionLayerAdvanceHead[] = {0x48, 0x8B, 0xC4, 0x57, 0x48, 0x81, 0xEC, 0x80, 0x00, 0x00, 0x00, 0xC5,
                                                       0xF8, 0x29, 0x78, 0xD8};
 // Advances both action layers of a character-control component
@@ -224,7 +224,7 @@ inline constexpr uint8_t kActionLayerAdvanceHead[] = {0x48, 0x8B, 0xC4, 0x57, 0x
 // caller's defaults when it is skipped. A layer with a chart and no playback
 // crashes more than one function below it (live test 2026-10-03: exe+0x1F63FE6
 // and exe+0x232D5FF), so the puppet's update is skipped in that state.
-inline constexpr uintptr_t kActionLayersAdvance = 0x247C4E0;
+inline constexpr uintptr_t kActionLayersAdvance = 0x247C3D0;
 inline constexpr uint8_t kActionLayersAdvanceHead[] = {0x74, 0x51, 0x4C, 0x89, 0x3F, 0x44, 0x38, 0x3E, 0x74, 0x32, 0x48, 0xC7,
                                                        0xC3, 0xFF, 0xFF, 0xFF};
 inline constexpr uint32_t kControl_Layer0 = 0x88;

@@ -27,7 +27,7 @@ namespace {
 // [0x73F6478]; call 0x5B1960; default record if null; key = u32 [record+0]). 3732: 0x57B5D0(const u16* index), the
 // table read inside ([0x7250F30]), FieldInfoKey = u32 [record+8].
 constexpr uintptr_t kFieldInfoGetter = 0x5B1960;
-constexpr uintptr_t kFieldInfoTableSlot = 0x73F6478;
+constexpr uintptr_t kFieldInfoTableSlot = 0x73F63F8;
 constexpr uintptr_t kUserMainCharacter = 0xD0, kActorComponents = 0x68, kComponentsTransformSync = 0x1A0,
                     kTsFieldIndex = 0x28, kRecordFieldInfoKey = 0x00;
 

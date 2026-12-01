@@ -69,7 +69,7 @@ constexpr uint32_t kActor_Parent = 0xAC, kActor_Children = 0xB0, kActor_ChildCou
 constexpr uint32_t kVf_Ready = 0x1D8;
 // The guest character's own ClientSequencerStageManager (guest_seq_play.cpp): [[[A+0x68]+0xA8]+0x18], +0x259 (2976 +0x231).
 constexpr uint32_t kActor_Comps = 0x68, kComps_Seq = 0xA8, kSeqComp_Mgr = 0x18, kMgr_Ready = 0x261 /* 3663 (3576 0x259); Co-op+ port 3549: the stage manager's load state moved to +0x259 (0x883498 checks >= 2, the 2322 handler 0xD2B71B writes 2); 2976 0x231 */;
-constexpr uintptr_t kVtStageManager = 0x5B68E68;  // .?AVClientSequencerStageManager@pa@@ (Co-op+ port 3549; 2976 0x55C9720)
+constexpr uintptr_t kVtStageManager = 0x5B68E58;  // .?AVClientSequencerStageManager@pa@@ (Co-op+ port 3549; 2976 0x55C9720)
 
 constexpr uint32_t kSnapMax = 1024;
 // S15 had 75 orphan children in one session (S14: 106): the cap only bounds a runaway; more than kWarnDrops in one

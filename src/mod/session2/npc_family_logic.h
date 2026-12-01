@@ -42,15 +42,15 @@
 
 namespace cdmp::session2::npcfam {
 
-inline constexpr uint32_t kVtNpcSchedule = 0x60D95C8;     // pa::CreateServerActorDesc_NPCSchedule
-inline constexpr uint32_t kVtInstantGimmick = 0x60D9570;  // pa::CreateServerActorDesc_InstantGimmick (tipo 7)
+inline constexpr uint32_t kVtNpcSchedule = 0x60D9538;     // pa::CreateServerActorDesc_NPCSchedule
+inline constexpr uint32_t kVtInstantGimmick = 0x60D9488;  // pa::CreateServerActorDesc_InstantGimmick (tipo 7)
 // pa::ICreateServerActorDesc, la clase base usada tal cual (la escribe 0x278EA70 en 0x278EAE1): los viajeros de
 // carretera (AutoSpawnRoad) y sus animales/carros. Fuera de U-e (raíz tipo 6, otro descriptor): fase C.
-inline constexpr uint32_t kVtDescBase = 0x60D9678;
-inline constexpr uint32_t kVtWrapSimple = 0x60D97F0, kVtWrapCatchTarget = 0x60D9770,
-                          kVtWrapAutoSpawnGimmick = 0x60D96D0, kVtWrapCombinationGimmick = 0x60D9790,
-                          kVtWrapSavedAttached = 0x60D96F0, kVtWrapLinkedVehicle = 0x60D97B0,
-                          kVtWrapDocking = 0x60D9810, kVtWrapRider = 0x60D97D0, kVtWrapGroupActionMember = 0x60D9750;
+inline constexpr uint32_t kVtDescBase = 0x60D9590;
+inline constexpr uint32_t kVtWrapSimple = 0x60D9728, kVtWrapCatchTarget = 0x60D96C8,
+                          kVtWrapAutoSpawnGimmick = 0x60D9648, kVtWrapCombinationGimmick = 0x60D9608,
+                          kVtWrapSavedAttached = 0x60D9668, kVtWrapLinkedVehicle = 0x60D9628,
+                          kVtWrapDocking = 0x60D9688, kVtWrapRider = 0x60D9708, kVtWrapGroupActionMember = 0x60D96A8;
 inline constexpr uint32_t kDesc_Parent = 0x2F0, kDesc_Children = 0x2F8, kDesc_ChildCount = 0x300, kDesc_User = 0x40,
                           kWrap_Inner = 0x08;
 inline constexpr uint32_t kActor_Key = 0x60, kActor_Ctl = 0x90;

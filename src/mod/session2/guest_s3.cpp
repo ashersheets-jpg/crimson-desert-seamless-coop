@@ -72,13 +72,13 @@ constexpr uint8_t kStartBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x4C, 0x89, 0x4
                                    0x24, 0x18, 0x48, 0x89, 0x4C, 0x24, 0x08, 0x55};
 
 // Co-op+ port 1.0.0.3549 (tools/native-port: wildcard match + the read below; 2976 addresses in the names).
-constexpr Site kNullConsumer{0x2674D60, kNullConsumerBytes, 5, "0x232D5C0 (null-action consumer)"};
+constexpr Site kNullConsumer{0x2674C50, kNullConsumerBytes, 5, "0x232D5C0 (null-action consumer)"};
 constexpr Site kUpdate{0x9B0460, kUpdateBytes, 5, "CharacterControl::Update 0x85FBA0"};
 constexpr Site kSpawn{0x55EA10, kSpawnBytes, 5, "2723's consumer 0x48B120"};
 constexpr Site kSpawnAl{0x55EA8D, kSpawnAlBytes, 7, "2723's vf188(5) test 0x48B197"};
 constexpr Site kAck{0x55E620, kAckBytes, 5, "2991's consumer 0x48AD40"};
 constexpr Site kStart{0x9B4220, kStartBytes, 5, "StartAction 0x863530"};
-constexpr uintptr_t kNullRead = 0x2674D9B;
+constexpr uintptr_t kNullRead = 0x2674C8B;
 constexpr uintptr_t kSpawnCall = 0x55EA85;
 // Co-op+ (3549, two-copy run tc9): a second reader of a layer's current action, in the movement update 0x7F66A0:
 // rax = layer, `mov rdx,[rax+0x10] ; cmp byte [rdx+0x116],r15b ; jge 0x7F6CC3`. With the current action null (a
@@ -94,8 +94,8 @@ constexpr Site kMoveNull{0x85F1D2, kMoveNullBytes, 11, "0x85F1D2 (movement updat
 // they are always set; a remote actor mid-change in co-op can lack them. A null skips the read and the store, as the
 // code itself does when the component is missing (0x37E4583 -> 0x37E45BA).
 constexpr uint8_t kCompNullBytes[] = {0x8B, 0x40, 0x0C, 0x89, 0x86, 0xD8, 0x01, 0x00, 0x00};
-constexpr uintptr_t kCompNullResume = 0x393B9FA;
-constexpr Site kCompNull{0x393B9F1, kCompNullBytes, 9, "0x393B9F1 (actor update, a component's +0xA0/+0x40 read)"};
+constexpr uintptr_t kCompNullResume = 0x393B8FA;
+constexpr Site kCompNull{0x393B8F1, kCompNullBytes, 9, "0x393B8F1 (actor update, a component's +0xA0/+0x40 read)"};
 
 // Offsets (build 2976; p8-raiz-invitado.md §5, companeros.md).
 constexpr uint32_t kCc_Actor = 0x08, kCc_Ack60 = 0x60, kCc_Default0 = 0x70, kCc_Default1 = 0x78, kCc_Layer0 = 0x88,
@@ -942,7 +942,7 @@ void tick_once() {
 // does not handle and ends the process; its reporter (Sentry) may replace our
 // top-level filter, so there the vectored handler is the only place sure to run.
 
-constexpr uintptr_t kKnownCrashSite = 0x2674D9F;  // Co-op+ port 3549 (2976: 0x232D5FF)
+constexpr uintptr_t kKnownCrashSite = 0x2674C8F;  // Co-op+ port 3549 (2976: 0x232D5FF)
 constexpr uint32_t kMaxCrashRecords = 64;
 constexpr size_t kKeepDumps = 2;  // cdmp_crash_*.dmp kept next to cdmp.asi (the newest)
 
@@ -1200,7 +1200,7 @@ LONG CALLBACK crash_veh(EXCEPTION_POINTERS* ep) {
                       : "GuestS3 first-chance AV at ");
         if (at >= g_base && at < g_base + 0x14000000) {
             l.str("exe+").hex(at - g_base);
-        } else if (mod_base && at >= mod_base && at < mod_base + 0x2065780) {
+        } else if (mod_base && at >= mod_base && at < mod_base + 0x2065670) {
             l.str("cdmp.asi+").hex(at - mod_base);
         } else {
             l.hex(at);

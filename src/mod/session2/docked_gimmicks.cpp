@@ -595,7 +595,7 @@ bool ctl_write_acquire(uint8_t user, const char* who) {
     const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     std::vector<gad::Section> secs;
     if (base != g2976::kImageBase || !p8_exe_sections(base, secs)) {
-        log::error("{}: the server's controller write 0x2B593B0: unsupported build or unreadable sections; REFUSED", who);
+        log::error("{}: the server's controller write 0x2B592C0: unsupported build or unreadable sections; REFUSED", who);
         return false;
     }
     const auto same = [&](uintptr_t rva, std::span<const uint8_t> expected) {
@@ -605,14 +605,14 @@ bool ctl_write_acquire(uint8_t user, const char* who) {
     };
     if (!same(dgl::kControllerBlock, dgl::kControllerBlockBytes) ||
         !same(dgl::kFieldOwnerRead, dgl::kFieldOwnerReadBytes)) {
-        log::error("{}: the controller block 0x2B5933E / the field-owner read 0x2B593A6 are not build 3732's code; "
-                   "0x2B593B0 REFUSED, nothing written",
+        log::error("{}: the controller block 0x2B5924E / the field-owner read 0x2B592B6 are not build 3732's code; "
+                   "0x2B592C0 REFUSED, nothing written",
                    who);
         return false;
     }
     if (!p8_install_mid(base, secs, dgl::kControllerWrite, dgl::kControllerWritePatch, dgl::kControllerWriteBytes,
                         &ctl_write_mid, g_ctl_mid, who,
-                        "the server's controller write 0x2B593B0 (mov [r14+0x90],eax; one hook for docked_gimmicks "
+                        "the server's controller write 0x2B592C0 (mov [r14+0x90],eax; one hook for docked_gimmicks "
                         "and user2_npc_control)")) {
         return false;
     }
@@ -631,23 +631,23 @@ void ctl_write_release(uint8_t user) {
 
 void install_server(std::span<const gad::Section> secs) {
     const Check checks[] = {
-        {dgl::kDockEquip, dgl::kDockHead, "the equipment docking spawn 0x2CA1B00's entry"},
-        {dgl::kDockOther, dgl::kDockOtherHead, "the docking spawn 0x2CA2860's entry"},
-        {dgl::kDockEquipCallSite, dgl::kDockEquipCall, "its 2249 caller 0x2D88314 (call 0x2CA1B00)"},
-        {dgl::kFieldOwnerRead, dgl::kFieldOwnerReadBytes, "the field-owner read 0x2B593A6"},
-        {dgl::kServerExecute, dgl::kServerExecuteHead, "ServerGimmick_ExecuteFrameEvent 0x2EFC980's entry"},
-        {dgl::kServerUpdate, dgl::kServerUpdateHead, "ServerGimmick_Update 0x2EFBE70's entry"},
+        {dgl::kDockEquip, dgl::kDockHead, "the equipment docking spawn 0x2CA1A10's entry"},
+        {dgl::kDockOther, dgl::kDockOtherHead, "the docking spawn 0x2CA2770's entry"},
+        {dgl::kDockEquipCallSite, dgl::kDockEquipCall, "its 2249 caller 0x2D88224 (call 0x2CA1A10)"},
+        {dgl::kFieldOwnerRead, dgl::kFieldOwnerReadBytes, "the field-owner read 0x2B592B6"},
+        {dgl::kServerExecute, dgl::kServerExecuteHead, "ServerGimmick_ExecuteFrameEvent 0x2EFC890's entry"},
+        {dgl::kServerUpdate, dgl::kServerUpdateHead, "ServerGimmick_Update 0x2EFBD80's entry"},
     };
     if (!checks_ok(secs, checks)) return;
     std::vector<Prepared> ready;
     if (!prepare(dgl::kDockEquip, reinterpret_cast<void*>(&dock_detour), dgl::kDockHead,
-                 "the equipment docking spawn 0x2CA1B00", g_dock_hook, ready) ||
+                 "the equipment docking spawn 0x2CA1A10", g_dock_hook, ready) ||
         !prepare(dgl::kDockOther, reinterpret_cast<void*>(&dock2_detour), dgl::kDockOtherHead,
-                 "the docking spawn 0x2CA2860", g_dock2_hook, ready) ||
+                 "the docking spawn 0x2CA2770", g_dock2_hook, ready) ||
         !prepare(dgl::kServerExecute, reinterpret_cast<void*>(&exec_detour), dgl::kServerExecuteHead,
-                 "ServerGimmick_ExecuteFrameEvent 0x2EFC980", g_exec_hook, ready) ||
+                 "ServerGimmick_ExecuteFrameEvent 0x2EFC890", g_exec_hook, ready) ||
         !prepare(dgl::kServerUpdate, reinterpret_cast<void*>(&upd_detour), dgl::kServerUpdateHead,
-                 "ServerGimmick_Update 0x2EFBE70", g_upd_hook, ready)) {
+                 "ServerGimmick_Update 0x2EFBD80", g_upd_hook, ready)) {
         return;
     }
     // The controller's write first (a mid hook, read only here; shared with user2_npc_control, one install): without
@@ -660,9 +660,9 @@ void install_server(std::span<const gad::Section> secs) {
         return;
     }
     g_server_hooks.store(true);
-    log::info("DockedGimmicks: server probe hooked: entries of 0x2CA1B00 / 0x2CA2860 (the docking spawns), "
-              "0x2EFC980 / 0x2EFBE70 (the server's gimmick event / update: accepted or rejected) and a mid hook at "
-              "0x2B593B0 (the controller written at creation); log only, nothing of the game is written");
+    log::info("DockedGimmicks: server probe hooked: entries of 0x2CA1A10 / 0x2CA2770 (the docking spawns), "
+              "0x2EFC890 / 0x2EFBD80 (the server's gimmick event / update: accepted or rejected) and a mid hook at "
+              "0x2B592C0 (the controller written at creation); log only, nothing of the game is written");
 }
 
 bool build_ok() {
@@ -775,7 +775,7 @@ void log_event(const p8p::Event& e, State& st, uint64_t& lines, uint64_t& not_lo
             if (may_log()) {
                 log::info("DockedGimmicks #{} server docking spawn {} {}: for character 0x{:08X} (type {}, controller "
                           "0x{:08X}) created {} actor(s)",
-                          seq, (e.v[1] >> 8) & 0xFF ? "0x2CA2860" : "0x2CA1B00", p8_when(e.qpc_us),
+                          seq, (e.v[1] >> 8) & 0xFF ? "0x2CA2770" : "0x2CA1A10", p8_when(e.qpc_us),
                           static_cast<uint32_t>(e.v[0]), e.v[1] & 0xFF, static_cast<uint32_t>(e.v[0] >> 32), e.v[2]);
             }
             return;
@@ -799,7 +799,7 @@ void log_event(const p8p::Event& e, State& st, uint64_t& lines, uint64_t& not_lo
                 const auto it = st.docked_parent.find(key);
                 log::info("DockedGimmicks #{} server REJECTED {} {}: gimmick 0x{:08X}{} controller 0x{:08X}, requester "
                           "user 0x{:08X} | event {} (first rejection for this gimmick)",
-                          seq, e.v[2] ? "2758 Update (0x2EFBE70)" : "3082 ExecuteFrameEvent (0x2EFC980)",
+                          seq, e.v[2] ? "2758 Update (0x2EFBD80)" : "3082 ExecuteFrameEvent (0x2EFC890)",
                           p8_when(e.qpc_us), key,
                           it != st.docked_parent.end() ? std::format(" (docked to 0x{:08X})", it->second) : std::string(),
                           static_cast<uint32_t>(e.v[0] >> 32), static_cast<uint32_t>(e.v[1]),
@@ -1165,7 +1165,7 @@ void log_summary(State& st, uint64_t not_logged) {
                   named_total[0], named[0].empty() ? std::string("none") : named[0], g_user2_host_at1[0].load(),
                   named_total[1], named[1].empty() ? std::string("none") : named[1], g_user2_host_at1[1].load());
         log::info("DockedGimmicks summary, server (hooks {}, probe at the receive {}){}: creations inside a docking "
-                  "spawn {}, docking spawns 0x2CA1B00 {} (for players {}) / 0x2CA2860 {} (for players {}), field owner "
+                  "spawn {}, docking spawns 0x2CA1A10 {} (for players {}) / 0x2CA2770 {} (for players {}), field owner "
                   "0x{:08X} | 3082 accepted/rejected: field owner's client {}/{}, other {}/{} | 2758: field owner's "
                   "{}/{}, other {}/{} | untracked {} | 2221: {} (keys past 16 not measured {}) | keyed requests seen "
                   "{} (table {} used, full {})",
@@ -1622,8 +1622,8 @@ void docked_gimmicks_start(const std::string& raw, bool guest) {
                     : "the host's client is never changed (its own character's docked gimmicks are already its own; "
                       "user 2's are never taken); its 2005s are classified from the sniffer's capture (needs [sniffer] "
                       "enabled=1)",
-              guest ? "" : "; server: the docking spawns 0x2CA1B00 / 0x2CA2860, the controller write 0x2B593B0, "
-                           "0x2EFC980 / 0x2EFBE70 accepted or rejected, the 2221 unspawns at the server's receive");
+              guest ? "" : "; server: the docking spawns 0x2CA1A10 / 0x2CA2770, the controller write 0x2B592C0, "
+                           "0x2EFC890 / 0x2EFBD80 accepted or rejected, the 2221 unspawns at the server's receive");
 }
 
 }  // namespace cdmp::session2
