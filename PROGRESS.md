@@ -136,6 +136,8 @@ test save Out, shipped cdmp.ini restored.
   download the most-downloaded code mods (Character Creator, RenoDX, Internal Graphics Overhaul, a manager's loader)
   under your standing OK and test each next to Co-op+. The top-20 list and what each kind means for co-op are in
   docs/compatibility.md (section 2b).
+- 2026-12-01 ANSWERED: B13 = (1), each at a table, one shared bar; B16 photo = no emotes, both players in place and
+  no Co-op+ UI in the shot (the owner, in chat). The question below is closed.
 - 2026-11-21 19:30 QUESTION (not urgent, B13: player-vs-player arm wrestling in one shared world): who sits where?
   (1) each player at a table, two matches with one shared strength bar (the faster masher wins on both screens);
   (2) one match: you wrestle the table's NPC, your friend stands by and mashes too, both screens show the bar and the
@@ -12411,3 +12413,9 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
 - 17:00 shared cutscenes (a11), option (a'): the hide setter read on 3850 (docs/research/shared-cutscenes.md): a 64-bit
   mask, every game caller one fixed bit below 32, so a bit above 32 is a reason of our own. Next: a probe (host) that
   lists user 2's own-scene NPCs with a same-variant twin within 1 m; then the hide on a story save (cs79b-style).
+- 17:06 cs149a (group photo on 3850, b69a323e + the build tree; cs38l's pad path on the joined player): "Hud: the
+  game's Photo Mode opened: our overlay hides" at the A (17:05:26), "closed" at the B (17:05:35); the three false
+  cases (menu left open, cutscene end, no menu just closed) ignored on both sides. Shots g12 / g13 (in Photo Mode): the
+  host's character ~8 m away by the flowers where it stands (h0 the same spot), the joined player in front, NO Co-op+
+  UI (no partner frame, name tag or prompt); only the game's own photo controls, which its "T Hide UI" removes.
+  B16 / T44 done on 3850 as the owner defined it (no emotes).

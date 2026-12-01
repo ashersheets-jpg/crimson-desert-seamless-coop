@@ -389,6 +389,9 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   the order is: the guest's own match at the Hernand table (B14, cs76c), then both players in a match at once (one
   server: does it allow two matches at one table, or at two tables?), then the shared gauge; [dev] versus_test checks
   the gauge on one game.)
+  DECIDED by the owner 2026-12-01: arm wrestling is option (1) of docs/research/b13-pvp-armwrestling.md: each player
+  at a table in its own match (both work on 3850: pp78 armwrest), one shared strength bar, the faster masher wins on
+  both screens. Next: both in a match at once (two tables, or one table twice), then the shared gauge on 3850.
 - [x] **B14 — The empty arm-wrestling table** (T21). (2026-11-16 cs33a: on native both games list the same 15
   people at the Hernand inn table and both screens show them; left: the guest's own "Try arm wrestling" there.)
   (2026-11-21: the table is the host's scene 'cd_minigame_armwrest_base' with no twin, so the joined player's prompt
@@ -422,6 +425,8 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   while it is open (the mode id at exe+0x72AF864 / 0x72AF898, cs39e / cs38h / cs38i, pad and mouse). That id also shows while loading, after cutscenes and when the friend
   arrives (pp26); since 8a65cf2 it counts only when it starts as the pause menu closes (cs38l). In 8a65cf2d,
   checklist pp27 running. Emotes made from the game's own animations: the owner's call (waiting list).)
+  DECIDED by the owner 2026-12-01: NO emotes. Done = in Photo Mode both players stand where they really are and no
+  Co-op+ UI is in the shot; re-checked on each game version (3850: cs149).
 
 - [~] **B16b — Player interaction menu (user 2026-11-09).** (2026-11-09: built and seen working on the guest,
   tcB209: the hold-R prompt 'Interact' on the other player opens the shop-style menu with every challenge, a greyed
