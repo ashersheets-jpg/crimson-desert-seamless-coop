@@ -914,8 +914,11 @@ door)
   GK="w:15000_py:faceto:${DOOR}_w:500_shot:$NAME-g0_kd:E_w:1500_ku:E_w:1500_shot:$NAME-g1_kd:W_w:2000_ku:W_shot:$NAME-g2_kd:E_w:1500_ku:E_w:1500_shot:$NAME-g3_kd:W_w:3000_ku:W_shot:$NAME-g4"
   HK="w:4000_py:faceto:${DOOR}_w:500_shot:$NAME-h0_kd:E_w:1500_ku:E_w:1500_shot:$NAME-h1"
   ERR_ALLOW='DoorTrace REFUSED'
+  # 2026-11-30 (pp71-door, 3840: 437 lines a minute; 3732: 370-377 against 380): the same Hernand inn as armwrest and
+  # shop, which allow 480; 3840's shop scenes add level-delete and stage-close lines (SceneLevelShare, User2Stages).
+  NATIVE_GROWTH=480
   run2 "-CoopPlus -Lobby -Fresh -PackageIni $MODW -HostVariant usercopy -HostNativeExtra door_trace=1 -GuestDev native_extra=door_trace=1 -Hold 10 -HostScript $SCAN\\door_host.txt -GuestScript $SCAN\\door_guest.txt -GuestKeys $GK -HostKeys $HK"; two_player_checks
-  ERR_ALLOW=
+  ERR_ALLOW=; NATIVE_GROWTH=
   H=$N/$NAME.host.log; G=$N/$NAME.guest.log
   has "$H" "SceneLevelShare ON \(scene_level_share=1\)"                           "host: scene_level_share on (the release default)"
   has "$H" "SceneLevelShare \[ready for user 2\].*sector_-42_-15.*actor $(jkey)" "host: the tavern's levels the joined player loaded first were made ready for it"

@@ -12229,3 +12229,29 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
 - After that: 3-4 player co-op 160-320 h running (80-160 h of work, re-estimated 2026-11-17; was 40-80).
 - Per-task rows (percent, hours, note) live in the page's store (data/roadmap/tasks); the generator is
   tools/gen/roadmap_live/ (gen.py writes the documents to out/, mktest.py a local test page; the store is the truth).
+
+## 2026-11-30 evening: Discord, pp71 read, GAME UPDATE 1.0.0.3850, the 3850 port (docs/research/port-3850.md)
+- 18:54 #general: the progress summary (squidbots32, Crusader), Crusader's downgrade question, PapiHongo's partner
+  search, Brycecco's "let the joined player start a boss" idea and the boss no-damage confirmation (msg
+  1577110726965731331). 19:1x #general: the 3850 heads-up (1577114701307846659). Brycecco's DM (00:02 UTC): moving
+  apartments, he and Arctic will do more long sessions. His 25 Nov video (IMG_1278.mov, 18:35 UTC) is from the
+  session whose logs showed the host at 300/300 only in the prologue fights (Black Bears, Myurdin): likely the
+  game's tutorial protection; reply drafted (scratchpad reply_brycecco_1130.txt): asks for a post-prologue boss.
+- pp71's leftovers on 3840, read: chest = the TEST KIT (walkto.py had no 3840 row: a 41 s blind walk, the friend was
+  back before the host opened the chest); stall = the kit (its check names 3732's 2723; 3840's MoveFieldCompleteReq
+  is 2156; the stall itself ran); leave = a real 3840 gap: DoFrameEventReq's target entries are 685 bytes since 3840
+  (the server divides by 685; was 677): the host's blow tally read garbage keys (0xBAB00000 ...), so the fight
+  hand-over rule, the anti-grief strip and Lootr's kill hits saw no targets; door = log growth 437/min (not looked at
+  yet). The friend's crash (exe+0x3E74F73 on 3840: a null entry in the game's StaticMesh update list; job 0x42C11B0;
+  producers in the protection) not explained; re-check on 3850.
+- 19:01 pp72 (armwrest + u2revive re-run on c0e832b6) found the game at 1.0.0.3850 (PE 0x6B0D18E9, SizeOfImage
+  0x142F3000, Steam build 27031466, updated ~18:45): the mod off. Stopped after armwrest (STOPMARK); SAVES OK, 5/5.
+- 3850 port (small): same message numbers (1193 / 1193), no struct field moved (structdiff empty), TLS the same;
+  98.8% of functions paired with shifts 0..-0x110; the protection (.sxdata) rebuilt. p85 apply 680 native + 66 layer
+  literals; 17 protection stubs confirmed by every caller (thunk73), kStatusLoad by the vtable; save / crime / timer
+  sites in the protection (prot73 / protpat84); body checksums; 5 stub jmp arrays; the title menu's two protected
+  targets; unit tests 39 literals (+2 by hand). Native 8cb5a34, outer 2a26610 (package 2a266101).
+- 19:34 pp73-fresh (2a266101): 41 / 4: both games in the shared world on 3850; four refusals new against pp71-fresh:
+  MountSync's RideOff stub, User2Stages O (Logout stub; it also stopped NpcActivation's containment: "limpieza=false"),
+  RemoteInterp's delay reads (p85 inline not run yet), identity_probe's own kStatusLoad. Fixed: native 95f655a, outer
+  cb6c749 (package cb6c7497). 19:45 pp74-fresh started.
