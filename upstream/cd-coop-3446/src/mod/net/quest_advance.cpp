@@ -21,19 +21,19 @@
 
 namespace cdmp::net {
 namespace {
-namespace off = game::build_3840;
+namespace off = game::build_3850;
 
 // exe+0x1C3F0F0(manager, u32* mission id, ctx, u8 state, changes*): the server queues a mission state change.
 // Called for every mission while a save loads, so the manager is known before anyone needs it.
-constexpr uintptr_t kSetMissionState = 0x1D4BFF0;  // 3549: 0x1C3F0F0
+constexpr uintptr_t kSetMissionState = 0x1D4BEE0;  // 3549: 0x1C3F0F0
 constexpr uint8_t kSetMissionStateHead[16] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x44, 0x88, 0x4C,
                                               0x24, 0x20, 0x48, 0x89, 0x54, 0x24, 0x10, 0x55};
 // exe+0x2B95BE0: the quest advancement routine (quest_advance.h).
-constexpr uintptr_t kAdvance = 0x2D37890;  // 3840 (3732: 0x2C002C0, 3549: 0x2B95BE0)
+constexpr uintptr_t kAdvance = 0x2D377A0;  // 3840 (3732: 0x2C002C0, 3549: 0x2B95BE0)
 constexpr uint8_t kAdvanceHead[16] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x55, 0x56, 0x57,
                                       0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
 // MissionTriggerInOutReq's handler (runs on the quest server's thread).
-constexpr uintptr_t kTriggerHandler = 0x30A26A0;  // 3549: 0x2EEE800
+constexpr uintptr_t kTriggerHandler = 0x30A25B0;  // 3549: 0x2EEE800
 constexpr uint8_t kTriggerHandlerHead[16] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74,
                                              0x24, 0x10, 0x48, 0x89, 0x7C, 0x24, 0x18, 0x4C};
 // The mission static data table, 1.0.0.3663 (2026-11-18, from the game's own getter at exe+0x4FFA10, which the
@@ -43,7 +43,7 @@ constexpr uint8_t kTriggerHandlerHead[16] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48,
 // 17 Nov (0x7419180 / 0x7419188, from the static initializer) were zero at run time (cs44f).
 // 3840: the getter 0x536110 (the new kAdvance calls it on this table): [+0x20] u32 count, [+0x18] the entries, 0x30
 // bytes each, entry +0x20 = the info* (3663 / 3732: +0x28, +0x20, 0x18, +0x08).
-constexpr uintptr_t kMissionTable = 0x73F3BF0;
+constexpr uintptr_t kMissionTable = 0x73F3B70;
 constexpr uint32_t kMissionCountOff = 0x20, kMissionEntriesOff = 0x18, kMissionEntrySize = 0x30, kMissionInfoOff = 0x20;
 // The key's offset in the info (3549: +0x08), found at run time from the first key asked for: +0x08 first.
 constexpr uint32_t kMissionKeyOffs[] = {0x08, 0x00, 0x04, 0x0C, 0x10, 0x14, 0x18};
@@ -54,7 +54,7 @@ constexpr uint64_t kRequestMs = 10000;
 // into its index), u64 amount at +0x0B, u8 flag at +0x13 (only echoed in AddSubLevelExperienceAck), takes the game's
 // lock and calls the experience routine exe+0x2EB4180 -> AddSubLevelExperienceAck to our client. Its context: [0] the
 // user, [3] the message. Called here on the quest server's thread with MissionTriggerInOutReq's user.
-constexpr uintptr_t kSubLevelTimerHandler = 0x308BFD0;
+constexpr uintptr_t kSubLevelTimerHandler = 0x308BEE0;
 constexpr uint8_t kSubLevelTimerHead[16] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x55, 0x56, 0x57,
                                             0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
 using SubLevelTimerFn = uint32_t*(__fastcall*)(void* handler, uint32_t* out, int64_t* ctx);
@@ -62,8 +62,8 @@ using SubLevelTimerFn = uint32_t*(__fastcall*)(void* handler, uint32_t* out, int
 // handle*, u32 key) with manager = [[exe+0x71C0610] + 0x50]; the handle: +0x08 the actor, +0x10 u8 found; released by
 // setting +0x00 to exe+0x5AC58E0 and calling exe+0x1618660(handle). The timer handler's "user" is that actor (its key
 // at +0x60, its components at +0x68).
-constexpr uintptr_t kActorLookup = 0x2EBAA00, kActorManagerGlobal = 0x73F1268, kHandleRelease = 0x16E3B60,
-                    kHandleReleaseTag = 0x5CD4A08;
+constexpr uintptr_t kActorLookup = 0x2EBA910, kActorManagerGlobal = 0x73F11E8, kHandleRelease = 0x16E3A50,
+                    kHandleReleaseTag = 0x5CD4A00;
 using ActorLookupFn = void*(__fastcall*)(void* manager, void* handle, uint32_t key);
 using HandleReleaseFn = void(__fastcall*)(void* handle);
 struct XpGrant {

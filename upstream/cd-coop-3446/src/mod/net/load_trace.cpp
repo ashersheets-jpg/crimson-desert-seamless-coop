@@ -18,14 +18,14 @@
 
 namespace cdmp::net {
 namespace {
-namespace off = game::build_3840;
+namespace off = game::build_3850;
 
 // The state steps on 3460 (each: cmp word [rcx+0x5E], from / jnz / mov word [rcx+0x5E], to / ret).
 struct Step {
     uintptr_t rva;
     uint16_t from, to;
 };
-constexpr Step kSteps[] = {{0x16E5D10, 2, 4}, {0x16E5D20, 4, 8}, {0x16E5D30, 8, 0x10}};  // 3576 (3549: -0x820)
+constexpr Step kSteps[] = {{0x16E5C00, 2, 4}, {0x16E5C10, 4, 8}, {0x16E5C20, 8, 0x10}};  // 3576 (3549: -0x820)
 
 // Finishes an actor tree: collects the root and its children, then runs the 8 -> 0x10 step
 // (vf 0x78) and vf 0x140 on each (exe+0x5B1AA6).
@@ -89,7 +89,7 @@ int exe_frames(uintptr_t rsp, uintptr_t* out, int max) {
         const auto* sp = reinterpret_cast<const uintptr_t*>(rsp);
         for (int i = 0; i < 96 && n < max; ++i) {
             const uintptr_t v = sp[i];
-            if (v > g_base + 0x1000 && v < g_base + 0x57A4070) out[n++] = v - g_base;
+            if (v > g_base + 0x1000 && v < g_base + 0x57A3F70) out[n++] = v - g_base;
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {
     }

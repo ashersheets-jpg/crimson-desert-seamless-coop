@@ -22,10 +22,10 @@
 namespace cdmp::net {
 namespace {
 
-namespace off = game::build_3840;
+namespace off = game::build_3850;
 
 constexpr uintptr_t kDiscardBag = 0xF98A70, kDiscardList = 0xF98DE0, kClientDiscard = 0xB47670;
-constexpr uintptr_t kInventoryVftable = 0x5C0D308;
+constexpr uintptr_t kInventoryVftable = 0x5C0D2F8;
 constexpr uint16_t kOpMoveItem = 2238;
 constexpr uint32_t kGiveEntry = 0xC0DE0001;  // the native's give entry (upstream/cdmp-native trade_probe)
 constexpr uint32_t kStashDepositEntry = 0xC0DE0002;  // B12: guest bag -> the host character's WareHouse (native)
@@ -75,7 +75,7 @@ uint16_t inventory_key(uint32_t index) noexcept {
 uint16_t slot_item(int64_t holder, int16_t inventory, int16_t slot) noexcept {
     const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     __try {
-        const uintptr_t e = reinterpret_cast<uintptr_t (__fastcall*)(int64_t, int16_t, int16_t)>(base + 0x243E800)(
+        const uintptr_t e = reinterpret_cast<uintptr_t (__fastcall*)(int64_t, int16_t, int16_t)>(base + 0x243E6F0)(
             holder, inventory, slot);
         if (e && *reinterpret_cast<int64_t*>(e + 0x10) > 0) return *reinterpret_cast<uint16_t*>(e + 8);
     } __except (EXCEPTION_EXECUTE_HANDLER) {

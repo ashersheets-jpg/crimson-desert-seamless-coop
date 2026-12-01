@@ -16,7 +16,7 @@
 
 namespace cdmp::net {
 namespace {
-namespace off = game::build_3840;
+namespace off = game::build_3850;
 
 constexpr uint32_t kCopyHorse = 0xB010F002;
 
@@ -101,7 +101,7 @@ constexpr Site kCcPost = {0x8CAE20, {0x0F, 0x85, 0xB6, 0x00, 0x00, 0x00, 0x4C, 0
                                      0x7C, 0x24, 0x38, 0x00}, "CC post-update"};
 constexpr Site kRestore = {0x9B5280, {0x48, 0x8B, 0xC4, 0x48, 0x89, 0x58, 0x20, 0x48, 0x89, 0x50, 0x10, 0x55,
                                       0x56, 0x57, 0x41, 0x54}, "restore actions"};
-constexpr Site kPending = {0x247CB50, {0x74, 0x51, 0x4C, 0x89, 0x3F, 0x44, 0x38, 0x3E, 0x74, 0x32, 0x48, 0xC7,
+constexpr Site kPending = {0x247CA40, {0x74, 0x51, 0x4C, 0x89, 0x3F, 0x44, 0x38, 0x3E, 0x74, 0x32, 0x48, 0xC7,
                                        0xC3, 0xFF, 0xFF, 0xFF}, "pending actions"};
 
 // Co-op+ (3479): the CC's per-frame update (rcx = the component, xmm1 = frame time), called
@@ -473,7 +473,7 @@ void on_pending(safetyhook::Context& ctx) {
     State s;
     s.key = key;
     if (!read_state(ctx.rcx, s)) return;
-    if (s.pending) log_state("PENDING(0x2474660)", s);
+    if (s.pending) log_state("PENDING(0x2474550)", s);
 }
 
 bool hook(const Site& site, SafetyHookMid& out, safetyhook::MidHookFn fn) {
@@ -560,9 +560,9 @@ bool horse_diag_install(bool contain) {
     if (contain && !g_playback_hook) {
         const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
         uint8_t code[sizeof kPlaybackFrameCode] = {};
-        if (game::safe_read(base + 0x266F72D, code, sizeof code) && std::memcmp(code, kPlaybackFrameCode, sizeof code) == 0) {
-            g_playback_resume = base + 0x266F73F;
-            g_playback_hook = safetyhook::create_mid(reinterpret_cast<void*>(base + 0x266F72D), on_playback_frame);
+        if (game::safe_read(base + 0x266F61D, code, sizeof code) && std::memcmp(code, kPlaybackFrameCode, sizeof code) == 0) {
+            g_playback_resume = base + 0x266F62F;
+            g_playback_hook = safetyhook::create_mid(reinterpret_cast<void*>(base + 0x266F61D), on_playback_frame);
         }
         log::info("HorseDiag: action-playback guard {}", g_playback_hook ? "installed" : "NOT installed (code not as expected)");
     }

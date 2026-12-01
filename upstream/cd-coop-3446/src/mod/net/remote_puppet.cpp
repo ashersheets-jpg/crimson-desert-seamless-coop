@@ -37,7 +37,7 @@
 
 namespace cdmp::net {
 namespace {
-namespace off = game::build_3840;
+namespace off = game::build_3850;
 using Bytes = std::vector<uint8_t>;
 
 // Fresh keys for the puppet. Real serials seen so far are below 0x1000, so
@@ -2267,7 +2267,7 @@ uint64_t rope_piece_of(uintptr_t base, const uint8_t* scene) {
     bool attached = false;
     g_rope_lookup_faulted = true;  // stays so if the game code below faults
     __try {
-        reinterpret_cast<Find>(base + 0x1946960)(mgr, att, scene);
+        reinterpret_cast<Find>(base + 0x1946850)(mgr, att, scene);
         attached = true;
         uintptr_t obj = 0;
         std::memcpy(&obj, att + 8, sizeof obj);
@@ -2286,9 +2286,9 @@ uint64_t rope_piece_of(uintptr_t base, const uint8_t* scene) {
     }
     if (attached) {
         __try {
-            const uintptr_t vt = base + 0x5725E48;  // ScopeAttacherBase, as the game leaves it
+            const uintptr_t vt = base + 0x5725D48;  // ScopeAttacherBase, as the game leaves it
             std::memcpy(att, &vt, sizeof vt);
-            reinterpret_cast<Release>(base + 0x1474D20)(att);
+            reinterpret_cast<Release>(base + 0x1474C10)(att);
         } __except (EXCEPTION_EXECUTE_HANDLER) {
             return ~0ull;
         }
@@ -2444,7 +2444,7 @@ bool rope_effect(uintptr_t copy, bool hooked) {
 bool node_world(uintptr_t base, uintptr_t node, float out[3]) {
     using Get = void*(__fastcall*)(uintptr_t, void*);
     alignas(16) uint8_t xf[0x30] = {};
-    reinterpret_cast<Get>(base + 0x27C6190)(node, xf);
+    reinterpret_cast<Get>(base + 0x27C6080)(node, xf);
     float p[3];
     int16_t sx, sz;
     std::memcpy(p, xf + 0x1C, sizeof p);
@@ -2488,7 +2488,7 @@ bool rope_end(uintptr_t comp, uint8_t slot) {
         if (!is_copy) return true;  // ours: measured only
         std::memset(xf + 0x28, 0, 4);
         reinterpret_cast<Split>(base + 0x53EE90)(xf);
-        reinterpret_cast<SetWorld>(base + 0x27C7390)(o - 0x28, xf, 0, 1);
+        reinterpret_cast<SetWorld>(base + 0x27C7280)(o - 0x28, xf, 0, 1);
         g_rope_end_sets.fetch_add(1, std::memory_order_relaxed);
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {

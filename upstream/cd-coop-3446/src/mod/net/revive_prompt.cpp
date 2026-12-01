@@ -33,7 +33,7 @@
 
 namespace cdmp::net {
 namespace {
-namespace off = game::build_3840;
+namespace off = game::build_3850;
 
 constexpr uint16_t kOpReviveReq = 2568;             // u32 player | u8 type | u8 x3
 constexpr uint16_t kOpReviveLoadingStartReq = 3044;  // 04 | u8 type | 00
@@ -734,7 +734,7 @@ std::atomic<uint64_t> g_death_withheld_at{0};
 // in co-op, the notice can go to the client: the character falls and stays down, the UI stays ours. The game's two
 // revive packets stand it up again.
 constexpr uintptr_t kGameOverStub = 0xC27160;  // 3840: both callers of 3732's 0xBDBCD0 call it (jmp 0x9B6CBC0)
-constexpr uint8_t kGameOverStubBytes[5] = {0xE9, 0x5B, 0x5A, 0xF4, 0x08};  // build 1.0.0.3840 (3732: E9 5B 67 DF 08)
+constexpr uint8_t kGameOverStubBytes[5] = {0xE9, 0xCB, 0xA2, 0x18, 0x09};  // build 1.0.0.3850: jmp 0x9DB1430, the same body (3840: E9 5B 5A F4 08)
 SafetyHookInline g_gameover;
 std::atomic<bool> g_pose_down{false};
 std::atomic<uint32_t> g_gameover_skipped{0};

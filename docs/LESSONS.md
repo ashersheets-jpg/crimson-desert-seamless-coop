@@ -1016,3 +1016,14 @@ its icon). Three one-copy runs tried Enter (0.2 / 0.9 / 1.2 s), a Space tap, E, 
 none closed it; Space held 2 s did. The same as the tutorial popups on 2026-11-04 (quick Space taps: no; held: yes).
 Rule: for any game popup in a test, try the held key first (Space 2 s), with a shot after it; and a "passed" step
 whose shots show a popup over the game did not test what it claims (look at the shots before calling it a pass).
+
+## A game update breaks the TEST KIT's own game values too (2026-11-30, pp71 on 3840)
+What happened: three of pp71's six failing steps were the kit, not the mod. walkto.py reads the player's position and
+camera from per-build globals keyed by the PE timestamp; 3840 had no row, so it read 3732's defaults: "facing from
+(791908.0, 7.2e28)", a 41 s blind walk instead of 5 s, and the chest step's friend was back before the host opened
+the chest. prepost.sh's stall check names 3732's message number (2723; 3840 calls MoveFieldCompleteReq 2156). Rule:
+in a port, the kit is part of the port: add the new build's row to camwalk/walkto.py `_BUILDS` (map the old globals
+with portmap.data), and grep prepost.sh and the step scripts for message numbers and addresses next to the source's.
+A failing check whose log line is there with another number is a kit fix, not a finding.
+Also (the same day): the old slip came back once more: a no-op Bash call during a test (19:05). The rule above holds:
+during a test the next call is Read / Grep / Write / Edit or nothing.

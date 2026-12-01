@@ -350,8 +350,8 @@ stall)
   run2 "-CoopPlus -Lobby -Fresh -PackageIni $MODW -HostVariant newgame -GuestVariant newgame -Hold 20 -HostNativeExtra dev_server_stall_ms=25000 -GuestKeys $G -HostKeys $FLOW_H"; two_player_checks
   WRN_ALLOW=
   H=$N/$NAME.host.log; L=$N/$NAME.coopplus.guest.log
-  has "$H" "Session2 DEV \(test only\): ServerRunThread T[0-9]+ sleeps 25000 ms now, at user 2's #2 Req 2723" "host: the test stall ran (25 s at user 2's 2nd 2723)"
-  has "$H" "has not taken our buffers .*ServerRunThread's last item: user 2's 2723 entered [0-9]+ ms ago" "host: the stall line names the last item (user 2's 2723)"
+  has "$H" "Session2 DEV \(test only\): ServerRunThread T[0-9]+ sleeps 25000 ms now, at user 2's #2 Req (2723|2156)" "host: the test stall ran (25 s at user 2's 2nd MoveFieldCompleteReq: 2723 on 3732, 2156 since 3840)"
+  has "$H" "has not taken our buffers .*ServerRunThread's last item: user 2's (2723|2156) entered [0-9]+ ms ago" "host: the stall line names the last item (user 2's MoveFieldCompleteReq)"
   has "$H" "stall sample \(line 1 of this stall\): T[0-9]+ \(ServerRunThread\): rip .*returns: .*cdmp\+0x[0-9A-F]+ \[mod\]" "host: a stack sample of ServerRunThread, our sleep on it"
   hasnot "$H" "stall sample .*(sample failed|not sampled)" "host: every stall sample was taken"
   has "$L" "Teleport: the host says its server has not taken requests for [0-9]+ ms" "guest: the host told it of the stall"

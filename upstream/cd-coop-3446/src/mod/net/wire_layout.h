@@ -58,6 +58,8 @@ constexpr size_t ack_at(size_t req_offset) { return req_offset + 1; }
 // moved 4 bytes (hash 0x5CC91323, frame counting 0, 1, 2...), entries are 677 bytes (keys at 647, 1324,
 // 2001, 2678 in a 4-target event, the last 677 from the end), the shortest event is 522 bytes.
 inline constexpr size_t kFrameEventAccessor = 0x1FB;
-inline constexpr size_t kFrameEventTargetEntry = 677;
+// 2026-11-30: 685 since 1.0.0.3840 (the server handler divides the rest by 685: native anti_grief_logic.h); the
+// accessor offset and the fixed part below are 3479's, not re-measured.
+inline constexpr size_t kFrameEventTargetEntry = 685;
 inline constexpr size_t kFrameEventFixed = 0x207;  // header bytes before the first possible target entry (lower bound)
 }  // namespace cdmp::net::wire
