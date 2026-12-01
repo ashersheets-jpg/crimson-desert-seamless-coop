@@ -71,7 +71,7 @@ constexpr uint8_t kSBytes[] = {0xE9, 0xBB, 0xB7, 0xA3, 0x0D};  // jmp .xtls 0x10
 constexpr uint8_t kFBytes[] = {0xE9, 0x1B, 0x17, 0xA0, 0x0D};  // jmp .xtls 0x101FD480
 constexpr uint8_t kPBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x4C, 0x89, 0x4C, 0x24, 0x20};  // mov [rsp+10],rbx ; mov [rsp+20],r9
 // U-0b (S29): ServerActor::Logout's thunk (actor rcx, out rdx, reason r8b, error r9d; [rsp] the caller).
-constexpr uint8_t kOBytes[] = {0xE9, 0xDB, 0xE1, 0x43, 0x0A};  // 3840: jmp 0xC79E190 (3732: E9 4B F2 42 0A; 3576: jmp 0xC8743C0, 26 reason-25 callers)
+constexpr uint8_t kOBytes[] = {0xE9, 0x6B, 0xC8, 0xAD, 0x0A};  // 3850: jmp 0xCE3C710 (3840: E9 DB E1 43 0A, jmp 0xC79E190) (3732: E9 4B F2 42 0A; 3576: jmp 0xC8743C0, 26 reason-25 callers)
 
 enum Pt : uint8_t { kPtC, kPtD, kPtL, kPtU, kPtN, kPtT, kPtS, kPtF, kPtP, kPtO, kPtCount };
 const PointDef kPoints[kPtCount] = {
