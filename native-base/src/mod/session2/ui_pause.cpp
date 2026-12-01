@@ -623,6 +623,7 @@ DWORD WINAPI ui_thread(LPVOID) {
     bool live = false;
     ClockSample last_clock = clock_now();
     bool clock_was_scaled = false;
+    uint32_t clock_lines = 0;  // 2026-11-30: lines of this scaled episode (pp71-door: one every 5 s for minutes on 3840)
     FrameWatch frames;
     for (uint64_t tick = 1;; ++tick) {
         Sleep(100);
@@ -654,7 +655,11 @@ DWORD WINAPI ui_thread(LPVOID) {
             const ClockSample c = clock_now();
             const uint32_t bits = g_last_bits.load(std::memory_order_relaxed);
             const bool scaled = bits != kOneBits;
-            if ((scaled || clock_was_scaled) && c.ok && last_clock.ok) {
+            if (!scaled && !clock_was_scaled) clock_lines = 0;
+            // the first 6 lines of an episode (30 s), its end, then one a minute: the clock is checked as before
+            const bool say = !scaled || clock_lines < 6 || tick % 600 == 0;
+            if ((scaled || clock_was_scaled) && c.ok && last_clock.ok && say) {
+                ++clock_lines;
                 const uip::Decision d = uip::decide(mode, live, std::bit_cast<float>(bits));
                 log::info("UiPause clock: game clock (0x1416B80) {:+} ms in {} ms of wall time | local clock byte {} | "
                           "UI value now {} ({})",
