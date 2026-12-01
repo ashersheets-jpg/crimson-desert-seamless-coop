@@ -41,13 +41,13 @@ inline constexpr size_t kLoadingAckPayload = 13;
 // 0x7245468 = the world system slot + 0x2A8 as in 2976, 138 rip-relative reads; not checked further.
 inline constexpr uintptr_t kServerClock = 0x70DC148;   // server FieldTime (the host's world clock)
 inline constexpr uintptr_t kClientClock = 0x70DC128;   // client FieldTime (what this client's sky follows)
-inline constexpr uintptr_t kWorldSystem = 0x73F0D50;   // [exe+] -> world system; +0x28 -> the time manager
+inline constexpr uintptr_t kWorldSystem = 0x73F0CD0;   // [exe+] -> world system; +0x28 -> the time manager
 inline constexpr uint32_t kWorldTimeMgr = 0x28;
 inline constexpr uint32_t kMgrFlags = 0x28;            // +0x28 active (set by the 2762), +0x29 private calendar,
                                                        // +0x2A its previous value, +0x2B off
 inline constexpr uint32_t kMgrPrivateTime = 0x30;      // FieldTime of the private calendar (+0x30..+0x4F)
 inline constexpr uint32_t kMgrDumpSize = 0x30;         // +0x28 .. +0x57
-inline constexpr uintptr_t kClockBias = 0x73F0FF8;     // i64: server tick - this client's FrameClock (2188; probe only)
+inline constexpr uintptr_t kClockBias = 0x73F0F78;     // i64: server tick - this client's FrameClock (2188; probe only)
 
 struct FieldTime {
     uint32_t day = 0, hour = 0, minute = 0, second = 0, ms = 0;

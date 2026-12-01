@@ -503,7 +503,7 @@ void take_frame(uintptr_t rq, uintptr_t self) noexcept {
                 std::string chain;
                 for (USHORT i = 0; i < n; ++i) {
                     const auto a = reinterpret_cast<uintptr_t>(frames[i]);
-                    if (a >= base && a < base + 0x13D05000) chain += std::format(" exe+0x{:X}", a - base);
+                    if (a >= base && a < base + 0x142F3000) chain += std::format(" exe+0x{:X}", a - base);
                 }
                 const uint32_t who = v->payload.size() >= 5 ? (v->payload[1] | v->payload[2] << 8 | v->payload[3] << 16 |
                                                                static_cast<uint32_t>(v->payload[4]) << 24)
@@ -1305,9 +1305,9 @@ void server_probe_log(const char* when) {
     // (RTTI .?AVServerActorManager@pa@@, exe+0x5EECE88 on 3549) and log each slot found.
     static bool sam_scanned = false;
     const auto sam_vt = sam ? read_ptr(*sam) : std::nullopt;
-    if (!sam_scanned && game::read_ptr(g_base + off::kServerActorLookupSlot) && sam_vt != g_base + 0x60FA988) {
+    if (!sam_scanned && game::read_ptr(g_base + off::kServerActorLookupSlot) && sam_vt != g_base + 0x60FA878) {
         sam_scanned = true;
-        constexpr uintptr_t kSamVtable = 0x60FA988, kFrom = 0x6C00000, kTo = 0x7400000, kChunk = 0x10000;
+        constexpr uintptr_t kSamVtable = 0x60FA878, kFrom = 0x6C00000, kTo = 0x7400000, kChunk = 0x10000;
         std::vector<uint64_t> buf(kChunk / 8);
         int found = 0;
         for (uintptr_t at = kFrom; at < kTo && found < 8; at += kChunk) {

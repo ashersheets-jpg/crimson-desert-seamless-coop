@@ -15,7 +15,11 @@ namespace cdmp::session2::agl {
 
 inline constexpr uint16_t kOpDoFrameEventReq = 3090;
 inline constexpr uint16_t kOpQuestDialogAck = 2877;
-inline constexpr size_t kFixed = 0x207, kEntry = 677;
+// 2026-11-30: since 1.0.0.3840 each target entry is 685 bytes (the server handler 0x2D841E0 on 3850 divides the
+// rest by 685: mov eax,0x17EB125 ; mul ; shr edx,2 -- one such constant in the exe -- and builds 0x2C0-byte records,
+// 3732: 677 / 0x2B8). With 677 the host read keys 8 bytes into the entry before (pp71: 0xBAB00000, 0xBD240000 ...):
+// the fight rule, the anti-grief strip and Lootr's kill hits saw no targets. kFixed (a lower bound) is 3732's.
+inline constexpr size_t kFixed = 0x207, kEntry = 685;
 
 inline uint32_t rd32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | static_cast<uint32_t>(p[3]) << 24; }
 // World actors (NPCs, gimmicks) 0xB..., characters 0xA....

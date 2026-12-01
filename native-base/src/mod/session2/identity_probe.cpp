@@ -28,7 +28,7 @@ namespace {
 // No direct branch lands inside the bytes a hook overwrites (14 checked): no
 // rel32 jmp/call/jcc in .rsrc/.xtls/.text/.xtext (raw byte scan), no short one
 // in the containing function (linear disassembly). Jump tables not checked.
-constexpr uintptr_t kLoad = 0x2360510;  // LoadComponentsFromFile(actor, res*, store, name, u32 slot) -> res
+constexpr uintptr_t kLoad = 0x2360400;  // LoadComponentsFromFile(actor, res*, store, name, u32 slot) -> res
 // 1.0.0.3840: the same five arguments (the only caller 0x1AB6981 sets them as 3732's did); the prologue changed: mov [rsp+8],rbx ;
 // mov [rsp+0x18],r8 ; mov [rsp+0x10],rdx ; 7 pushes ; lea rbp,[rsp-0x220] ; sub rsp,0x320 ; mov r12,r8 ; mov rbx,rdx ;
 // mov r13,rcx (3732: mov [rsp+0x10],rdx ; mov [rsp+8],rcx ; 8 pushes ; ... ; mov r14,rcx).
@@ -51,7 +51,7 @@ constexpr uint8_t kOwnerHead[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C
                                   0x24, 0x18, 0x48, 0x89, 0x7C, 0x24, 0x20, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x20,
                                   0x48, 0x8B, 0x59, 0x08, 0x49, 0x8B, 0xF9, 0x4D, 0x8B, 0xF0, 0x48, 0x8B, 0xF2,
                                   0x48, 0x8B, 0x43, 0x68, 0x48, 0x8B, 0xA8, 0x18, 0x01, 0x00, 0x00};
-constexpr uintptr_t kPhases = 0x2D54200;  // (obj, res*, ?, u32) -> res; actor = [obj+8] (0x2941049)
+constexpr uintptr_t kPhases = 0x2D54110;  // (obj, res*, ?, u32) -> res; actor = [obj+8] (0x2941049)
 constexpr uint8_t kPhasesHead[] = {0x44, 0x89, 0x4C, 0x24, 0x20, 0x4C, 0x89, 0x44, 0x24, 0x18, 0x53, 0x55,
                                    0x56, 0x57, 0x41, 0x54, 0x41, 0x56, 0x41, 0x57, 0x48, 0x81, 0xEC, 0x80,
                                    0x00, 0x00, 0x00, 0x4C, 0x8B, 0xFA, 0x4C, 0x8B, 0x71, 0x08, 0x49, 0x8B,
@@ -85,7 +85,7 @@ constexpr uint8_t kClientVersionSiteBytes[] = {0x48, 0x8B, 0x4B, 0x18, 0xE8, 0xB
                                                0x44, 0x89, 0x35, 0x8F, 0x8A, 0x11, 0x06};
 constexpr uintptr_t kClientVersionHook = kClientVersionSite + 18;  // 0xB74302
 constexpr uintptr_t kRestoreVersion = 0x6C8CD98;  // u32 _currentRestoreCodeVersionXXX (0x187C490)
-constexpr uintptr_t kStatusVtable = 0x60F4FC8;    // ServerStatusActorComponent (RTTI at its COL)
+constexpr uintptr_t kStatusVtable = 0x60F4EC0;    // ServerStatusActorComponent (RTTI at its COL)
 constexpr uintptr_t kStatusLoad = 0x2D52DC0;      // its +0x50 (3840, as identity_fix.cpp; 3732 0x2C1AB40): the 5-byte thunk into the protection
 constexpr uintptr_t kLoadStub = 0x35EA90;         // the shared vf50 stub (jmp .xtls 0x86F0570)
 

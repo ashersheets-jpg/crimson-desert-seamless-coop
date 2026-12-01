@@ -50,13 +50,13 @@ using shp::Who;
 //   E 0x288B7A0  mov rax,rsp ; mov [rax+0x10],rbx                    7 bytes, the entry of 0x288B7A0 (.pdata
 //                                                                    0x288B7A0-0x288BE21); rcx = mgr, rdx = field,
 //                                                                    r8 = the manager's character
-constexpr uintptr_t kE = 0x2C7E310;  // 3576 (2976 0x288B7A0), same head
+constexpr uintptr_t kE = 0x2C7E220;  // 3576 (2976 0x288B7A0), same head
 constexpr uint32_t kEPatch = 7;
 constexpr uint8_t kEBytes[] = {0x48, 0x8B, 0xC4, 0x48, 0x89, 0x58, 0x10};
 //   G 0x288B87A  cmp [r15+0x180],eax                                 7 bytes (the jne rel32 after it is not
 //                                                                    patched); a jmp target at its first byte
 //                (0x288B876). Context 0x288B867: mov rax,[r13+0xA0] ; test ; je ; mov eax,[rax+0x60] ; jmp ; mov eax,esi
-constexpr uintptr_t kG = 0x2C7E3EA, kGCtx = 0x2C7E3D6;  // 3576: as user2_stages' gate (4th argument in rsi)
+constexpr uintptr_t kG = 0x2C7E2FA, kGCtx = 0x2C7E2E6;  // 3576: as user2_stages' gate (4th argument in rsi)
 constexpr uint32_t kGPatch = 7;
 constexpr uint8_t kGBytes[] = {0x41, 0x39, 0x87, 0x58, 0x01, 0x00, 0x00, 0x0F, 0x85, 0x80, 0x05, 0x00, 0x00};
 constexpr uint8_t kGCtxBytes[] = {0x49, 0x8B, 0x85, 0xA0, 0x00, 0x00, 0x00, 0x48, 0x85, 0xC0,
@@ -66,7 +66,7 @@ constexpr uint8_t kGCtxBytes[] = {0x49, 0x8B, 0x85, 0xA0, 0x00, 0x00, 0x00, 0x48
 //                vzeroupper ; call 0x287C200 (E8 11 17 FF FF)
 // 3576: in the element 0x2AE8700, after call 0x2AD8E60: nop ; mov r12,[rbp-0x69]. There rcx = r14 (the manager), rdx =
 // r15 (the result), the element in RBX (2976: r15 / r14 / rdi); the frame is unchanged (playData rbp-0x51, inst rbp+0x77).
-constexpr uintptr_t kP = 0x2C7D487, kPCtx = 0x2C7D46E;  // 3840: kP = kPCtx + 0x19 (3732: 0x2B4EFB5)
+constexpr uintptr_t kP = 0x2C7D397, kPCtx = 0x2C7D37E;  // 3840: kP = kPCtx + 0x19 (3732: 0x2B4EFB5)
 constexpr uint32_t kPPatch = 5;
 constexpr uint8_t kPBytes[] = {0x90, 0x4C, 0x8B, 0x65, 0x97};
 constexpr uint8_t kPCtxBytes[] = {0x4C, 0x8B, 0x8B, 0x00, 0x02, 0x00, 0x00, 0x4C, 0x8D, 0x45, 0xAF, 0x49, 0x8B,
@@ -74,16 +74,16 @@ constexpr uint8_t kPCtxBytes[] = {0x4C, 0x8B, 0x8B, 0x00, 0x02, 0x00, 0x00, 0x4C
 //   C 0x29E9282  mov ebx,[rbp-0x58] ; test ebx,ebx                   5 bytes (the je rel32 after it is not patched)
 //                Context 0x29E9276: mov rcx,[rcx+0x98] ; call 0x2B36860 (E8 DE D5 14 00)
 // 3576: TrocTrInteractionPreemptionStepReq (vtable 0x5EEC638) slot 2 0x2C70910: mov ebx,[rbp-0x80] after call 0x2DD0720.
-constexpr uintptr_t kC = 0x2E19309, kCCtx = 0x2E192FD;
+constexpr uintptr_t kC = 0x2E19219, kCCtx = 0x2E1920D;
 constexpr uint32_t kCPatch = 5;
 constexpr uint8_t kCBytes[] = {0x8B, 0x5D, 0x80, 0x85, 0xDB};
 constexpr uint8_t kCCtxBytes[] = {0x48, 0x8B, 0x89, 0x98, 0x00, 0x00, 0x00, 0xE8, 0x17, 0x51, 0x16, 0x00};
 // C0 (2026-11-25, BUG 2): the context's first instruction, mov rcx,[rcx+0x98] (7 bytes), right before the 2642 handler's
-// call of its path check 0x2F7E420 (3732: 0x2E3C180; the refusal 0x58C8345D comes from inside that call: cs125a). r13 = the requester's
+// call of its path check 0x2F7E330 (3732: 0x2E3C180; the refusal 0x58C8345D comes from inside that call: cs125a). r13 = the requester's
 // actor (C's user key comes from it: the friend's own character for its talks), the frame as at C. With the per-player
 // slot on, user 2's talk runs that check with its own focus triple in the host's manager; C closes the window. Installed
 // after C (C's context check reads these bytes first).
-constexpr uintptr_t kC0 = 0x2E192FD;
+constexpr uintptr_t kC0 = 0x2E1920D;
 constexpr uint32_t kC0Patch = 7;
 constexpr uint8_t kC0Bytes[] = {0x48, 0x8B, 0x89, 0x98, 0x00, 0x00, 0x00};
 // B (Co-op+ 2026-11-21, the taming freeze: user 2's StageBranchStateReq "then 2" of its taming scene got no Ack and no
@@ -94,7 +94,7 @@ constexpr uint8_t kC0Bytes[] = {0x48, 0x8B, 0x89, 0x98, 0x00, 0x00, 0x00};
 //   B2 0x2D55B6A  mov ebx,[rbp-0x80] ; test ebx,ebx        5 bytes: the result (the je rel32 after it is not patched)
 //   Context 0x2D55B36: call [rax+0x48] ; movzx ecx,byte [rbp+0x80]; 0x2D55B5E: lea rdx,[rbp-0x80] ; mov rcx,rax ;
 //   call 0x2B56870 (E8 06 0D E0 FF).
-constexpr uintptr_t kB1 = 0x2E93096, kB2 = 0x2E930AA, kBCtx = 0x2E93076, kBCallCtx = 0x2E9309E;
+constexpr uintptr_t kB1 = 0x2E92FA6, kB2 = 0x2E92FBA, kBCtx = 0x2E92F86, kBCallCtx = 0x2E92FAE;
 constexpr uint32_t kB1Patch = 8, kB2Patch = 5;
 constexpr uint8_t kB1Bytes[] = {0x4C, 0x8B, 0x4D, 0x80, 0x4C, 0x8B, 0x45, 0xC8};
 constexpr uint8_t kB2Bytes[] = {0x8B, 0x5D, 0x80, 0x85, 0xDB};
@@ -105,14 +105,14 @@ constexpr int32_t kB_Seq = -0x80, kB_Then = -0x48, kB_Field = -0x38, kB_U8a = 0x
 // 0x71BB2E8, hooked right after the load (eax = the code). BF1 after 2C0BFD7 (a node entry of kind 2 and the element's
 // [+0x88]+0x75 set), BF2 after 2C0C03A (the condition call 0x25C82A0 returned false). The frame: rbp as in the step;
 // [rbp+0xCE0] = the scene (its first argument's spill), [rbp] = the target node, [rbp-0x70] = the element (BF1).
-constexpr uintptr_t kBF1 = 0x2D43E4A, kBF2 = 0x2D43EAD, kBF1Ctx = 0x2D43E44, kBF2Ctx = 0x2D43EA7;
+constexpr uintptr_t kBF1 = 0x2D43D5A, kBF2 = 0x2D43DBD, kBF1Ctx = 0x2D43D54, kBF2Ctx = 0x2D43DB7;
 constexpr uint32_t kBFPatch = 7;
 constexpr uint8_t kBFBytes[] = {0x4C, 0x8B, 0xBD, 0xE8, 0x0C, 0x00, 0x00};  // mov r15,[rbp+0xCE8]
-constexpr uint8_t kBF1CtxBytes[] = {0x8B, 0x05, 0x1E, 0xC6, 0x61, 0x04};     // mov eax,[rip+0x461C61E] (0x7360468; 3732 0x71BB2E8)
-constexpr uint8_t kBF2CtxBytes[] = {0x8B, 0x05, 0xBB, 0xC5, 0x61, 0x04};     // mov eax,[rip+0x461C5BB] (0x7360468; 3732 0x71BB2E8)
+constexpr uint8_t kBF1CtxBytes[] = {0x8B, 0x05, 0x8E, 0xC6, 0x61, 0x04};     // mov eax,[rip+0x461C61E] (0x7360468; 3732 0x71BB2E8)
+constexpr uint8_t kBF2CtxBytes[] = {0x8B, 0x05, 0x2B, 0xC6, 0x61, 0x04};     // mov eax,[rip+0x461C5BB] (0x7360468; 3732 0x71BB2E8)
 constexpr int32_t kBF_Scene = 0xCE0, kBF_Node = 0, kBF_Elem = -0x70;
 constexpr uint32_t kBF_SceneOwner = 0x28, kBF_SceneWord = 0x30, kBF_ElemInfo = 0x88, kBF_ElemFlag = 0x75;
-constexpr uintptr_t kImageSize3840 = 0x13D05000;  // SizeOfImage (3732: 0x13C7E000)
+constexpr uintptr_t kImageSize3840 = 0x142F3000;  // SizeOfImage: 3850 (3840: 0x13D05000)
 // Co-op+ 2026-11-24 (late; scratchpad cond73 / cond73b, shp::exclusive_verdict): [scene+0x28] is the scene's MANAGER
 // (kStage_Mgr elsewhere; the "owner" the BF line names is that manager's +0x60), and the condition call's first path is
 // the manager's exclusive check. "Why" reads, after either refusal: the target node's entry in the scene's processor
@@ -133,7 +133,7 @@ constexpr uint32_t kMaxProcEntries = 256;
 //   FR 0x2A10B89 / 0x2A10B9A              around ServerRunThread's one call of ServerNet::OnRecvPacket (its session
 //                                         r8 = [r15+0x18]): a thread-local "inside a request of user 2's session"
 // None of their functions branches into the patched bytes (focus73c.py).
-constexpr uintptr_t kFS = 0x2339E20, kFU = 0x22867D0, kFD = 0x2287270, kFR1 = 0x2B37AA9, kFR2 = 0x2B37ABA;
+constexpr uintptr_t kFS = 0x2339D10, kFU = 0x22866C0, kFD = 0x2287160, kFR1 = 0x2B379B9, kFR2 = 0x2B379CA;
 constexpr uint8_t kFSBytes[] = {0x48, 0x89, 0x91, 0xA0, 0x00, 0x00, 0x00};
 constexpr uint8_t kFUBytes[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20};
 constexpr uint8_t kFDBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x18};
@@ -239,7 +239,7 @@ thread_local uint32_t t_recv_u2 = 0, t_recv_any = 0;
 // hooks at their entries;
 // each takes 3 or fewer register arguments and reads no stack argument (checked in the exe). Only the host's manager
 // (refreshed every second from the host's character); the server's thread only.
-constexpr uintptr_t kFSetFn = 0x2339D20, kFTickFn = 0x23366A0, kFEndFn = kFD;
+constexpr uintptr_t kFSetFn = 0x2339C10, kFTickFn = 0x2336590, kFEndFn = kFD;
 constexpr uint8_t kFSetHead[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x4C, 0x89, 0x44, 0x24, 0x18};
 constexpr uint8_t kFTickHead[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x55, 0x56, 0x57, 0x41, 0x54};
 constexpr uint8_t kFEndHead[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x48, 0x89, 0x6C, 0x24, 0x20};
@@ -752,7 +752,7 @@ void slot_branch_leave() noexcept {
 }
 
 // BUG 2's talk window (2026-11-25, on the LOGIC thread): C0 -> C of the InteractionPreemptionStepReq 2642 handler,
-// around its path check 0x2F7E420 (3732: 0x2E3C180), for user 2's talk (the requester actor r13 is its character): the check runs with
+// around its path check 0x2F7E330 (3732: 0x2E3C180), for user 2's talk (the requester actor r13 is its character): the check runs with
 // user 2's own focus triple in the host's manager. Why: while the host is in a talk (its talk's stage holds the host
 // manager's focus), every talk of the friend's was refused with 0x58C8345D, which is neither preempt error (cs127c's
 // values) and comes from inside that check; its stage-chart condition (0x2126920) reads the FIELD OWNER's manager. The
@@ -1090,7 +1090,7 @@ std::string line_of(const p::Event& e) {
         }
         case kEBranch:
             return std::format("ShopProbe [branch] {} T{} | the server's StageBranchStateReq handler for {}: sequencer "
-                               "0x{:X} then 0x{:08X} (u8 {} {}) in manager 0x{:X} (field 0x{:X}) | 0x2C84CB0 result 0x{:X} "
+                               "0x{:X} then 0x{:08X} (u8 {} {}) in manager 0x{:X} (field 0x{:X}) | 0x2C84BC0 result 0x{:X} "
                                "-> {}{}",
                                when, e.tid, (v[5] >> 16) & 1 ? "USER 2" : "the host / another", v[1],
                                static_cast<uint32_t>(v[2]), v[5] & 0xFF, (v[5] >> 8) & 0xFF, v[3], v[4],
@@ -1101,14 +1101,14 @@ std::string line_of(const p::Event& e) {
             std::string q;
             for (int i = 4; i < 12; ++i)
                 q += (v[i] >> 63) ? std::format(" vt exe+0x{:X}", v[i] & 0x7FFFFFFFFFFFFFFFull) : std::format(" 0x{:X}", v[i]);
-            return std::format("ShopProbe [branch fail] {} T{} | the branch step 0x2D436F0 refused {}'s branch of sequencer "
+            return std::format("ShopProbe [branch fail] {} T{} | the branch step 0x2D43600 refused {}'s branch of sequencer "
                                "0x{:X} to 0x{:08X} with 0x{:08X} at {} | scene +0x30 0x{:X}, [[scene+0x28]+0x60] 0x{:08X} "
                                "(+0x28 is the scene's manager, not an actor) | target node:{}",
                                when, e.tid, (v[0] >> 16) & 1 ? "USER 2" : "the host / another", v[1],
                                static_cast<uint32_t>(v[3] >> 32), static_cast<uint32_t>(v[0] >> 32),
                                (v[0] & 0xFF) == 0 ? std::format("2C0BFD7 (a node entry of kind 2; the element's flag "
                                                                 "+0x75 = {})", (v[0] >> 8) & 0xFF)
-                                                  : std::string("2C0C03A (the condition call 0x26AE1B0 said no)"),
+                                                  : std::string("2C0C03A (the condition call 0x26AE0A0 said no)"),
                                v[2], static_cast<uint32_t>(v[3]), q);
         }
         case kEBranchWhy: {
@@ -1243,7 +1243,7 @@ void summary() {
 // with 0x58C8345D while the host talks. The two preempt errors' globals (filled at start from their names): the
 // requester already holding a preemption ([comp+0xF0], 0x2359089 / 0xC958F21) and the NPC's reserve 0x235D030
 // failing (0x235BDB9 / 0x2A33ED0). Their values, once, name which one it is.
-constexpr uintptr_t kErrAlreadyPreempted = 0x737BBAC, kErrAlreadyPreempting = 0x737BBB0;  // 3840 by name (3732: 0x71D6974 / 0x71D6978)
+constexpr uintptr_t kErrAlreadyPreempted = 0x737BB2C, kErrAlreadyPreempting = 0x737BB30;  // 3840 by name (3732: 0x71D6974 / 0x71D6978)
 void preempt_errors_once() {
     static bool said = false;
     if (said || !g_base) return;
@@ -1264,7 +1264,7 @@ void preempt_errors_once() {
     constexpr uint32_t kCodes[] = {0x58C8345Du, 0x7B1E861Cu};
     std::string hits[std::size(kCodes)];
     int n[std::size(kCodes)] = {};
-    for (uintptr_t rva = 0x7350000; rva < 0x7380000; rva += 0x1000) {
+    for (uintptr_t rva = 0x734FF7C; rva < 0x737FF80; rva += 0x1000) {
         uint32_t page[0x400];
         if (!game::fast_read(g_base + rva, page, sizeof page)) continue;
         for (size_t i = 0; i < std::size(page); ++i) {
@@ -1284,7 +1284,7 @@ void preempt_errors_once() {
 void branch_summary() {
     preempt_errors_once();
     if (!g_b2_on.load()) return;
-    log::info("ShopProbe branch summary: the StageBranchStateReq handler's 0x2C84CB0: user 2 {} (refused {}), the host "
+    log::info("ShopProbe branch summary: the StageBranchStateReq handler's 0x2C84BC0: user 2 {} (refused {}), the host "
               "/ others {} (refused {}), without B1 {} | user 2's branch sequencers seen {} | the step's refusals at "
               "2C0BFD7 user 2 {} / others {}, at 2C0C03A (the condition) user 2 {} / others {}",
               g_branch[0].load(), g_branch_fail[0].load(), g_branch[1].load(), g_branch_fail[1].load(),
@@ -1362,9 +1362,9 @@ bool install_focus_slot(std::span<const gad::Section> secs) {
         const char* what;
     };
     const One ones[] = {
-        {kFSetFn, kFSetHead, reinterpret_cast<void*>(&fset_detour), &g_fset_hook, "the focus setter 0x2339D20"},
-        {kFTickFn, kFTickHead, reinterpret_cast<void*>(&ftick_detour), &g_ftick_hook, "the stage processor's tick 0x23366A0"},
-        {kFEndFn, kFEndHead, reinterpret_cast<void*>(&fend_detour), &g_fend_hook, "a stage's end 0x2287270"},
+        {kFSetFn, kFSetHead, reinterpret_cast<void*>(&fset_detour), &g_fset_hook, "the focus setter 0x2339C10"},
+        {kFTickFn, kFTickHead, reinterpret_cast<void*>(&ftick_detour), &g_ftick_hook, "the stage processor's tick 0x2336590"},
+        {kFEndFn, kFEndHead, reinterpret_cast<void*>(&fend_detour), &g_fend_hook, "a stage's end 0x2287160"},
     };
     const bool fr = g_fr1_on.load() && g_fr2_on.load();
     std::vector<std::pair<SafetyHookInline*, SafetyHookInline>> ready;  // prepared, disabled
@@ -1444,21 +1444,21 @@ void install(std::span<const gad::Section> secs) {
         // context check read these bytes first); without C no window (it would never close).
         if (g_c_on.load() && g_slot_wanted.load()) {
             mid(kC0, kC0Patch, kC0Bytes, on_c0, g_c0_hook, g_c0_on,
-                "C0, before the 2642 handler's check 0x2F7E420 (the talk window)");
+                "C0, before the 2642 handler's check 0x2F7E330 (the talk window)");
         }
     }
-    if (context_ok(secs, kBCtx, kBCtxBytes, "the StageBranchStateReq handler's vf48 0x2E93076") &&
-        context_ok(secs, kBCallCtx, kBCallCtxBytes, "the handler's call 0x2C84CB0")) {
-        mid(kB1, kB1Patch, kB1Bytes, on_b1, g_b1_hook, g_b1_on, "B1, before the branch 0x2C84CB0");
+    if (context_ok(secs, kBCtx, kBCtxBytes, "the StageBranchStateReq handler's vf48 0x2E92F86") &&
+        context_ok(secs, kBCallCtx, kBCallCtxBytes, "the handler's call 0x2C84BC0")) {
+        mid(kB1, kB1Patch, kB1Bytes, on_b1, g_b1_hook, g_b1_on, "B1, before the branch 0x2C84BC0");
         if (g_b1_on.load()) mid(kB2, kB2Patch, kB2Bytes, on_b2, g_b2_hook, g_b2_on, "B2, the branch's result");
     }
     // Co-op+ 2026-11-24: why a branch is refused (BF1 / BF2; read only, needs B1 for whose branch it is).
-    if (g_b1_on.load() && context_ok(secs, kBF1Ctx, kBF1CtxBytes, "the branch step's error load 0x2D43E44") &&
-        context_ok(secs, kBF2Ctx, kBF2CtxBytes, "the branch step's error load 0x2D43EA7")) {
+    if (g_b1_on.load() && context_ok(secs, kBF1Ctx, kBF1CtxBytes, "the branch step's error load 0x2D43D54") &&
+        context_ok(secs, kBF2Ctx, kBF2CtxBytes, "the branch step's error load 0x2D43DB7")) {
         mid(kBF1, kBFPatch, kBFBytes, on_bf1, g_bf1_hook, g_bf1_on, "BF1, the branch step's refusal (a)");
         mid(kBF2, kBFPatch, kBFBytes, on_bf2, g_bf2_hook, g_bf2_on, "BF2, the branch step's refusal (the condition)");
     }
-    log::info("ShopProbe: BF 0x2D43E4A/0x2D43EAD (why the branch step refuses) {}/{}", g_bf1_on.load() ? "hooked" : "off",
+    log::info("ShopProbe: BF 0x2D43D5A/0x2D43DBD (why the branch step refuses) {}/{}", g_bf1_on.load() ? "hooked" : "off",
               g_bf2_on.load() ? "hooked" : "off");
     // Co-op+ 2026-11-24 (late): the focus slot's writers and whose request is running (read only).
     mid(kFR1, kFR1Patch, kFR1Bytes, on_fr1, g_fr1_hook, g_fr1_on, "FR1, before ServerNet::OnRecvPacket's call");
@@ -1466,19 +1466,19 @@ void install(std::span<const gad::Section> secs) {
         mid(kFR2, kFR2Patch, kFR2Bytes, on_fr2, g_fr2_hook, g_fr2_on, "FR2, after it");
         if (!g_fr2_on.load()) g_fr1_on.store(false, std::memory_order_release);  // a window that never closes: none
     }
-    mid(kFS, kFSPatch, kFSBytes, on_fs, g_fs_hook, g_fs_on, "FS, the focus setter's store 0x2339E20");
-    mid(kFU, kFUPatch, kFUBytes, on_fu, g_fu_hook, g_fu_on, "FU, the focus undo 0x22867D0");
+    mid(kFS, kFSPatch, kFSBytes, on_fs, g_fs_hook, g_fs_on, "FS, the focus setter's store 0x2339D10");
+    mid(kFU, kFUPatch, kFUBytes, on_fu, g_fu_hook, g_fu_on, "FU, the focus undo 0x22866C0");
     // With the per-player slot, 0x21CB970's entry takes an inline hook instead (its detour logs the same events);
     // without it, or when that hook could not be placed, the mid hook.
     const bool end_hooked = g_slot_wanted.load() && install_focus_slot(secs);
     if (!end_hooked) {
-        mid(kFD, kFDPatch, kFDBytes, on_fd, g_fd_hook, g_fd_on, "FD, the focus clear at a stage's end 0x2287270");
+        mid(kFD, kFDPatch, kFDBytes, on_fd, g_fd_hook, g_fd_on, "FD, the focus clear at a stage's end 0x2287160");
     }
-    log::info("ShopProbe: focus probe (read only): FR 0x2B37AA9/0x2B37ABA {}/{} | FS 0x2339E20 {} | FU 0x22867D0 {} | FD "
-              "0x2287270 {}",
+    log::info("ShopProbe: focus probe (read only): FR 0x2B379B9/0x2B379CA {}/{} | FS 0x2339D10 {} | FU 0x22866C0 {} | FD "
+              "0x2287160 {}",
               g_fr1_on.load() ? "hooked" : "off", g_fr2_on.load() ? "hooked" : "off", g_fs_on.load() ? "hooked" : "off",
               g_fu_on.load() ? "hooked" : "off", g_fd_on.load() ? "hooked" : "off");
-    log::info("ShopProbe: B 0x2E93096/0x2E930AA (the StageBranchStateReq handler's result) {}/{}",
+    log::info("ShopProbe: B 0x2E92FA6/0x2E92FBA (the StageBranchStateReq handler's result) {}/{}",
               g_b1_on.load() ? "hooked" : "REFUSED", g_b2_on.load() ? "hooked" : "REFUSED");
     if (context_ok(secs, isl::kCtxLookup, isl::kCtxLookupBytes, "the entry check's lookup call 0x2126A5C") &&
         context_ok(secs, isl::kCtxA, isl::kCtxABytes, "the entry check's vf48 call 0x2126A14")) {
