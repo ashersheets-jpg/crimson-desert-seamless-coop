@@ -55,7 +55,7 @@ constexpr uint8_t kVf54[] = {0xE9, 0x2B, 0x84, 0x0A, 0x09};  // 3840 0xBCF640 jm
 // 53/54, CommonVehicleActorComponent 0x5CEFC28 slot 53, the RideOff thunk right after its vf54 (as on 2976),
 // RideOn/RideOffMovementMethod slot 7, the handlers = slot 2 of their TrocTr vtables.
 constexpr uint8_t kThunkVf53[] = {0xE9, 0xEB, 0x80, 0x0A, 0x09};    // 3840 0xBCF620 jmp 0x9A21720 (3549 0xB4D8D0 jmp .xpdata; 2976: jmp 0x9DC90A0)
-constexpr uint8_t kThunkRideOff[] = {0xE9, 0x6B, 0xCF, 0x76, 0x0A};  // 3840 0x254ED70 jmp 0xCCBBDF0 (3549 0x23FDCC0 jmp 0xCD40720; 2976: jmp 0xE6F2E60)
+constexpr uint8_t kThunkRideOff[] = {0xE9, 0x3B, 0x9D, 0xE1, 0x0A};  // 3850 0x254ED70 jmp 0xD368AB0 (3840 0x254EE80: E9 6B CF 76 0A jmp 0xCCBBDF0) (3549 0x23FDCC0 jmp 0xCD40720; 2976: jmp 0xE6F2E60)
 
 // 3840: ClientVehicleActorComponent vtable 0x5B55CE8 slots 53/54, the RideOff thunk right after CommonVehicle vf54
 // (3732: 0xB857C0, 0x2472600, 0xB857E0).
