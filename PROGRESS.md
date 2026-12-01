@@ -5,6 +5,11 @@ One-PC testing uses the echo peer ("stand-in"): build/port3479/*.sh; after every
 test save Out, shipped cdmp.ini restored.
 
 ## Waiting on the user (kept current)
+- 2026-12-01 01:50 NOTHING TO DECIDE. Two small things only you can do: (1) Claude in Chrome is NOT CONNECTED since
+  ~01:12 (Chrome closed or the extension signed out), so I cannot read Discord; when you are at the PC, open Chrome
+  and sign the Claude extension in. (2) The two DM screenshots you mentioned have not arrived in this chat yet.
+  Also from 30 Nov: my #general reply to PapiHongo (nobody answers in #find-a-co-op-partner) was refused by this
+  session's permission check; if you want it sent, post it yourself or tell me in chat to post it.
 - 2026-11-30 18:50 BACK FROM THE BREAK (the owner). NOTHING NEW TO DECIDE. The owner confirmed from Brycecco's video
   that the HOST takes no damage in boss fights (B07 / T13). The Spacewar question below is closed (the owner answered
   Borque; he sorted it out). One DM from Noah on the account is left unopened for the owner. New: a live roadmap page
@@ -12284,3 +12289,76 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   vectored handler as the kCompNull one: a fault AT 0x3E74E73 with RCX == 0 and address 0x138 resumes at 0x3E7527F;
   "mesh list null skips" in the GuestS3 summary, one line per 5 s while it grows. Built; 01:25 cs140g (u2revive,
   defaults) started on the build tree.
+- 01:35 cs140g: the guard skipped 1 empty entry (01:33:27), the revive completed ("we are alive again"), both games ran
+  to the end, SAVES OK, 5/5. Also the door's nested lookup: inside the ROUTED 2059 of user 2's own scene the nested vf48
+  (0x2270F90, return exe+0x227118D: the deleted scene's linked-stage lookups) now answers user 2's manager (before: only
+  with own quest). Native da56916, native-base 3af2e69, outer 5bd8815 (pushed); package 5bd88156.
+- 01:44-06:03 pp76 (5bd88156, 31 steps): 1355 pass, 22 fail. Clean: hostrevive, u2revive (5 empty entries skipped,
+  revive done: the step that crashed in every run since 3840), fall, chest, static, real, fresh, xess, fsr, latehook,
+  display, lowsave, stall, revive, loot, leave, door (the nested lookup answered user 2's manager, INF), farfight,
+  newsave, solostart, mounts, mountfight, nosave, retry, stuck, mismatch, lagrun. Failing:
+  * farfight2 (10): the FRIEND'S GAME CRASHED at a new site, exe+0x35BA868, a WRITE through a stale pointer (0x40911112)
+    in 0x35BA800 = the shell sort of the job's second list (array [0x73A3220], count [0x73A3228]) of ref-counted
+    pointers (+0x10 count, +0x14 "atomic" flag, +0x16 set when moved). "mesh list null skips 0" before it. So the lists
+    hold FREED objects (a ref count broken); the nulls were one form. The guard stays; the cause is open.
+  * armwrest (2): no crash; the friend's twin match reached state 7 with the grip made here (CatchActionResultAck 2560,
+    the 55-byte template from 3732's capture) and stood at "E Push" without a bar; the host's own match won (+30).
+  * shop (9): the HOST's game crashed while loading (usercopy), 13 ms after its own MoveFieldAck: exe+0x169FA80 reading
+    0x28 on the server's logic thread; never seen before.
+  * crime (1): a new guest warning kind = the fall guard's real line (tpnear dropped the friend 34 m below the goal;
+    put back). Every step SAVES OK and 5/5. Not postable.
+- 06:05 Discord: Claude in Chrome not connected; the built-in browser is not signed in (stopped at the login page).
+- 06:1x cs141a-d (u2revive, one piece off each via the TEST ONLY guest_seq_route_off): 2292 deletes, schedule loads
+  (guest_schedule_load=0), 2384, 2920; the signal is the guard's "mesh update job met N".
+- 06:16-06:45 cs141a-d: the guard still skipped empty entries in all four (2292 off: 3, schedule loads off: 4, 2384 off:
+  1, 2920 off: 3); every revive completed, SAVES OK, 5/5. None of those pieces is the cause. In pp76 only u2revive and
+  armwrest skipped entries and farfight2 crashed: all three have the host arriving in Hernand, where the friend's game
+  gets the host's personal scenes re-prepared plus ~15 town / shop scenes into X, and ShopTwin makes its own copy of each
+  host shop scene. 06:46 cs142a shop_twin=0, cs142b guest_seq_route_off=2380 (all host prepares dropped: the control).
+- 06:55-07:15 cs142a shop_twin=0: 3 empty entries. cs142b 2380 off: 1. cs142c guest_seq_route=0 (cs140a's setting): 1.
+  So the scene routing is NOT the cause: cs140a's clean run was luck (a race), and the whole morning's routing bisect
+  started from that one sample (LESSONS). Every revive completed with the guard, SAVES OK, 5/5. 07:17 cs143a: the
+  HOST's level_state_share=0 (the host's far teleport re-sends its level states to the joined player, which loads /
+  unloads level geometry there).
+- 07:26-07:56 still empty entries with each of: the host's level_state_share=0 (1), guest_remote_update_guard=0 (3),
+  remote_interp_char=0 (4), remote_interp=0 (3). AiHandoff handed nothing in pp76-u2revive (0 / 0). In pp76 only the
+  steps where the HOST arrives from far away had them (u2revive, armwrest, farfight2's crash). 07:57 cs146: halves of
+  the joined player's optional features off (a: movement / riding / weather / pause; b: scenes / shops / schedules).
+- 08:06 cs146b (all 8 scene / shop / schedule settings off): 2 empty entries. cs146c (all 12 movement / riding /
+  weather / pause settings off; cs146a never started: the chain's wait used pgrep, which Git Bash lacks): 5. So no
+  optional feature of the JOINED player's game is the cause. 08:17 cs147a: the HOST's combat stream off
+  (combat_follow v2 crafts MoveActorAck for the joined player in 3663's 239-byte layout: a stale layout on 3840 would
+  corrupt the joined player's memory).
+- 08:26 cs147a (combat stream off): 0 empty entries; 08:36 cs147b (the same): 4. A random race: zeros come by luck.
+- 08:40 THE MECHANISM, from the code (scratchpad meshrefs.py: every site addressing 0x73A3200..0x73A3240): only
+  0x42C0D90 writes the lists. It swaps the double buffers (pending 0x73A31F0 / 0x73A3200 <-> processing 0x73A3210 /
+  0x73A3220), releases every entry of the buffer it hands back (0x3E6C00: the slot set to null), zeroes its counts and
+  submits a job (0x90-byte object, vtable 0x632E400 whose slot 2 is 0x42C10C0, priority 0x16 via 0x16B8830). Its one
+  caller 0x42BFF33 (in 0x42BEFF0, the frame) does not wait for the previous job. A swap while the job still walks: the
+  job meets nulls (the guard's empty entries) and, once producers refill and grow the buffer, freed memory (farfight2:
+  0x40911112, a float, written through in the sort 0x35BA800). Bursts after the host's far teleport make the job long.
+- 08:44 mesh_job_sync (native, guest_s3.cpp, both roles; [session2] mesh_job_sync = 0 | probe | 1, default 1): inline
+  hooks at 0x42C10C0 (jobs finished) and 0x42C0D90 (jobs submitted); a swap while a submitted job has not finished
+  waits for it (at most 50 ms, then resynchronises); the counts in the GuestS3 summary and a line per 5 s while they
+  grow. Built on the build tree (not committed yet). cs148a probe, cs148b / c on.
+- 08:52 cs148a (probe): 3000+ swaps, 0 overlapped a running job, and still 4 empty entries: the race is NOT
+  swap-vs-job; the bad entries are in the pending list before the swap. 3732's job (0x41529A0) and per-object update
+  (0x3D14880) are 3850's instruction for instruction (scratchpad job3732.py): the game's code did not change; on 3840+
+  something puts null / garbage entries in the pending list. mesh_job_sync dropped (guest_s3.cpp reverted).
+- 08:55 mesh_list_check (native, guest_s3.cpp, both roles; [session2] mesh_list_check=1 default): an inline hook at the
+  job's run 0x42C10C0 checks every entry of both processing lists first; a non-null entry whose node is not 8-aligned,
+  does not read, or whose vtable is outside the game's image is set to null (the game's own sort / release skip nulls;
+  the per-object call is kMeshNull's guard). Built during cs148b (rule slip, LESSONS): cs148b ran the old DLL, cs148c
+  runs this one.
+- 09:13 cs148b (old DLL): 3 empty entries; cs148c (the list check): 1 empty entry, no bad entry nulled. The pending
+  list's writers (scratchpad meshrefs.py over 0x73A31C0..0x73A3240): list 1 is pushed by 0x35B37D0 (no lock: the slot
+  written, then a plain `inc dword [0x73A31F8]`; its grow 0x35C54A0 copies to a new buffer and FREES the old one),
+  called from 0x3810EB0 (two small wrappers and two sites inside the protection); list 2 (0x73A3200, whose sort
+  crashed in farfight2) is pushed only from inside the protection. Two pushers on two threads explain both forms (a
+  counted slot not yet written = null; a write into the freed buffer after a grow = garbage). Not lockable from here
+  (list 2's pushers are virtualised): the two guards stay (nulls skipped; non-objects nulled before the job, which
+  would have stopped farfight2's crash). The list check also counts the nulls each list holds at the job's start.
+- 09:20 ARM WRESTLING on 3850 found: CatchActionResultAck's reader (pa::TrocTrCatchActionResultAck slot 2, 3732
+  0xC9E0C0 / 3850 0xCF3010) reads 20 fixed fields, not 19: one more u8 after the old last byte, and the length is
+  checked, so the 55-byte grip from 3732's capture was refused ("E Push" forever). kCatchTemplate is 56 bytes now (the
+  new byte 0); optd_shop_twin passes. 09:22 pp77s: armwrest, u2revive x2, farfight2 x2, shop on the build tree.

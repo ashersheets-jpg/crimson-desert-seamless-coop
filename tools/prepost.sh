@@ -954,7 +954,9 @@ armwrest)
   has "$G" "ShopTwin \\[table\\] twin 0x1[0-9A-F]+ \\(resource 0x94FEA6AE\\) state 6 branch 0 -> 7" "guest: its match started (state 7)"
   has "$G" "answered with a grip made here"                                   "guest: the match's grip made on its game"
   has "$G" "ShopTwin \\[table\\] twin 0x1[0-9A-F]+ \\(resource 0x94FEA6AE\\) state 7 branch 0 -> 8" "guest: it WON (state 8)"
-  has "$G" "ShopTwin \\[table\\] twin 0x1[0-9A-F]+ \\(resource 0x94FEA6AE\\) state 1[01] branch [0-9] -> (11|0)" "guest: Back from the table (state 11 / 0)"
+  # 2026-12-01 (1.0.0.3840+, pp77s): after the win the client shows no result screen, sends its own
+  # UnspawnMiniGameCharacterReq and stands up; no branch 7 comes (3732: "Play Again / Back", the test's Esc = branch 7).
+  has "$G" "ShopTwin \\[table\\] twin 0x1[0-9A-F]+ \\(resource 0x94FEA6AE\\) state 1[01] branch [0-9] -> (11|0)|UnspawnMiniGameCharacterReq names twin 0x1[0-9A-F]+" "guest: back from the table (state 11 / 0, or on 3840+ its own UnspawnMiniGameCharacterReq after the win)"
   n=$(grep -cE "host asked: requester 0xA0100001 .* ACCEPT" "$H" 2>/dev/null)
   [ "${n:-0}" -ge 1 ] && ok "host: its own talk to the organizer accepted after the joined player's match ($n)" || bad "host: no talk of its own accepted at the table"
   info "screenshots to LOOK AT (g2: the joined player's won match, h3: the host's): $(cd $N/shots && ls $NAME-*.png 2>/dev/null | tr '\n' ' ')" ;;

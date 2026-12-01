@@ -117,3 +117,14 @@ Still open: the guest's own cinematic (its client plays none: the missing stage-
       sends a 2671 at all, which cs79b says it did not.
   (c) the friend's story scenes reuse the host's people instead of their own copies (the server's choice when it
       prepares a scene for user 2): the cleanest, and the least known.
+  (a') (2026-12-01, a cheaper form of (a)) hide instead of remove: the game's own hide setter (3850 0x19C5360,
+      (info, bits, set, fade, second), the one MerchantUnhide clears bit 0x200 with) called with set = 1 on the copy's
+      info component, in the game that should not show it. Host side: the native already names user 2's own-scene
+      bound NPCs (user2_stages' 2661 of user 2's own scenes, "NPC ... is in a scene of user 2's own"); hide each in the
+      host's CLIENT once its actor exists (actor_lookup by key), on the frame thread (the field-tick hook, as
+      fix_mu_thread.py's mailbox). Friend side: the host's story scenes' bound NPCs from GuestSeqRoute's 2380 binds, only
+      for a scene the friend ALSO has its own copy of (same file-name hash at playData +0x20): otherwise the host's
+      story people are the only ones and must stay. Open before writing it: which hide bit the game never clears by
+      itself (0x200 is the co-op shop reason MerchantUnhide clears; read the setter's other callers' bits), and whether a
+      hidden copy still blocks the aim / talk (cs79c says the talks failed without doubles too). Off by default, a probe
+      first (log the keys it would hide), then cs79b again with it on.

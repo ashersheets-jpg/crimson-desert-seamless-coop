@@ -1040,7 +1040,20 @@ and an exit of the function itself is valid from the read, a vectored-handler gu
 guest_s3.cpp: matched address, register and fault address, code bytes checked, never patched) is the direct fix; a
 settings bisect is for the root cause afterwards, if it still matters. A bisect step that changes what the game
 creates (a deny list) can make a new crash of its own: read it as "this setting is not the fix", not as data.
-Also (the same day): a no-op Bash call during cs140g ("echo skip", ~01:27). Same rule: Read / Grep / Write / Edit only.
+A native build during cs148b (~08:58) changed which DLL cs148c tests (the harness copies the build tree at each run's
+start): the "no builds during a test" rule covers a queued CHAIN too, not only the run on screen. Write the patch, build
+after the chain, or put the build into the chain between runs.
+Chain scripts wait with `tasklist | grep -qi CrimsonDesert.exe` only: Git Bash has no pgrep, and a failing command in a
+`while a || b` loop ends the wait at once (cs146a started while cs145b's game was still closing: "host exited early").
+A bisect needs a measurable signal and a repeated baseline. cs140a (routing off) did not crash once, and six more runs
+bisected the routing from that single sample; with the guard counting the empty entries (a number per run instead of
+crash / no crash), cs142c showed the same setting still corrupts the list: cs140a was luck. Rule: before a bisect,
+repeat the "fixed" setting at least twice, and prefer a count (a guard's skips, a probe's hits) over a crash.
+Also (the same day): a no-op Bash call during cs140g ("echo skip", ~01:27), and another ("echo", ~01:52) during pp76.
+Both came right after a sentence announcing the next step: the shell call was the reflex for "start the step". While a
+test runs, the first call of any new step is Grep or Read, decided before the sentence is written. A third one
+(~02:33, pp76-armwrest's log read) shows the sentence itself is the trigger: during a test, write no sentence before a
+tool call at all; the Grep goes first, the words after its result.
 
 ## A port's steps are a list: run them from the list, then let the first live step judge (2026-11-30, 3850)
 What happened: the 3850 port ran p85 scan / scan2 / judge / apply / heads but not `inline` (remote_interp's four
