@@ -5,9 +5,8 @@ One-PC testing uses the echo peer ("stand-in"): build/port3479/*.sh; after every
 test save Out, shipped cdmp.ini restored.
 
 ## Waiting on the user (kept current)
-- 2026-12-01 01:50 NOTHING TO DECIDE. Two small things only you can do: (1) Claude in Chrome is NOT CONNECTED since
-  ~01:12 (Chrome closed or the extension signed out), so I cannot read Discord; when you are at the PC, open Chrome
-  and sign the Claude extension in. (2) The two DM screenshots you mentioned have not arrived in this chat yet.
+- 2026-12-01 15:05 NOTHING TO DECIDE. Discord works again (the app's built-in browser is signed in), so Chrome is
+  not needed. Still missing: the two DM screenshots you mentioned have not arrived in this chat yet.
   Also from 30 Nov: my #general reply to PapiHongo (nobody answers in #find-a-co-op-partner) was refused by this
   session's permission check; if you want it sent, post it yourself or tell me in chat to post it.
 - 2026-11-30 18:50 BACK FROM THE BREAK (the owner). NOTHING NEW TO DECIDE. The owner confirmed from Brycecco's video
@@ -12371,3 +12370,16 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   position too), the river's respawn with its ~10% health toll, so no bandit killed it in the 100 s. No fall-guard
   line (our guard did not do it); pp76 passed the same step. To do after the pass: re-run hostrevive (+ smoke). If it
   repeats, move the host's tp a few metres inland. (Slip: one read-only Bash call while the pass ran; LESSONS rule.)
+- 14:54 pp78 done: 31 steps, 1369 pass, 5 fail (hostrevive x4: the host's river fall; fall x1: the host's first 5 s
+  report at game start took 263 ms, a new warning kind, added to known-warnings with its reason). Every step's saves
+  untouched and the install put back 5/5 (real: its own check). Committed 6542112. 14:54-15:35 pp78b (hostrevive,
+  fall, static, fresh, solostart): 214 pass, 0 fail.
+- 15:40 POSTED 0.1.0-alpha+b69a323e (game 1.0.0.3850) in #download-here (message 1577424272651980993, both zips,
+  Brycecco + Arcticwolf tagged; text docs/release/shared-world-playtest/download-b69a323e.txt, 1856 characters).
+  Discord read first (#bug-reports, #play-testing-feedback, #general: nothing new since 30 Nov). How: the app's
+  browser pane (signed in), the loopback staging page (window.name, cleared after), the composer's file input, a
+  synthetic paste, Enter. A guessed channel URL first landed on #announcements; nothing was typed there.
+- Next: the host's no damage in boss fights (B07 / T13; read so far: damage_range only widens the game's 80 m rule,
+  party_scaling only heals enemies, boss_safe only limits the guest's lethal blows; the server's per-actor
+  SetAvoidByCutScene state, set during sequencer steps, is the lead: a copied story scene could leave the host's
+  avoid flag on), then the shop host crash 0x169FA80, cs137 (dye vendor), cs136 (church windows).

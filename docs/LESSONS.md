@@ -1057,6 +1057,9 @@ tool call at all; the Grep goes first, the words after its result.
 A fourth (~10:44, pp78): a read-only Bash `sed -n` to print four long log lines that Grep had shown as "[Omitted long
 matching line]". The pull here was a tool limit, not a sentence. During a test, long lines are read with Read
 (offset = the Grep line number, limit 1-25) or a narrower Grep with `-o`. Bash is not the fallback.
+A fifth (~15:05, pp78b, minutes after starting it): `ls build | grep` to find the tester-report folders. The pull: a
+run started by my own call a moment before did not feel like "a test running". Rule: the moment a run_pp / cs chain
+is started, the very next calls are Read / Grep (Grep `.` with `output_mode: count` lists a folder's files).
 
 ## A port's steps are a list: run them from the list, then let the first live step judge (2026-11-30, 3850)
 What happened: the 3850 port ran p85 scan / scan2 / judge / apply / heads but not `inline` (remote_interp's four

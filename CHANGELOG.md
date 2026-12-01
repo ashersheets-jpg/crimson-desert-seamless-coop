@@ -5,11 +5,18 @@
 One world for both players, on the native shared-world base. Tested with two copies of the game on one PC unless a
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
-Next build (not posted yet):
-- **For game 1.0.0.3840.** Steam updated Crimson Desert on 26 Nov 2026 to 1.0.0.3840 (Steam now calls it "Crimson
-  Desert Enhanced"); every earlier Co-op+ build switches itself off on it. This build is ported to 3840 (a big update:
-  most network message numbers changed, many game structures moved, the game's thread-local data grew):
-  docs/research/port-3840.md. The build eb466544 below passed its whole checklist on 3732 on 26 Nov and was never
+Next build (not posted yet): nothing yet.
+
+Posted 2026-12-01 15:40 as 0.1.0-alpha+b69a323e, for game 1.0.0.3850 (checklist pp78: all 31 steps, 1369 checks
+passed; the 5 failures were the test itself -- the host fell in the river at the dock in hostrevive, and one slow
+first report at game start in fall -- and both steps passed on the re-run pp78b with the smoke steps, 214 / 0; one PC):
+- **For game 1.0.0.3850** (3840 "Crimson Desert Enhanced" on 26 Nov, 3850 on 30 Nov); every earlier Co-op+ build
+  switches itself off on them. Ported to 3840 (a big update: most network message numbers changed, many game
+  structures moved, the game's thread-local data grew: docs/research/port-3840.md), then to 3850 (the code moved again).
+- **The joined player's crash a few seconds after the host traveled far** (3840/3850, exe+0x3E74E73 / 0x35BA868): the
+  game's mesh update lists get a null or stale entry when two threads push at once; a guard skips the null entries
+  and a check before each job run clears entries that are not objects (PROGRESS 2026-12-01).
+- **Arm wrestling for the joined player on 3850**: the grip message grew one byte in 3840 (56 bytes now). The build eb466544 below passed its whole checklist on 3732 on 26 Nov and was never
   posted because of the update.
 - **The world's level states reach the joined player.** The server keeps the list of the world's game levels and their
   states (which story places are there: the prologue's Abyss island, the shining gate after the castle chest) and sends
