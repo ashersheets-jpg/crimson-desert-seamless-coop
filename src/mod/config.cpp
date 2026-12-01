@@ -279,6 +279,8 @@ Config load_config(const std::wstring& ini_path) {
     c.s2_guest_seq_route = narrow(read_string(ini_path, L"session2", L"guest_seq_route", "0"));
     c.s2_guest_seq_watch = narrow(read_string(ini_path, L"session2", L"guest_seq_watch", ""));
     c.s2_guest_seq_route_deny = narrow(read_string(ini_path, L"session2", L"guest_seq_route_deny", "8CD771B1"));
+    c.s2_guest_seq_route_off = narrow(read_string(ini_path, L"session2", L"guest_seq_route_off", ""));
+    c.s2_mesh_list_check = read_uint(ini_path, L"session2", L"mesh_list_check", 1) != 0;
     // S44, the host's scenes on the guest (research/s25/s44-escenas-del-anfitrion.md).
     c.s2_guest_seq_foreign_player = narrow(read_string(ini_path, L"session2", L"guest_seq_foreign_player", "0"));
     c.s2_guest_seq_foreign_probe = read_uint(ini_path, L"session2", L"guest_seq_foreign_probe", 0) != 0;

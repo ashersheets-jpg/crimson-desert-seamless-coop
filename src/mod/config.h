@@ -457,6 +457,11 @@ struct Config {
     // guest_seq_route_deny, GUEST (pendientes/p8-impl-escenas-play.md §15): hex resources of host sequencers never
     // put into X (field-reloading cutscenes). Default: the session 9 camp liberation 0x8CD771B1.
     std::string s2_guest_seq_route_deny = "8CD771B1";
+    // TEST ONLY (2026-12-01): GuestSeqRoute points left native, by the number its lines name (2380 2920 2292 2384).
+    std::string s2_guest_seq_route_off;
+    // 2026-12-01: the game's mesh update job (guest_s3.cpp): 1 = before each run, an entry of its lists that is not
+    // null and does not look like an object of the game is set to null (the game skips nulls). Both roles.
+    bool s2_mesh_list_check = true;
     // guest_seq_foreign_player, GUEST (session2/guest_seq_foreign.h; research/s25/s44-escenas-del-anfitrion.md): "0"
     // (default, as before S44) | "probe" | "1". In guest_seq_route's 0xC0612A hook, a 2661 routed to X (its owner is
     // another player's character) gets the binding to that owner neutralized (type 5/4 -> 0) in the handler's own

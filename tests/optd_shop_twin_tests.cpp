@@ -263,9 +263,9 @@ int main() {
               pending.empty());
         auto cack2 = hexs("04" "040210a0" "1f03000000000000" "070000000000000001");
         CHECK(stl::chart_ack_to_twin(2308, cack2, pending, 1500, 3000) == 0);  // used up: the next one is the host's
-        // twin_extra_chart=3: the grip made here (cs92's 55 bytes, catcher and target replaced) and the 2810's opponent
+        // twin_extra_chart=3: the grip made here (cs92's 55 bytes + 3840's u8, catcher and target replaced) and the 2810's opponent
         const auto grip = stl::catch_result(0xA0100066u, 0xB0100AF8u);
-        CHECK(grip.size() == 5 + 55 && grip[0] == (2560 & 0xFF) && grip[1] == (2560 >> 8));
+        CHECK(grip.size() == 5 + 56 && grip[0] == (2560 & 0xFF) && grip[1] == (2560 >> 8) && grip[5 + 55] == 0);
         CHECK(stl::rd32(grip.data() + 5) == 0xA0100066u && stl::rd32(grip.data() + 9) == 0xB0100AF8u);
         CHECK(stl::rd32(grip.data() + 5 + 31) == 0x18F128E3u && stl::rd32(grip.data() + 5 + 50) == 0x63F9EFFDu &&
               grip[5 + 54] == 0x17);
