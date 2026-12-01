@@ -197,6 +197,17 @@ uintptr_t user2_shops_vf48(uint16_t opcode, uint64_t seq_id, uint32_t ret_rva, u
         // a WRN line (review M2).
         if (mine_troc) {
             const bool routed = mode_now() == u2sh::Mode::On;
+            // Co-op+ 2026-11-14 (shared cutscenes, cs5c / cs5l): with user2_stages_own_quest=1 the nested vf48 of user
+            // 2's own scene Troc answer ITS manager too: the story branch's deferred delete (2059) reached the host's
+            // manager through them (exe+0x1CA860C, exe+0x2BFCB1E) and stepped the host's stage list.
+            // Co-op+ 2026-12-01 (pp75-door on 3850): the deferred delete (2059) of user 2's own SHOP scene, routed to
+            // user 2's manager, called 0x2270F90, whose vf48 (return exe+0x227118D) took the host's manager for the
+            // deleted scene's linked-stage lookups by id (0x22829D0 under [mgr+8]'s lock, then 0x226BBA0 / 0x23510E0
+            // on what it finds). Inside a routed 2059 of user 2's own scene every nested vf48 answers user 2's manager
+            // now, own quest or not: the scene and its links live there, the host's manager has nothing of them.
+            const uintptr_t m2 = routed && (user2_stages_own_quest_on() || opcode == u2sh::kOpDeleteTimer)
+                                     ? user2_stages_user2_manager()
+                                     : 0;
             g_other_vf48.add(static_cast<uint64_t>(opcode) << 32 | ret_rva | (routed ? 1ull << 48 : 0));
             if (g_nested_seen.take(static_cast<uint64_t>(opcode) << 32 | ret_rva, 1)) {
                 p::Event e;
@@ -205,16 +216,12 @@ uintptr_t user2_shops_vf48(uint16_t opcode, uint64_t seq_id, uint32_t ret_rva, u
                 e.v[2] = original;
                 e.v[3] = routed;
                 e.v[4] = field;
+                e.v[5] = m2;
                 push(kENested, e);
             }
-            // Co-op+ 2026-11-14 (shared cutscenes, cs5c / cs5l): with user2_stages_own_quest=1 the nested vf48 of user
-            // 2's own scene Troc answer ITS manager too: the story branch's deferred delete (2059) reached the host's
-            // manager through them (exe+0x1CA860C, exe+0x2BFCB1E) and stepped the host's stage list.
-            if (routed && user2_stages_own_quest_on()) {
-                if (const uintptr_t m2 = user2_stages_user2_manager()) {
-                    g_nested_own.fetch_add(1, std::memory_order_relaxed);
-                    return m2;
-                }
+            if (m2) {
+                g_nested_own.fetch_add(1, std::memory_order_relaxed);
+                return m2;
             }
         }
         return 0;
@@ -538,6 +545,13 @@ std::string line_of(const p::Event& e) {
                                v[0] ? "held" : "would wait", when, e.tid, static_cast<uint32_t>(v[1]), v[2], v[3],
                                v[0] ? "waits" : "would wait (probe)", u2sh::kHoldUs / 1'000'000, u2sh::kHoldMaxNearCells);
         case kENested:
+            if (v[5]) {
+                return std::format("User2Shops [nested vf48] {} T{} | inside the ROUTED Troc {} of user 2's own scene, a vf48 "
+                                   "returning to exe+0x{:X} got the host's manager 0x{:X}: answered with user 2's manager "
+                                   "0x{:X} ({}; first of this opcode and return)",
+                                   when, e.tid, v[0], static_cast<uint32_t>(v[1]), v[2], v[5],
+                                   v[0] == u2sh::kOpDeleteTimer ? "its own scene's deferred delete" : "own quest");
+            }
             return std::format("User2Shops [nested vf48] {} T{} | inside {} Troc {} of user 2's own scene, a vf48 returning to "
                                "exe+0x{:X} got the host's manager 0x{:X} (the original kept; first of this opcode and "
                                "return) | review M2: step B passes only without these",
@@ -598,9 +612,12 @@ void summary() {
         other += std::format(" [{} exe+0x{:X}{}] x{};", (rows[i].key >> 32) & 0xFFFF, static_cast<uint32_t>(rows[i].key),
                              rows[i].key >> 48 ? " routed Troc" : " would-be Troc", rows[i].count);
     }
-    if (g_nested_own.load()) other += std::format(" answered with its own manager (own quest) x{};", g_nested_own.load());
+    if (g_nested_own.load()) {
+        other += std::format(" answered with its own manager (own quest, or its scene's deferred delete) x{};",
+                             g_nested_own.load());
+    }
     log::info("User2Shops summary (user2_shop_route={}{}; may prepare {}, route live {}): scene Reqs by handler:{} | "
-              "server checks (U2-b):{} | nested vf48 of user 2's scene Trocs (the host's manager kept unless own quest):{} | user 2's "
+              "server checks (U2-b):{} | nested vf48 of user 2's scene Trocs (the host's manager kept unless own quest or a routed deferred delete):{} | user 2's "
               "manager prepared {} (failed {}; shop scenes booked {}; NOT shop scenes {}; name unreadable {}; shop "
               "resources also alive in the host's manager {}) | shop 2916 to user 2: its own {} (followed {}, not "
               "followed {}), not its own {} | deferred deletes (2054) of its scenes {} | S46 T1: shop scenes off the trade list {} (outside a T1 pass, counted only: {}) | drain held {} s (would {} s; too near, drained at once {}; window resets "
@@ -629,7 +646,7 @@ void tick_once(uint64_t tick) noexcept {
                 log::error("{}", line_of(e));
             } else if ((e.kind == kEOpen && e.v[3]) || (e.kind == kEOpen && e.v[0] != 1) ||
                        (e.kind == kESrv && static_cast<RouteOut>(e.v[1]) == RouteOut::InBoth) ||
-                       (e.kind == kEPrep && (e.v[1] == 0 || e.v[5])) || (e.kind == kENested && e.v[3]) ||
+                       (e.kind == kEPrep && (e.v[1] == 0 || e.v[5])) || (e.kind == kENested && e.v[3] && !e.v[5]) ||
                        (e.kind == kEHold && e.v[0] == 2)) {
                 log::warn("{}", line_of(e));
             } else {
