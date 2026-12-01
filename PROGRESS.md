@@ -6,7 +6,9 @@ test save Out, shipped cdmp.ini restored.
 
 ## Waiting on the user (kept current)
 - 2026-12-01 15:05 NOTHING TO DECIDE. Discord works again (the app's built-in browser is signed in), so Chrome is
-  not needed. Still missing: the two DM screenshots you mentioned have not arrived in this chat yet.
+  not needed. The two DM screenshots arrived (Borque: his Spacewar workaround is sorted, he tests the next build;
+  Brycecco: the host-no-damage video is the Myurdin fight on the Isle of No Return, the prologue). Both match what
+  the DMs themselves show; nothing new to act on.
   Also from 30 Nov: my #general reply to PapiHongo (nobody answers in #find-a-co-op-partner) was refused by this
   session's permission check; if you want it sent, post it yourself or tell me in chat to post it.
 - 2026-11-30 18:50 BACK FROM THE BREAK (the owner). NOTHING NEW TO DECIDE. The owner confirmed from Brycecco's video
