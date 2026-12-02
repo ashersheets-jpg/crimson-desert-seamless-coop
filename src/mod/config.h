@@ -462,7 +462,8 @@ struct Config {
     // 2026-12-01: the game's mesh update job (guest_s3.cpp): 1 = before each run, an entry of its lists that is not
     // null and does not look like an object of the game is set to null (the game skips nulls). Both roles.
     bool s2_mesh_list_check = true;
-    // a11 (2026-12-01, session2/story_double.h): the story doubles on the host's game: 0 off | 1 probe | 2 hide.
+    // a11 (2026-12-01, session2/story_double.h): the story doubles: 0 off | 1 probe | 2 hide. Each role's own ini (the
+    // host hides user 2's own-scene copies, the joined player the host's copies beside its own; 2026-12-02).
     uint32_t s2_story_double_hide = 0;
     // guest_seq_foreign_player, GUEST (session2/guest_seq_foreign.h; research/s25/s44-escenas-del-anfitrion.md): "0"
     // (default, as before S44) | "probe" | "1". In guest_seq_route's 0xC0612A hook, a 2661 routed to X (its owner is
@@ -661,6 +662,7 @@ struct Config {
     bool s2_stage_candidate_guard = true;
     bool s2_anti_grief = false;  // Co-op+ 2026-11-09 B19: the guest cannot hit the NPCs the host talks to (anti_grief.h)
     bool s2_knowledge_grant = false;  // Co-op+ 2026-11-16 B04: knowledge one player learns, the other too (knowledge_grant.h)
+    uint32_t s2_knowledge_grant_test = 0;  // TEST ONLY 2026-12-02: the host learns one knowledge 200 s in (knowledge_grant.h)
     bool s2_fog_share = false;  // Co-op+ 2026-11-09 B04: the guest's map fog OR the host's at its login (fog_share.h)
     // Co-op+ 2026-11-26 B10 (level_state_share.h), HOST: "0" (default) | "probe" | "1": the host's
     // ChangeGameLevelStateAck (the world's game level states, sent to the field owner only) goes to user 2 too.

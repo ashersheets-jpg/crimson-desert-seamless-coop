@@ -108,6 +108,23 @@ std::optional<proto::Vec3> actor_world_position(uint32_t key) {
     return proto::Vec3{p[0] + sector[0] * kSectorSize, p[1], p[2] + sector[1] * kSectorSize};
 }
 
+std::optional<proto::Vec3> actor_world_position_fast(uint32_t key) noexcept {
+    const auto actor = find_actor_fast(key);
+    if (!actor || !*actor) return std::nullopt;
+    const auto components = fast_ptr(*actor + off::kActor_ComponentTable);
+    if (!components) return std::nullopt;
+    const auto ts = fast_ptr(*components + kComponents_TransformSync);
+    if (!ts) return std::nullopt;
+    float p[3];
+    int16_t sector[2];
+    if (!fast_read(*ts + kTransformSync_Position, p, sizeof p) ||
+        !fast_read(*ts + kTransformSync_Sector, sector, sizeof sector)) {
+        return std::nullopt;
+    }
+    if (!std::isfinite(p[0]) || !std::isfinite(p[1]) || !std::isfinite(p[2])) return std::nullopt;
+    return proto::Vec3{p[0] + sector[0] * kSectorSize, p[1], p[2] + sector[1] * kSectorSize};
+}
+
 
 std::optional<proto::Quat> actor_world_rotation(uint32_t key) {
     auto actor = find_actor(key);

@@ -19,6 +19,9 @@ std::optional<uintptr_t> find_actor_fast(uint32_t key) noexcept;
 
 // World position of the actor's TransformSync (what is drawn), Y up.
 std::optional<proto::Vec3> actor_world_position(uint32_t key);
+// The same with fast reads (find_actor_fast, SEH only, no VirtualQuery): for a worker comparing many actors every few
+// seconds (Co-op+ 2026-12-02, story_double: cs151a took ~0.3 s per double with the checked reads).
+std::optional<proto::Vec3> actor_world_position_fast(uint32_t key) noexcept;
 // Its facing (TransformSync quaternion x, y, z, w); nullopt unless unit length.
 std::optional<proto::Quat> actor_world_rotation(uint32_t key);
 

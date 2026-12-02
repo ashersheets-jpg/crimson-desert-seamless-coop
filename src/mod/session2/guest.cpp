@@ -45,6 +45,7 @@
 #include "mod/session2/guest_x_veto.h"
 #include "mod/session2/merchant_unhide.h"
 #include "mod/session2/shop_twin.h"
+#include "mod/session2/story_double.h"
 #include "mod/session2/guest_x_veto_logic.h"
 #include "mod/session2/load_trip.h"
 #include "mod/session2/mount_sync.h"
@@ -1175,6 +1176,9 @@ void deliver_all(uintptr_t net) noexcept {
             // P8 S1 option A (guest_seq_route.h): a 2661/2810/2322 naming another character is never handed
             // to the client unless its routing is on (it would land in this client's own manager).
             if (guest_seq_route_gate(p)) continue;
+            // Co-op+ a11 (story_double.h): the host's private story-double notice (never the game's), and the scenes
+            // this client is handed (the minute line).
+            if (story_double_guest_packet(p)) continue;
             // P8 S28 (docked_gimmicks.h): a 2005's gimmicks docked to this client's character, classified and
             // (docked_gimmicks=1) given this client's user as controller, before the game reads it (same size).
             docked_gimmicks_guest_deliver(item.packet);

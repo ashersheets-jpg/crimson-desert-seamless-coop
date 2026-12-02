@@ -118,6 +118,107 @@ int grant_other(uint32_t other, uint16_t key, int32_t level, uint32_t a5, uint8_
     return r;
 }
 
+// TEST (knowledge_grant_test, knowledge_grant.h). Keys the game's own conditions ask at level 1 (tcB66, 2026-11-08).
+constexpr uint16_t kTestFirst = 0x0F9A, kTestLast = 0x0FD2;
+// After the harness's start-up (the rewards list ~2.6 min after the join, cs152a), so the "Knowledge Acquired" toasts
+// come while both screens are free.
+constexpr uint64_t kTestDelayMs = 200000;
+std::atomic<uint32_t> g_test{0};
+std::atomic<bool> g_test_done{false};
+uint64_t g_test_u2_since = 0;  // ServerRunThread only
+uint32_t g_test_u2_key = 0;
+
+// The levels of every test key (kTestFirst..kTestLast) on the character `who`, into `levels`: false = not found / fault.
+bool test_levels(uintptr_t sam, uint32_t who, int32_t* levels) {
+    ActorScope sc{};
+    bool ok = false;
+    __try {
+        reinterpret_cast<FindActorFn>(g_base + kFindActorFn)(sam, &sc, who);
+        const uintptr_t actor = sc.q[1];
+        uint32_t k = 0;
+        uintptr_t comps = 0, comp = 0;
+        if ((sc.q[2] & 0xFF) && actor && game::safe_read(actor + kActorKey, &k, 4) && k == who &&
+            game::safe_read(actor + kActorComps, &comps, 8) && comps && game::safe_read(comps + kCompsKnowledge, &comp, 8) &&
+            comp) {
+            for (uint32_t i = kTestFirst; i <= kTestLast; ++i) levels[i - kTestFirst] = level_of(comp, static_cast<uint16_t>(i));
+            ok = true;
+        }
+        sc.q[0] = g_base + kVtScopeBase;
+        reinterpret_cast<ScopeDtorFn>(g_base + kScopeDtorFn)(&sc);
+    } __except (grant_fault(GetExceptionInformation())) {
+        ok = false;
+    }
+    return ok;
+}
+
+// The host's character learns `key` at level 1 through the learn entry: 0 posted, 2 not found, 3 a fault.
+int test_learn_host(uintptr_t sam, uint32_t host, uint16_t key, int32_t* had, int* err_out) {
+    ActorScope sc{};
+    int r = 2;
+    __try {
+        reinterpret_cast<FindActorFn>(g_base + kFindActorFn)(sam, &sc, host);
+        const uintptr_t actor = sc.q[1];
+        uint32_t k = 0;
+        uintptr_t comps = 0, comp = 0;
+        if ((sc.q[2] & 0xFF) && actor && game::safe_read(actor + kActorKey, &k, 4) && k == host &&
+            game::safe_read(actor + kActorComps, &comps, 8) && comps && game::safe_read(comps + kCompsKnowledge, &comp, 8) &&
+            comp) {
+            *had = level_of(comp, key);
+            int err = 0;
+            const uint16_t k16 = key;
+            // As 0x2BADCF0 (3576) calls it: (comp, &err, &key, 1, 0, 2, 0).
+            reinterpret_cast<LearnEntryFn>(g_base + kLearnEntry)(comp, &err, &k16, 1, 0, 2, 0);
+            *err_out = err;
+            r = 0;
+        }
+        sc.q[0] = g_base + kVtScopeBase;
+        reinterpret_cast<ScopeDtorFn>(g_base + kScopeDtorFn)(&sc);
+    } __except (grant_fault(GetExceptionInformation())) {
+        r = 3;
+    }
+    return r;
+}
+
+void test_run(uint32_t host, uint32_t u2) {
+    const uintptr_t lookup = [] {
+        uintptr_t v = 0;
+        game::safe_read(g_base + kLookupSlot, &v, 8);
+        return v;
+    }();
+    uintptr_t sam = 0;
+    if (!lookup || !game::safe_read(lookup, &sam, 8) || !sam) {
+        log::warn("KnowledgeGrant TEST: no actor manager to look the characters up in: nothing learned");
+        return;
+    }
+    constexpr uint32_t kN = kTestLast - kTestFirst + 1;
+    int32_t lh[kN] = {}, lu[kN] = {};
+    const bool rh = test_levels(sam, host, lh), ru = test_levels(sam, u2, lu);
+    uint32_t key = g_test.load();
+    if (key == 1) {
+        key = 0;
+        for (uint32_t i = 0; i < kN && !key; ++i)
+            if (rh && ru && lh[i] == 0 && lu[i] == 0) key = kTestFirst + i;
+    }
+    int known_h = 0, known_u = 0;
+    for (uint32_t i = 0; i < kN; ++i) {
+        known_h += lh[i] > 0;
+        known_u += lu[i] > 0;
+    }
+    if (!key || key > 0xFFFE) {
+        log::warn("KnowledgeGrant TEST: no key to learn (host 0x{:08X} read {}, {} of {} test keys known; user 2 0x{:08X} read {}, {} "
+                  "known): nothing learned", host, rh ? "yes" : "NO", known_h, kN, u2, ru ? "yes" : "NO", known_u);
+        return;
+    }
+    int32_t had = -1;
+    int err = -1;
+    const int r = test_learn_host(sam, host, static_cast<uint16_t>(key), &had, &err);
+    log::warn("KnowledgeGrant TEST: the host 0x{:08X} learns 0x{:04X} level 1 through the game's learn entry (its level {}; "
+              "user 2 0x{:08X}: {} of the {} test keys known, the host {}): {}{}", host, key, had, u2, known_u, kN, known_h,
+              r == 0 ? "POSTED" : r == 2 ? "the host's character not found" : "FAULT",
+              r == 0 ? std::format(", err {} (the learn and the share follow on the actor's server thread)", err)
+                     : std::string());
+}
+
 int* __fastcall learn_detour(uintptr_t comp, int* err, const uint16_t* key, uint32_t level, uint8_t from, int64_t p6,
                              uint32_t a5, int64_t* a7, uint8_t p9) {
     uint16_t k = 0xFFFF;
@@ -159,8 +260,36 @@ int* __fastcall learn_detour(uintptr_t comp, int* err, const uint16_t* key, uint
 
 }  // namespace
 
-void knowledge_grant_start(bool on, bool guest) {
+void knowledge_grant_server_tick() noexcept {
+    if (!g_test.load(std::memory_order_relaxed) || g_test_done.load(std::memory_order_relaxed) || !g_hook) return;
+    if (!server_thread()) return;
+    const uint32_t host = user2_stages_host_key(), u2 = server_user2_player_key();
+    const uint64_t now = GetTickCount64();
+    // From user 2's arrival in the world (its load done, phase Stable), not its login (~90 s earlier in cs152a), so the
+    // learn comes after the harness's rewards-list step, while the joined player's screenshots run.
+    if (!host || !u2 || !server_user2_in_world()) {
+        g_test_u2_since = 0;
+        return;
+    }
+    if (!g_test_u2_since || u2 != g_test_u2_key) {
+        g_test_u2_since = now;
+        g_test_u2_key = u2;
+        log::info("KnowledgeGrant TEST: user 2's character 0x{:08X} is in the world: the host's test learn in {} s", u2,
+                  kTestDelayMs / 1000);
+        return;
+    }
+    if (now - g_test_u2_since < kTestDelayMs) return;
+    g_test_done.store(true);
+    try {
+        test_run(host, u2);
+    } catch (...) {
+        log::warn("KnowledgeGrant TEST: stopped by an error while logging");
+    }
+}
+
+void knowledge_grant_start(bool on, bool guest, uint32_t test) {
     if (!on || guest || g_hook) return;
+    g_test.store(test);
     g_base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     const bool core = head_is(kLearnCore, kLearnCoreHead, sizeof kLearnCoreHead);
     const bool entry = head_is(kLearnEntry, kLearnEntryHead, sizeof kLearnEntryHead);
@@ -173,8 +302,12 @@ void knowledge_grant_start(bool on, bool guest) {
     }
     g_hook = safetyhook::create_inline(reinterpret_cast<void*>(g_base + kLearnCore), reinterpret_cast<void*>(&learn_detour));
     log::warn("KnowledgeGrant {} (knowledge_grant=1, host): a knowledge one player's character learns on the server is "
-              "learned by the other player's character too (the game's own learn entry; never twice)",
-              g_hook ? "ON" : "NOT installed (the hook failed)");
+              "learned by the other player's character too (the game's own learn entry; never twice){}",
+              g_hook ? "ON" : "NOT installed (the hook failed)",
+              test ? std::format("; TEST knowledge_grant_test={}: the host learns {} {} s after user 2 arrives", test,
+                                 test == 1 ? std::string("a test key neither has") : std::format("0x{:04X}", test),
+                                 kTestDelayMs / 1000)
+                   : std::string());
 }
 
 std::string knowledge_grant_describe() {

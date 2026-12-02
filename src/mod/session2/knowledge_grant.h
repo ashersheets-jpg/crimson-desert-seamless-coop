@@ -8,11 +8,19 @@
 // two never grant back and forth. Research: PROGRESS 2026-11-16 (the decomp agent's report). Nothing natively shares
 // knowledge between players (ShareKnowledge* is NPC friendship).
 
+#include <cstdint>
 #include <string>
 
 namespace cdmp::session2 {
 
-void knowledge_grant_start(bool on, bool guest);
+// `test` ([session2] knowledge_grant_test, TEST ONLY, 0 in every shipped ini; 2026-12-02, B04 had no learn moment
+// in any test save): 200 s after user 2's character is in the world (loaded), the HOST's character learns one knowledge
+// through the same learn entry a talk or a book uses (from type 2, level 1), so the share above has a learn to act
+// on. 1 = the first key of 0x0F9A..0x0FD2 (keys the game's own conditions ask, tcB66) that neither character has;
+// any other value = that key. Once per run; log lines "KnowledgeGrant TEST: ...".
+void knowledge_grant_start(bool on, bool guest, uint32_t test = 0);
 std::string knowledge_grant_describe();  // "" when off
+// ServerRunThread, before each packet (server.cpp): the test learn's timer. Returns at once unless the test is armed.
+void knowledge_grant_server_tick() noexcept;
 
 }  // namespace cdmp::session2

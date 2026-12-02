@@ -1309,7 +1309,7 @@ DWORD WINAPI worker(LPVOID) {
             session2::handle_guard_start();  // both roles (tcB342)
             session2::fog_share_start(cfg.s2_fog_share, cfg.s2_guest);
             session2::level_state_share_start(cfg.s2_level_state_share, cfg.s2_guest);  // B10 (Co-op+ 11-26)
-            session2::knowledge_grant_start(cfg.s2_knowledge_grant, cfg.s2_guest);
+            session2::knowledge_grant_start(cfg.s2_knowledge_grant, cfg.s2_guest, cfg.s2_knowledge_grant_test);
             session2::quest_route_start(cfg.s2_quest_own_progress, cfg.s2_quest_shared_credit, cfg.s2_guest);
             session2::merchant_unhide_set_mirror(cfg.s2_hide_mirror != 0);
             session2::merchant_unhide_start(cfg.s2_merchant_unhide != 0, cfg.s2_guest, cfg.s2_merchant_unhide == 2 ||
