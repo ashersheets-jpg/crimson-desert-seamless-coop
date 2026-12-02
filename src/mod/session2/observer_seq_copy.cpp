@@ -727,6 +727,19 @@ void observer_seq_copy_sniffed(const uint8_t* packet, size_t size, uint64_t t_us
     }
 }
 
+void observer_seq_copy_story_keys(std::vector<uint32_t>& own, std::vector<uint32_t>& host) noexcept {
+    own.clear();
+    host.clear();
+    try {
+        std::lock_guard lock(g_mu);
+        g_copier.own_bound_npcs(own);
+        g_ledger.bound_npcs(host);
+    } catch (...) {
+        own.clear();
+        host.clear();
+    }
+}
+
 bool observer_seq_copy_user2_scene_holds(uint32_t key) noexcept {
     if ((key >> 28) != 0xB || g_own_binds_live.load(std::memory_order_relaxed) == 0) return false;
     try {

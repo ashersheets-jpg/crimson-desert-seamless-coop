@@ -444,6 +444,14 @@ public:
         }
         return false;
     }
+    // a11 (2026-12-01): every NPC (0xB) a live scene in the ledger binds as type 4 / 5 (story_double.cpp).
+    void bound_npcs(std::vector<uint32_t>& out) const {
+        for (const auto& [s, r] : live_)
+            for (const Binding& b : r.bindings)
+                if ((b.type == 4 || b.type == 5) && (b.actor >> 28) == 0xB &&
+                    std::find(out.begin(), out.end(), b.actor) == out.end())
+                    out.push_back(b.actor);
+    }
     bool any_requires(uint32_t key) const {
         for (const auto& [seq, r] : live_) {
             if (std::find(r.required.begin(), r.required.end(), key) != r.required.end()) return true;
@@ -769,6 +777,12 @@ public:
         return false;
     }
     size_t own_binds() const { return own_binds_.size(); }
+    // a11 (2026-12-01): every NPC a live scene of user 2's own binds (story_double.cpp).
+    void own_bound_npcs(std::vector<uint32_t>& out) const {
+        for (const auto& [seq, bound] : own_binds_)
+            for (const uint32_t k : bound)
+                if ((k >> 28) == 0xB && std::find(out.begin(), out.end(), k) == out.end()) out.push_back(k);
+    }
     uint64_t own_blocked() const { return own_blocked_; }
     // User 2's own 2322 (S2) went to its queue: from now on the copies may go.
     void on_user2_milestone() { gate_open_ = true; }

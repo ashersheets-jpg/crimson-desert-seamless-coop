@@ -462,6 +462,8 @@ struct Config {
     // 2026-12-01: the game's mesh update job (guest_s3.cpp): 1 = before each run, an entry of its lists that is not
     // null and does not look like an object of the game is set to null (the game skips nulls). Both roles.
     bool s2_mesh_list_check = true;
+    // a11 (2026-12-01, session2/story_double.h): the story doubles on the host's game: 0 off | 1 probe | 2 hide.
+    uint32_t s2_story_double_hide = 0;
     // guest_seq_foreign_player, GUEST (session2/guest_seq_foreign.h; research/s25/s44-escenas-del-anfitrion.md): "0"
     // (default, as before S44) | "probe" | "1". In guest_seq_route's 0xC0612A hook, a 2661 routed to X (its owner is
     // another player's character) gets the binding to that owner neutralized (type 5/4 -> 0) in the handler's own
