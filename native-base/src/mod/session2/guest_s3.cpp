@@ -139,6 +139,18 @@ constexpr uint8_t kReqDeadPreBytes[] = {0x48, 0x8B, 0x9F, 0x60, 0x01, 0x00, 0x00
 constexpr uint8_t kReqDeadResumeBytes[] = {0x48, 0x8B, 0x44, 0x24, 0x40, 0x48, 0x87, 0x44, 0x24, 0x40};
 constexpr uintptr_t kReqDeadPre = 0x169FA73, kReqDeadResume = 0x169FA9B;
 constexpr Site kReqDead{0x169FA80, kReqDeadBytes, 3, "0x169FA80 (a released request's virtual call)"};
+// 2026-12-02 (cs150a, 3850): the joined player's game crashed in the pointer-array grow 0x4730A0 at 0x473158
+// (`mov byte [rax+0x16],1`, the mark of each entry it moves) on the mesh update's second pending list (rbx 0x73A3200):
+// its entry 3 was garbage (the first list's unlocked pusher writes into freed buffers, and one came back as this
+// list's array). A fault AT that store with RBX = that list (pending 0x73A3200 or processing 0x73A3220) nulls the NEW
+// array's slot [rsi+rdx] (the job and mesh_list_check skip nulls) and resumes after it at 0x47315C (the old slot's
+// release: already nulled above). The grow serves other arrays too: only these two lists are touched.
+constexpr uint8_t kMeshGrowBytes[] = {0xC6, 0x40, 0x16, 0x01};  // mov byte [rax+0x16],1
+// mov rax,[rdx+rsi] ; test rax,rax ; je +4 (the store) ... mov rcx,[rbx] ; add rcx,rdx (after it)
+constexpr uint8_t kMeshGrowPreBytes[] = {0x48, 0x8B, 0x04, 0x32, 0x48, 0x85, 0xC0, 0x74, 0x04};
+constexpr uint8_t kMeshGrowPostBytes[] = {0x48, 0x8B, 0x0B, 0x48, 0x03, 0xCA};
+constexpr uintptr_t kMeshGrowPre = 0x47314F, kMeshGrowResume = 0x47315C;
+constexpr Site kMeshGrow{0x473158, kMeshGrowBytes, 4, "0x473158 (the mesh list's grow, the mark of a moved entry)"};
 constexpr uintptr_t kMeshJobRun = 0x42C10C0, kMeshJobVtable = 0x632E400;
 constexpr uint8_t kMeshJobRunBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x6C, 0x24, 0x10, 0x48, 0x89, 0x74,
                                         0x24, 0x18, 0x57};
@@ -186,6 +198,8 @@ std::atomic<uint64_t> c_mesh_null{0};
 std::atomic<bool> g_mesh_null_on{false};
 std::atomic<uint64_t> c_req_dead{0};
 std::atomic<bool> g_req_dead_on{false};
+std::atomic<uint64_t> c_mesh_grow{0};
+std::atomic<bool> g_mesh_grow_on{false};
 SafetyHookInline g_h_mesh_job;
 std::atomic<bool> g_mesh_check_on{false};
 uintptr_t g_image_end = 0;
@@ -419,6 +433,21 @@ LONG CALLBACK comp_null_veh(EXCEPTION_POINTERS* ep) noexcept {
     return EXCEPTION_CONTINUE_EXECUTION;
 }
 
+bool null_slot(uintptr_t slot) noexcept;
+// The mesh list's grow (kMeshGrow): a bad entry's mark AT the site, the list in RBX: its new slot nulled, then on.
+PVOID g_mesh_grow_veh = nullptr;
+LONG CALLBACK mesh_grow_veh(EXCEPTION_POINTERS* ep) noexcept {
+    const EXCEPTION_RECORD* r = ep ? ep->ExceptionRecord : nullptr;
+    CONTEXT* c = ep ? ep->ContextRecord : nullptr;
+    if (!r || !c || r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
+    if (!g_base || c->Rip != g_base + kMeshGrow.rva) return EXCEPTION_CONTINUE_SEARCH;
+    if (c->Rbx != g_base + kMeshList2 - 0x20 && c->Rbx != g_base + kMeshList2) return EXCEPTION_CONTINUE_SEARCH;
+    if (!null_slot(c->Rsi + c->Rdx)) return EXCEPTION_CONTINUE_SEARCH;
+    c_mesh_grow.fetch_add(1, std::memory_order_relaxed);
+    c->Rip = g_base + kMeshGrowResume;
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+
 // A released request's virtual call (kReqDead): a read of 0x28 AT the call with RAX == 0 resumes at the function's skip.
 PVOID g_req_dead_veh = nullptr;
 LONG CALLBACK req_dead_veh(EXCEPTION_POINTERS* ep) noexcept {
@@ -594,6 +623,19 @@ bool arm_mesh_null_veh() noexcept {
     g_mesh_null_veh = AddVectoredExceptionHandler(1, mesh_null_veh);
     if (!g_mesh_null_veh) armed.store(false);
     return g_mesh_null_veh != nullptr;
+}
+
+// Once per process; the store, the code before and after it checked.
+bool arm_mesh_grow_veh() noexcept {
+    static std::atomic<bool> armed{false};
+    if (armed.load()) return true;
+    if (!bytes_match(kMeshGrow.rva, kMeshGrow.bytes) || !bytes_match(kMeshGrowPre, kMeshGrowPreBytes) ||
+        !bytes_match(kMeshGrowResume, kMeshGrowPostBytes))
+        return false;
+    if (armed.exchange(true)) return true;
+    g_mesh_grow_veh = AddVectoredExceptionHandler(1, mesh_grow_veh);
+    if (!g_mesh_grow_veh) armed.store(false);
+    return g_mesh_grow_veh != nullptr;
 }
 
 // Once per process; the call, the three instructions before it and the resume point checked.
@@ -829,6 +871,11 @@ DWORD WINAPI install_thread(LPVOID) {
                       mesh_null_text());
             g_mesh_check_on = arm_mesh_list_check();
             log::info("GuestS3 guard (Co-op+, 3850) mesh_list_check: {}", mesh_check_text());
+            g_mesh_grow_on = arm_mesh_grow_veh();
+            log::info("GuestS3 guard (Co-op+, 3850): the mesh list's grow exe+0x{:X} {}", kMeshGrow.rva,
+                      g_mesh_grow_on.load() ? "guarded by a vectored handler (a bad entry's mark: its new slot nulled, "
+                                              "then on; the code is not patched)"
+                                            : "OFF (not the expected code)");
             g_req_dead_on = arm_req_dead_veh();
             log::info("GuestS3 guard (Co-op+, 3850): a released request's virtual call exe+0x{:X} {}", kReqDead.rva,
                       g_req_dead_on.load() ? "guarded by a vectored handler (a zeroed object resumes at the function's "
@@ -1653,6 +1700,10 @@ DWORD WINAPI host_move_thread(LPVOID) {
               mesh_null_text());
     g_mesh_check_on = arm_mesh_list_check();
     log::info("HostMoveGuard (Co-op+, host) mesh_list_check: {}", mesh_check_text());
+    g_mesh_grow_on = arm_mesh_grow_veh();
+    log::info("HostMoveGuard (Co-op+, host): the mesh list's grow exe+0x{:X} {}", kMeshGrow.rva,
+              g_mesh_grow_on.load() ? "guarded by a vectored handler (a bad entry's mark: its new slot nulled, then on)"
+                                    : "OFF (not the expected code)");
     g_req_dead_on = arm_req_dead_veh();
     log::info("HostMoveGuard (Co-op+, host): a released request's virtual call exe+0x{:X} {}", kReqDead.rva,
               g_req_dead_on.load() ? "guarded by a vectored handler (a zeroed object resumes at the function's own "
@@ -1670,7 +1721,7 @@ void host_move_guard_start() {
 uint64_t host_move_guard_skips() noexcept {
     return c_move_null.load(std::memory_order_relaxed) + c_comp_null.load(std::memory_order_relaxed) +
            c_mesh_null.load(std::memory_order_relaxed) + c_mesh_invalid.load(std::memory_order_relaxed) +
-           c_req_dead.load(std::memory_order_relaxed);
+           c_req_dead.load(std::memory_order_relaxed) + c_mesh_grow.load(std::memory_order_relaxed);
 }
 
 void guest_s3_start(bool diag, bool crash_dump, bool update_guard, bool actor_diag, bool update_site_taken) {
@@ -1695,7 +1746,12 @@ void guest_s3_tick() noexcept {
                   "0x{:X}; {} runs checked)", bad, bad == 1 ? "y" : "ies", c_mesh_last_bad.load(), c_mesh_runs.load());
         s_invalid_logged = bad;
     }
-    static uint64_t s_req_logged = 0;
+    static uint64_t s_req_logged = 0, s_grow_logged = 0;
+    if (const uint64_t gb = c_mesh_grow.load(std::memory_order_relaxed); gb != s_grow_logged) {
+        log::info("GuestS3 guard: the mesh list's grow met {} bad entr{} so far (nulled at exe+0x{:X}; the game crashed "
+                  "there before 2026-12-02)", gb, gb == 1 ? "y" : "ies", kMeshGrow.rva);
+        s_grow_logged = gb;
+    }
     if (const uint64_t rd = c_req_dead.load(std::memory_order_relaxed); rd != s_req_logged) {
         log::info("GuestS3 guard: {} released request{} skipped at exe+0x{:X} so far (the game crashed there once)", rd,
                   rd == 1 ? "" : "s", kReqDead.rva);
@@ -1717,12 +1773,13 @@ std::string guest_s3_describe() {
     if (!g_started.load()) return {};
     return std::format(" | GuestS3 diag {} guard {} crash {} | local 0x{:08X} | null actions {} (remote {}) | guard "
                        "skips {} keys {} recovered {} stuck {} | 2723 vf188 false {} | dumps {} | move null skips {} | component "
-                       "null skips {} | mesh list null skips {} | mesh list check runs {} bad nulled {} nulls at the job's start {} / {} | released request skips {}",
+                       "null skips {} | mesh list null skips {} | mesh list check runs {} bad nulled {} nulls at the job's start {} / {} | released request skips {} | mesh grow bad entries {}",
                        g_diag.load() ? "on" : "off", g_guard.load() ? (g_null_on.load() ? "ON" : "OFF") : "off",
                        g_crash_on.load() ? "on" : "off", local(), c_null.load(), c_null_remote.load(), c_skips.load(),
                        g_guard_tab.size(), c_recovered.load(), c_stuck.load(), c_spawn_al0.load(), c_dumps.load(), c_move_null.load(),
                        c_comp_null.load(), c_mesh_null.load(), c_mesh_runs.load(), c_mesh_invalid.load(),
-                       c_mesh_start_null[0].load(), c_mesh_start_null[1].load(), c_req_dead.load());
+                       c_mesh_start_null[0].load(), c_mesh_start_null[1].load(), c_req_dead.load(),
+                       c_mesh_grow.load());
 }
 
 void guest_s3_on_host_packet(uint16_t opcode, std::span<const uint8_t> payload, uint64_t epoch) noexcept {

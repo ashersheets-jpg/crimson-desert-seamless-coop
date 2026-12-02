@@ -167,6 +167,7 @@ add_library(cdmp_mod SHARED
     src/mod/session2/npc_category.cpp
     src/mod/session2/shop_guest.cpp
     src/mod/session2/merchant_unhide.cpp
+    src/mod/session2/story_double.cpp
     src/mod/session2/stage_candidate_guard.cpp
     src/mod/session2/quest_route.cpp
     src/mod/session2/fog_share.cpp

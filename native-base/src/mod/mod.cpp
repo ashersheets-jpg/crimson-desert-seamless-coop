@@ -73,6 +73,7 @@
 #include "mod/session2/npc_category.h"
 #include "mod/session2/shop_guest.h"
 #include "mod/session2/merchant_unhide.h"
+#include "mod/session2/story_double.h"
 #include "mod/session2/stage_candidate_guard.h"
 #include "mod/session2/quest_route.h"
 #include "mod/session2/fog_share.h"
@@ -1314,6 +1315,7 @@ DWORD WINAPI worker(LPVOID) {
             session2::merchant_unhide_start(cfg.s2_merchant_unhide != 0, cfg.s2_guest, cfg.s2_merchant_unhide == 2 ||
                                                 cfg.s2_merchant_unhide == 3,
                                             cfg.s2_merchant_unhide == 1 || cfg.s2_merchant_unhide == 3);
+            session2::story_double_start(cfg.s2_story_double_hide, cfg.s2_guest);  // a11 (Co-op+ 12-01)
             net::subject_swap_client_start(cfg.s2_guest && cfg.s2_guest_condition_subject_host);
             session2::npc_probe_client_start(cfg.s2_npc_activation, cfg.s2_npc_family_control,
                                             cfg.s2_user2_road_control, cfg.s2_guest, g_stop);
