@@ -1,14 +1,15 @@
-**Update: shared world playtest 0.1.0-alpha+b69a323e, for game 1.0.0.3850**
-Every earlier build switches itself off on the game's last two updates (3840 "Enhanced", 26 Nov; 3850, 30 Nov). This one is ported to 3850. **Both players need this build** and the updated game.
+**Update: shared world playtest 0.1.0-alpha+PKGID, for game 1.0.0.3850**
+Use this instead of b69a323e; **both players need this build**.
 
-- **The port.** 3840 renumbered most of the game's network messages and 3850 moved the code again. On them the joined player's game could also crash a few seconds after the host traveled far; that is guarded now.
-- **Arm wrestling** works again for the joined player. On a controller: hold **A** to Participate, then mash **X**. The solo match on a pad that never moves is still open.
-- **Places of the host's story, a first step.** The joined player's game now gets each change of the world's "level states" (the Abyss island, the shining gate after the castle chest...), not only the list from when it joined. <@816395856902357032> <@535093164910968833>: when the host's story opens a place, does the joined player see it now?
-- Still open: the church windows and fishing for the joined player; the host taking no damage in boss fights (seen in <@816395856902357032>'s video, thanks: which boss and where helps); the joined player stuck after the dye vendor's screen (**open and close the menu** to move again).
+- **Fixes a crash of the joined player's game** a few seconds after the host traveled far: a second form of the one b69a323e guarded (the same list inside the game, another spot). Also guarded: a rare crash of the host's game while loading near a shop.
+- **Arm wrestling against each other (new, first version: tell us how it goes).** Hold R on your friend, pick Arm wrestling, and each of you starts a match at a table (any inn's table). The first one waits for the other (up to a minute); then one shared bar: whoever mashes faster wins on both screens. On a controller: hold A to Participate, mash X. ARMWRESTTESTED
+- **Shared quest credit is now on by default**: a quest step you both have counts for both when one of you finishes it (Co-op Settings > Saves & Story to turn it off).
+- Group photos: the game's Photo Mode shows both of you where you stand, with none of Co-op+'s labels in the shot.
+- Still open: the church windows and fishing for the joined player; the joined player stuck after the dye vendor's screen (**open and close the menu** to move again); story scenes together (experimental, off by default) shows some story people twice: being fixed.
 
-Tested with two copies of the game on one PC (Nvidia): the full checklist on 3850 (31 steps, 1369 checks; the 5 failures were the test itself, e.g. the host fell in a river, and passed on a re-run). Not covered: two PCs over Steam, real internet, AMD / Intel cards, long sessions.
+Tested with two copies of the game on one PC (Nvidia): the full checklist on 3850 (CHECKLIST). Not covered: two PCs over Steam, real internet, AMD / Intel cards, long sessions.
 
-- `...b69a323e-shared-world.zip`: the one you want. Run its installer with the game closed.
+- `...PKGID-shared-world.zip`: the one you want. Run its installer with the game closed.
 - `...-shared-world-mod-manager.zip`: only for manual / Vortex / MO2 installs.
 
 Tell us in <#1567319198206525450> how it goes, with the report zip from **both** players (close the game, run **Diagnose Co-op+.cmd**).

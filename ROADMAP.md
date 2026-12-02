@@ -258,7 +258,7 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   is saved (the native host plays in a save sandbox and never writes the real folder; tie it to Co-op+'s co-op
   worlds, one save per friend).
   Shipping it distributes ByJunter's GPL code: ask the user before the release.
-- [~] **B02 — Same NPCs and townsfolk** (native: one world; check towns, schedules, the playtest's missing NPCs). (2026-11-22: the same people by key in both games at Hernand (cs67a: 116-120 of 120 matched in time) and Fort Windridge (cs27e: 55/55, 59/60, 62/64); the far joined player's own townsfolk and shops on by default. Left: more towns, which the test saves' story gates limit; the far joined player meeting the host at one shop in a run.)
+- [~] **B02 — Same NPCs and townsfolk** (native: one world; check towns, schedules, the playtest's missing NPCs). (2026-11-22: the same people by key in both games at Hernand (cs67a: 116-120 of 120 matched in time) and Fort Windridge (cs27e: 55/55, 59/60, 62/64); the far joined player's own townsfolk and shops on by default. Left: more towns, which the test saves' story gates limit. (2026-12-02: "the far joined player meeting the host at one shop in a run" is the checklist's shop step since 11-21: the friend's shop alone with the host 330-440 m away, then with the host beside the butcher; passed in every full pass since, pp78 on 3850 included.))
   (2026-11-09 evening: the far guest's own townsfolk and shops work (U-1 / U-e / user2_shops, tcB201 / 214 / 216).
   S33 / S35 per-NPC containment ported and WORKING (tcB228/229: no run-wide U-e abort), on by default.
   Far shops FIXED and on by default (2026-11-09 night, interaction_share: the game removed an NPC's shop
@@ -339,6 +339,11 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   2026-11-21: the talk scenes were decided (option 2, 11-17); a script may reach them now: talks start with R while
   the camera faces the person, every scripted try had held E (cs79: faceto + R at Marius and Ross). 2026-11-22, from cs79b's logs: each of Marius / Ross stood TWICE at one spot on the host's game, and the second copies (0xB0100279, 0xB010027F) are the bound NPCs of the joined player's OWN story scenes (0x1CD, 0x1D0; "Story scenes together" prepares them on its own quest manager): the host's game shows the friend's copies too, and in cs79b the host's game sent NO talk request (2671) to either copy: most likely its aim settled on the friend's copy, which has no talk on the host's game (unproven). Next: the friend's own-scene people hidden on the host's game (and the host's on the friend's), then the talks by script again.)
   (2026-11-22 cs79c, the story mode off: one Marius and one Ross, and the scripted talks still took nothing. The doubles were not the block; the cabin talks stay on the hands-on list. The doubles remain a story-mode defect to fix before that mode can be on by default.)
+  (2026-12-02, the owner: "Story scenes together" stays OFF by default until the doubles fix passes its tests, then
+  ON. The fix: session2/story_double.cpp, [session2] story_double_hide (host): cs151.)
+  (2026-12-02 cs151g1: the host's game hides all 72 doubles of the story start in one pass, Marius and Ross among
+  them, and they stay hidden. The joined player's game cannot find the pairs (the host's story people reach it as
+  plain actors): the host now tells it which copy to hide (a private notice). Next: cs151g2, both games hiding.)
 - [~] **B10 — Quest sharing on by default** (live quest steps, co-op save per friend: out of experimental).
   (2026-11-09: quest_route -- option 3 LIVE in tcB198: the guest's game events go to its OWN quest manager instead
   of the host's; option 2 = quest_shared_credit, built, untested. A guest quest step advancing still to be shown.)
@@ -394,6 +399,10 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   DECIDED by the owner 2026-12-01: arm wrestling is option (1) of docs/research/b13-pvp-armwrestling.md: each player
   at a table in its own match (both work on 3850: pp78 armwrest), one shared strength bar, the faster masher wins on
   both screens. Next: both in a match at once (two tables, or one table twice), then the shared gauge on 3850.
+  2026-12-02 cs150c: the challenge, the accept, the joined player's match holding the bar for 60 s and its fallback to
+  the table's NPC all work; the host's side was not reached (the test put the host 6 m from the organizer). cs150d:
+  both at the inn's one table (each game plays it in its own scene), the Participates seconds apart. The other
+  contests (shot contests, boxing, spear, cards): docs/research/b13-other-minigames.md, the owner's call asked.
 - [x] **B14 — The empty arm-wrestling table** (T21). (2026-11-16 cs33a: on native both games list the same 15
   people at the Hernand inn table and both screens show them; left: the guest's own "Try arm wrestling" there.)
   (2026-11-21: the table is the host's scene 'cd_minigame_armwrest_base' with no twin, so the joined player's prompt
@@ -464,7 +473,13 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   checklist's chest and loot steps. Across sessions: designed 2026-11-21, docs/research/lootr-across-sessions.md;
   its test needs one save into the test co-op world: asked. Late 21 Nov: v4 / v4.1 written from two independent
   reviews (the file written at the save itself, an exact save-time stamp, a durable two-copy ledger, confirmed
-  set-asides), in the worktree, not built yet.)
+  set-asides), in the worktree, not built yet.) (2026-12-02: merged and built in the native base, switched off
+  ([session2] lootr_persist=0); the owner allowed a test to save into the test co-op world; cs152 = two sessions:
+  the host opens the chest and its game autosaves, then the joined player collects its kept share.) (2026-12-02
+  cs152 PASSED: session 1 the chest's share for the friend written with the host's autosave (slot0); session 2 the
+  host continued from it ("ARMED: the host loaded slot 0: 1 share(s) ... 1 for the friend"), the friend came to the
+  chest and got all 5 kinds from the kept file, none refused, once. Left: on by default (lootr_persist=1 from the
+  layer, with the test kit's handling of the file each host save writes), then the full checklist.)
 - [~] **B20 — Partner audio** (footsteps, combat sounds, voice lines, distance falloff). (2026-11-17 cs42a: the
   host's game plays the friend's swings (peaks to 553 vs ~120 ambient). cs47-cs48c: the friend's FOOTSTEPS are
   played too (every step reaches the game's sound player, ~115 in a 50 s walk) and heard: muting them in

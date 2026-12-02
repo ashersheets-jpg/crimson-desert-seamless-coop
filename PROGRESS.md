@@ -5,6 +5,20 @@ One-PC testing uses the echo peer ("stand-in"): build/port3479/*.sh; after every
 test save Out, shipped cdmp.ini restored.
 
 ## Waiting on the user (kept current)
+- 2026-12-02 11:45 QUESTION (yours, not urgent; work goes on without it): B13 after arm wrestling. The roadmap line
+  names "shot contests, boxing, spear duel, cards". docs/research/b13-other-minigames.md lays out each with arm
+  wrestling's pattern (each plays the game's own contest, one shared result). My suggestion: the bow shot contest next
+  (first to 10 targets wins on both screens), boxing / spear / wrestling as rule variants of our existing duel (bare
+  hands / spear only), the cards (Duo, Five-Card) after the release. Which of them do you want before the release?
+- 2026-12-02 11:10 SIGN-IN NEEDED, CLOSED 11:5x: Discord in the app's browser is signed in again (read at 11:5x).
+  Still open from 30 Nov: a reply to PapiHongo in #general (nobody to test with). My first one was refused by the
+  permission check, so I do not post it unless you tell me to. A newer draft (keep the #find-a-co-op-partner post up;
+  the 3850 build goes up in #download-here once the checklist passes) is ready if you want it sent.
+- 2026-12-02 10:30 ANSWERED by the owner: story scenes together stays OFF until the doubles fix passes (then ON);
+  shared quest credit ON by default (built); tests may SAVE into the test co-op world only (B19 Lootr across
+  sessions); no save at a boss / warehouse / other region exists (B07 / B12 / B02 from a New Co-op Save played
+  forward, or testers). The questions of 11-22 (B10), 11-25 (B09/B10), 11-21 06:05 (B19) and 11-21 03:30 (saves) are
+  closed.
 - 2026-12-01 15:05 NOTHING TO DECIDE. Discord works again (the app's built-in browser is signed in), so Chrome is
   not needed. The two DM screenshots arrived (Borque: his Spacewar workaround is sorted, he tests the next build;
   Brycecco: the host-no-damage video is the Myurdin fight on the Isle of No Return, the prologue). Both match what
@@ -12431,6 +12445,132 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
     typing, or the other copy's presses in a one-PC test);
   * [dev] script `challenge <stage>` / `acceptch` (TEST ONLY: the picker's invite, the accept).
   21:09 cs150a: invite, accept, the joined player's match waits, the host's match and mashing.
+- 2026-12-02 10:30-10:45: the owner's four answers (story scenes off until the doubles fix passes; quest credit ON,
+  built; tests may save into the test world; no boss / warehouse / region save). cs150a (21:09 last night) found the
+  joined player's crash at exe+0x473158 (the pointer-array grow 0x4730A0 on the mesh update's second pending list,
+  rbx 0x73A3200, entry 3 garbage; 5 s after the host's tp): guarded (native b1e4a1a, kMeshGrow: the new slot nulled,
+  then on); the B13 test itself did not run (that crash, then my edit of the running cs150.sh broke its report: the
+  "never edit a running bash script" rule). Built: the grow guard, story_double (off), quest credit on, B13 wait 60 s.
+  Boss no-damage: the guides say the prologue's Myurdin fight is scripted (Kliff loses it whatever happens): the
+  story owner's HP not dropping there fits the game; B07 waits for a boss after the prologue (testers).
+  10:39 cs150b (B13, fixed timing) then cs151a (doubles probe). cs152.sh (B19 two sessions) and
+  story_on_default.py (story scenes on + story_double_hide=2, after cs151 passes) written.
+- 10:46-10:50 cs150b: the challenge WORKS on both games (the host's dev invite 10:46:27, the joined player's accept
+  10:46:44 "challenge action 2 sent"; both banners "Challenge: arm wrestling vs ... (start a match at the table)", g0 /
+  h0), the grow guard armed on both. No match on either: the host's tp at 10 s did not hold (h0: outside in Hernand
+  town, 39 m away) and the joined player's sweep ended facing a patron ("Stranger: Greet"). Kit, not the feature.
+  cs150c.sh: the armwrest step's own timing (the host's tp at 30 s to its second spot, the guest's at 8 s).
+- 10:52 cs151a (doubles probe on the host, b69a323e + the build tree) running. Meanwhile (source only, built after the
+  chain): the probe logs each double once (it would have logged every 2 s); the FRIEND's side of story_double: the
+  joined player's deliver_all hands each delivered 2661 (kind 4) / 2810 to story_double_guest_packet, which keeps its
+  own scenes and the host's copies by sequencer with their bound NPCs; the worker there hides the HOST's copy beside a
+  copy of its own scene's (each player keeps the copy its own story talks to), shown again when either scene ends, the
+  twin is gone or they stand > 3 m apart. The same switch in the joined player's ini. cs151g.sh: both games' probes.
+- 10:58 cs151a's probe (the old DLL: a line every pass) FINDS the doubles: within 2 s of the joined player's arrival,
+  72 NPCs of user 2's own scenes stand 0.00-0.38 m from an NPC of a host scene (the whole story-start camp, not only
+  the cabin), keys in step (0xB01001BA..0xB01001FB beside 0xB0100066..0xB01000B5), among them the cabin's Marius
+  (0xB01001F5 beside the host's 0xB01000AD) and Ross (0xB01001FB beside 0xB01000B5). One host NPC (0xB0100071) has two
+  beside it (0xB01001B5 / 0xB01001B7). Cost: ~0.3 s per double with the checked reads, a pass ~20 s instead of 2:
+  game::actor_world_position_fast (find_actor_fast, SEH only) added, the twins' positions read once per pass.
+  The ready check on screen as designed (h5 "Story: Guest is not here yet. The scene waits for both of you", g1 "Host
+  is waiting for you to start a scene together" / "Go to Host", g3 "Story: ready. Waiting for Host", h7 the shared
+  scene with "Guest is in this cutscene too"). npcs 4 at both spots: Marius twice (0xB01000AD / 0xB01001F5, same
+  place), Ross twice (0xB01000B5 / 0xB01001FB). The host's scripted talks took nothing, as in cs79b / cs79c (scripted
+  keys open no NPC conversation in this game: the 2026-11-15 hands-on item; this step's objective names the comrades
+  at the grave anyway).
+- 11:07 cs151a done: SAVES OK, user install restored 5/5, test world back identical, both alive, no crash. 11:08 chain
+  1202b: build (story_double fast positions + the friend's side), then cs151g1 (the host hides, the joined player
+  probes), cs150c (B13 at the corrected spots), cs152 (B19 across two sessions).
+  11:2x build: native exit 0, unit tests 94 run / 14 failing = the baseline's 14 (no new), layer exit 0, layer tests
+  all passed. cs151g1 started. Discord: the app's browser is signed OUT (login page); not read (waiting list).
+  Meanwhile (kit only): facesweepp.py (facesweepk with SIMULATED PAD presses: scan\pad.txt + Ctrl+Shift+F6, as
+  actpid's pad step) and cs137d.sh (the dye vendor, the joined player only, pad A tapped / held 1.5 s at each angle,
+  then pad B twice, W, Esc + Esc, W): the game's Interact is pad A, and keyboard R never opened the dye screen
+  (cs137a-c). Queued after cs151g2 in chain_1202c. story_on_default.py also drops "(experimental)" from the
+  setting's name and help; story_on_docs.py (README, FEATURES, CHANGELOG, the post's draft) for the same switch.
+- 11:17-11:21 cs151g1 (live logs): the HOST's hide WORKS: the joined player in the world at 11:16:54, at 11:17:27 all
+  72 doubles hidden in one pass (0.00-0.24 m from their twins; the mask 0x200 -> 0x10000000200, 1 ms for all 72: the
+  fast reads), failed 0. But 23 were shown again 2 s later and 13 + 3 more at 11:20:03-09 (the host's story moving
+  on): their twin left the host ledger's live scenes (its scene deleted), which my rule took as "no double any more".
+  The JOINED player's side cannot work as built: its 2661 feed saw its own scenes (12) and NONE of the host's (0;
+  GuestSeqRoute: 5 foreign 2661s, none with story people). In the story mode the host's story people reach the joined
+  player's game as plain world actors, not by a scene of the host's, so that game cannot find the pairs itself.
+  Rewritten (source, unbuilt; no build while chain 1202b runs): the HOST finds the pairs and TELLS the joined player
+  (a private ChangeAiControlAck 2296, magic 0xC0DE5D0B | the host's copy | user 2's copy | hide/show, 13 bytes,
+  server_push_extra; every pair again every 10 s); deliver_all consumes it before the game (whatever the mode); the
+  joined player hides the host's copy while told (within 30 s) and the two stand within 3 m on its screen. Both sides
+  now keep a copy hidden while its own scene binds it and the two still stand within 3 m (a twin whose scene ended
+  but still stands is still a twin); shown again when the twin is gone or walks away.
+- 11:26 cs151g1 done: SAVES OK, user install restored 5/5, test world back identical, both alive, no crash. Host:
+  doubles 72, hidden 72 (36 at the end), failed 0; Marius' copy 0xB0100215 (beside 0xB01000AD) and Ross' 0xB010021B
+  (beside 0xB01000B5) hidden from 11:17:27 to the end; the host's shots at both (m1 / m2 / r1 / r2) show one each.
+  The joined player's probe: scenes seen own 13, the host's 21 (all started while it was near, none of the story
+  start's), doubles 0: the rewrite above stands. The scripted talks took nothing (the known hands-on limitation).
+- 11:3x static during cs150c (Read / Grep / Edit only): P1 fishing for the joined player, unstuck by the pad. The pad
+  guides (VGC, GamesWiki, walkthroughs.games): the rod sits in the bow's slot, hold D-pad Left = the equipment wheel,
+  hold LT = aim the cast (blue mark = a fishing spot), release = cast, RT = hook; fishing3 has the rod in its ranged
+  slot. The test kit's simulated pad had no triggers: layer dev_script / pad_input now take hex bits 16 / 17 = LT / RT
+  fully pulled ("pad 10000 2500" = aim 2.5 s, then cast; [dev] pad_sim only). fishsweepp.py (D-pad Left held with a
+  shot, then per angle LT 2.5 s with a shot at the mark, a shot after the cast, RT, B) and cs153.sh (cs116's Continue
+  with -GuestVariant fishing3, frame_probe + docked_gimmicks probes on both games), appended to chain_1202c after its
+  build. B04 knowledge: still needs a real "Knowledge Acquired" (cs117b: the chest teaches the test save nothing).
+- 11:37 cs150c done (B13 versus; SAVES OK, 5/5, both alive, no crash): the challenge and the accept went through, the
+  joined player's sweep reached the organizer ("USER 2 asked ... NPC 0xB0100549"), its match started and held the bar
+  ("our match is on, waiting up to 60 s for Host's", 11:34:51), then "Host did not start a match in 60 s: a match
+  against the table's opponent" (11:35:51) and it finished: the fallback works. The host never asked anything: its
+  spot (-10657.5, -3826.5) is only the checklist's WAITING spot, 6 m from the organizer, and its keys came after the
+  joined player's Participate anyway. Test-kit fix, cs150d (in chain_1202c): both at the one table (each game plays
+  it in its own scene; the host 1 m beside the joined player), each sweep only opens its organizer's dialog, then the
+  two Participates seconds apart (GuestAfterWalkKeys, then AfterWalkKeys).
+- 11:4x static during cs152 (no Bash): B13's other contests written up (docs/research/b13-other-minigames.md; the
+  owner's call asked at the top, not urgent). A checklist step "versus" drafted (build/scratch-keep/versus_step.txt,
+  cs150d's keys and the layer's exact log lines) for when cs150d passes. B02's "far joined player meeting the host at
+  one shop" is the checklist's shop step since 11-21 (pp78-shop on 3850): ROADMAP updated, B02 left = more towns.
+  The church windows (cs133a: the joined player's interaction 0x2BA1 on 0xB04022F6 ACCEPTED by the server, then
+  nothing for its character) look like the fishing class (world gimmicks run only on the controller's game, the
+  host's): cs153a's frame probe answers both; the GimmickHandoff draft (docs/drafts/gimmick-handoff/) would cover
+  fishing, mining, trees and windows alike.
+- 11:5x static during cs152 session 1 (the chest opened 11:44:54, "the share waits for 0xA0100066"; held for the
+  autosave): B04 knowledge unstuck without a story moment. Native knowledge_grant gets a TEST switch
+  ([session2] knowledge_grant_test, 0 in every shipped ini): 200 s after user 2's character is on the host's server,
+  the host's character learns, through the same learn entry a talk or a book uses ((comp, &err, &key, 1, 0, 2, 0), as
+  0x2BADCF0 calls it), the first key of 0x0F9A..0x0FD2 (asked by the game's own conditions at level 1, tcB66) that
+  neither character has (both read first). The learn then goes through the game's own learn (0x2FC4340), where the
+  existing hook must share it ("GRANTED") and see the joined player's learn come back as "already had it". The timer
+  runs on ServerRunThread before each packet (server.cpp, after world_anchor's tick). cs154.sh (a -Fresh world, 10
+  shots on each screen around the learn) appended to chain_1202c; unbuilt until chain_c's build.
+- 11:56 cs152 session 1 (B19 Lootr across sessions, the test world): "lootr_persist armed" (11:39), "ARMED: the host
+  loaded slot 103: 0 share(s)", the chest 0xB01004CE opened by 0xA0100001 at 11:44:54 (5 item kinds kept as the
+  joined player's share), "the share waits for 0xA0100066, who is not at the chest"; the host's game autosaved at
+  11:55:53 (save guard writes 0 -> 16; slot0 in the test world) and "slot 0's shares written at the game's commit of
+  that save: 1 share(s)": cdmp_lootr\slot0.txt = stamp + one guest share at the chest (55f8*14 f470c*10 b7981*10
+  f485f*8 b8547*15). Session 2 (Continue from slot0, the joined player at the chest) from ~12:02.
+- 12:11 cs152 session 2: B19 LOOTR ACROSS SESSIONS WORKS. Both games restarted; the host's Continue loaded the
+  autosave ("ARMED: the host loaded slot 0: 1 share(s) wait at their place (0 for the host, 1 for the friend)",
+  12:06:27); the joined player in the world 12:08, teleported beside the chest 12:11:09 and "a kept share (a chest's
+  at (-10347.8, 536.8, -3991.8), 0 h old): 0xA0100066 is there: [22008 x14, 1001228 x10, 752001 x10, 1001567 x8,
+  755015 x15]": all 5 kinds added (no "NOT added"), once. Session 1: SAVES OK, 5/5. Not on by default yet: every
+  save of the host's game writes cdmp_lootr\slotN.txt into the co-op folder (0 shares too), which the test kit's
+  world checksums (coopworld.sh) would flag in the checklist's newsave / solostart steps; build/port3850/
+  kit_lootr_files.py (checksums leave it out, each run without -KeepSlots moves an earlier run's out) goes in first,
+  then lootr_persist_on.py, with the story-scenes switch, before the full checklist.
+- 11:5x Discord (signed in again; JS reads only, a test runs): #bug-reports and #play-testing-feedback have nothing
+  after 26 Nov. #general: PapiHongo (1 Dec 02:46 UTC, replying to my summary) still has nobody to test with; Burns on
+  the frequent game updates (no reply needed). To post after cs152: a short reply to PapiHongo (keep the
+  #find-a-co-op-partner post up, the 3850 build is in testing). One unread DM (Noah): not opened (not project-named).
+  Nexus Mods in the app's browser: still signed out ("Log in" shown), so T28 (download the top mods) still waits.
+- 12:0x static (cs152 session 1 held to 12:04, its autosave hold): the PapiHongo reply stays UNSENT (my 30 Nov one was
+  refused by the permission check and I told the owner I post it only when told; on the waiting list). Tree felling
+  and mining written up from public guides (docs/research/tree-chop-mining-controls.md: Logging Axe / Pickaxe, aim
+  LB then strike RB, the Hernand forest east of the city, Howling Hill's cliffs), for the duplicated-tree lead and
+  Borque's mining item. No test save has an axe, so the way in is the game's own item cheat request (3850:
+  CreateItemFromTrItemValueCheatReq 3028, SpawnItemToGroundByCheatReq 2968, ids unchanged from 3840; layouts not read
+  yet). RELEASE-CHECKLIST.md: the armwrest step had no row in its table (in the list since 22 Nov); added.
+  Then FOUND a simpler way in: the tool keys are in build/port3479/items_3549.tsv (Equip_Felling_Axe 950002,
+  Equip_Pickaxe 950004, Mining_Drill 1001294, FishingRod 11001), and Lootr's own give (a 3111 with entry 0xC0DE0005,
+  giver = receiver = the sender) adds any item on the host's server: the dev script's trade3111 line sends it. The
+  tree test (cs155) waits for cs153a's wheel shots (how the simulated pad picks a tool). B04's test timer now starts at
+  the joined player's arrival in the world, not its login (else the learn fires before any screenshot; LESSONS).
 - 21:1x a11 story doubles (build/port3850/story_double.py, not applied yet): session2/story_double.cpp, host only,
   [session2] story_double_hide 0 / 1 probe / 2 hide: an NPC of a live scene of user 2's own within 1 m of an NPC of a
   live scene in the host's ledger is a double; hidden under hide bit 1 << 40 (shown again when its scene ends).

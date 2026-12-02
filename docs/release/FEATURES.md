@@ -36,7 +36,7 @@ Updated 2026-11-22 (build 677c87bb).
 | Shared enemies: both hit and kill the same ones; an enemy fights the player who fights it; ~1.5x enemy health with a friend | Works |
 | Items in the world each player can take once (plants, ore, chests, bodies' loot), shares kept at the chest | Works |
 | Each player's own quests and story in the shared world | Works |
-| Shared quest credit (a step you are both on is done for both) | Option, new: shown working once (cs93), being confirmed |
+| Shared quest credit (a step you are both on is done for both) | On by default since 2026-12-02 (the owner's call); shown working (cs93) |
 | Story scenes together: a story scene waits for both, then each game plays it | Experimental option: the first scene of a step works; scenes that start from a talk do not wait yet |
 | Time of day and weather follow the host | Works |
 | Crimes and "wanted" are the player's own | Works |
@@ -66,9 +66,11 @@ Updated 2026-11-22 (build 677c87bb).
 | Rock-paper-scissors between the two players | Works (cs100, shared world: a 2 - 0 match, the same result and the Victory banner on both games) |
 | Hide and seek between the two players | Works (cs102b, shared world: a three-round match, the same rounds and result on both games) |
 | Race to the host's map waypoint | Works (cs101c, shared world: both games race to the same point and agree on the winner) |
-| Hunting contest, fishing contest | Built and checked in the older two-worlds version; not yet re-checked in the shared world |
+| Hunting contest | Works (cs105, shared world: the invite, the round, the host's kills in the kill feed, the same result on both games; the joined player's own kills were not scripted: a tester's check) |
+| Fishing contest | Not in the shared world yet: the joined player's fishing does not work there |
 | Arm wrestling at an inn's table against the townsfolk, for each player (the fee and the prize their own) | Works (cs103, shared world: a loss, Play Again, a win, Back, then the host's match) |
-| Arm / hand wrestling against each other; the game's other minigames against each other | Not yet |
+| Arm wrestling against each other (each at a table, one shared bar; the first waits up to a minute) | Built 2026-12-02, being tested (cs150) |
+| The game's other minigames against each other | Not yet |
 
 ## Not yet / known issues
 

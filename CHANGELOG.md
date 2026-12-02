@@ -6,6 +6,17 @@ One world for both players, on the native shared-world base. Tested with two cop
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
 Next build (not posted yet):
+- **The joined player's crash a few seconds after the host traveled far, second form** (3850, exe+0x473158, cs150a):
+  the same mesh update list, at its grow (a garbage entry copied into the new slot); a guard nulls that slot and lets
+  the game go on, both roles (native b1e4a1a). b69a323e has this crash path.
+- **Shared quest credit is on by default** (the owner, 2026-12-02): a step both players have counts for both.
+- **Story scenes together: the doubled story people** (a11; off until proven, then the story mode on by default):
+  each game hides the copy of a story person that is not its own player's story's (the host's game the friend's
+  scene's copy, the friend's game the host's), under a hide bit of our own (native story_double; cs151a: the host's
+  game found all 72 doubles of the story start, Marius and Ross among them; cs151g1: all 72 hidden on the host's game
+  in one pass). The host's game finds the pairs and tells the friend's game which copy is the host's (a private
+  notice; the friend's game cannot tell them apart by itself). A copy stays hidden while its twin still stands
+  beside it.
 - **The host's rare crash while loading at a shop** (3850, exe+0x169FA80, once in ~60 runs, pp76-shop): a released
   request's virtual call; a guard resumes at the function's own skip (native b827c87).
 - **Arm wrestling against each other (B13, the owner's pick: each player at a table, one shared bar)**: challenge
@@ -13,6 +24,11 @@ Next build (not posted yet):
   (the bar held at 50) up to 60 s for the other, then whoever mashes faster wins on both screens. Only presses made
   while the game is in front count. (To be proven: cs150.)
 - Group photo: checked on 3850 (cs149a): both players where they stand, no Co-op+ UI in the shot.
+- **Items kept across sessions (B19, Lootr's last part)**: a chest or body share the other player has not taken yet
+  is written with the host's save (cdmp_lootr\slotN.txt beside the co-op world) and waits at its place in the next
+  session, once per player as before. cs152 (12-02): the host opened a chest with the friend away, its autosave
+  wrote the friend's share; after a restart of both games the host continued from that save and the friend got all
+  of it at the chest. (Switched on by default with the next build: lootr_persist=1 in the host's native ini.)
 
 Posted 2026-12-01 15:40 as 0.1.0-alpha+b69a323e, for game 1.0.0.3850 (checklist pp78: all 31 steps, 1369 checks
 passed; the 5 failures were the test itself -- the host fell in the river at the dock in hostrevive, and one slow

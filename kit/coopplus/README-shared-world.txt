@@ -107,9 +107,9 @@ The host's game runs the world; the friend plays in it with their own character.
   their own", Co-op tab > World): plants, ore, chests and the loot of bodies. A chest
   your friend opened keeps your share for you at the chest (pinned on your map).
 - Quests and story: each of you keeps and plays your OWN story in the shared world;
-  you can do your own steps and fight together. Optional (Co-op tab > Saves & Story):
-  "Shared quest credit" (a step you are BOTH on is done for both when one of you does
-  it) and "Story scenes together (experimental)" (a story scene
+  you can do your own steps and fight together. "Shared quest credit" (on by default,
+  Co-op tab > Saves & Story): a step you are BOTH on is done for both when one of you
+  does it. Optional: "Story scenes together (experimental)" (a story scene
   waits until both of you are there and both press, then each game plays it).
 - Time of day and weather follow the host.
 - Mounts: each of you sees the other ride (your own horse, a borrowed or wild one,
@@ -169,9 +169,13 @@ after a minute). Each ends with a Victory or Defeat card; most are first to 2 ro
 - Hide and seek: 45 s to hide within 100 m while the seeker's screen is dark, then 3
   minutes to find the hider (within 4 m); "Cold / Warm / Hot" says how close you are.
 - Fishing contest: six minutes; every fish you keep scores (river 1, sea 2, legendary 5).
-- Arm / hand wrestling against each other: not yet (see KNOWN ISSUES). Each of you can play
-  the arm-wrestling tables against the townsfolk (checked at the Hernand inn): talk to the
-  organizer; the fee comes from your own purse and the prize goes to it.
+  Not yet usable in the shared world: the joined player's fishing does not work there.
+- Arm wrestling against each other: pick Arm wrestling; once your friend accepts, each of
+  you starts a match at a table (any inn's arm-wrestling table: talk to the organizer,
+  Participate). The first one waits for the other (up to a minute, the bar held in the
+  middle); then one shared bar: whoever pushes faster (E; pad X) wins on both screens.
+  Without a challenge each of you plays the tables against the townsfolk as usual: the
+  fee comes from your own purse and the prize goes to it.
 
 
 GIVING, TRADING, WAGERS, THE SHARED STASH
@@ -259,7 +263,7 @@ KNOWN ISSUES (shared world playtest)
   host's (cosmetic: different light).
 - Story scenes that start from a TALK do not wait for both of you yet (only the first
   scene of a story step does).
-- Arm wrestling and the game's other minigames against each other: not yet.
+- The game's other minigames against each other (beyond arm wrestling): not yet.
 - After a game update Co-op+ switches itself off until it is updated (the game runs
   normally, solo).
 

@@ -87,6 +87,11 @@ replied 15:17 (message 1575243949344432129). Kept in the session scratchpad (dl-
   278.6 from 13:29:56). Not DamageRange (field owner out of range 0), not the scaling ("gave back N HP" is the
   enemies' toughness). First guess: the game's own protection of the hero in the prologue's tutorial fights, run by
   the host's story only. To verify: a solo prologue fight (does Kliff lose HP there?) or the video.
+  2026-12-02: the owner watched the video (the Myurdin fight, "Isle of No Return"). Guides (playnews.gg, gamerblurb,
+  thegameswiki): the prologue's Myurdin fight is SCRIPTED (Kliff loses it in the story whatever happens; the game does
+  not count his death), so the story owner's (the host's) HP not dropping there fits the game's script, which knows
+  only its own hero; the joined player, outside the script, is hurt. B07 needs a boss AFTER the prologue (asked of the
+  testers on 30 Nov; no such save exists here, the owner 2026-12-02).
 - "Enemies on host screen do aggro on joined client, and will periodically attack and do damage": expected (the
   enemies run on the host's game and fight the joined player too).
 - 11.25.2 (a second session on the earlier build): "shops not able to have both players at 1 time if host initiates

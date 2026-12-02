@@ -146,3 +146,22 @@ Still open: the guest's own cinematic (its client plays none: the missing stage-
       HOST's story people (bound by the host's scenes it routes to X: GuestSeqRoute's 2380 binds) standing within 1 m of
       people bound by its OWN scenes; hide the host's copy there only while such an own scene lives (otherwise the host's
       people are the only ones and stay).
+      BUILT 2026-12-02 (friend side, the same switch in the joined player's own ini): story_double_guest_packet in
+      guest.cpp's deliver_all (after guest_seq_route_gate: only packets handed to the client) keeps the 2661s of kind 4
+      (3850 op 2362; osq::parse_prepare, bindings at 92) and their 2810s (3046, osq::delete_seq) by sequencer: own =
+      the 2661 names this client's own character (guest_seq_route_own_key), else the host's copy. The worker hides the
+      HOST's copy beside an own-scene copy (each player keeps the copy its own story talks to) and shows it again when
+      either scene ends, the twin is gone, or they stand more than 3 m apart (a missed 2810 cannot hide one for good).
+      Test: build/native/cs151g.sh (both probes, then both hides).
+      cs151g1 (2026-12-02, host hide, friend probe): the host's game hid all 72 doubles in one pass (Marius 0xB0100215
+      beside 0xB01000AD, Ross 0xB010021B beside 0xB01000B5; mask 0x200 -> 0x10000000200; 0 failed) and they stayed
+      hidden; 36 others were shown again within 3 minutes because their TWIN's host scene ended (the twin itself still
+      stood there). The friend's feed saw its own scenes (12) and NONE of the host's: in the story mode the host's story
+      people reach the joined player's game as plain world actors, never by a host scene (GuestSeqRoute: 5 foreign 2661s,
+      none of them story people). So the friend side cannot find the pairs.
+      REWRITTEN 2026-12-02: the HOST finds the pairs and tells the joined player, per pair it hides, which copy is the
+      host's: a private ChangeAiControlAck 2296 (magic 0xC0DE5D0B | u32 the host's copy | u32 user 2's copy | u8
+      hide/show; 13 bytes) through server_push_extra, every pair again every 10 s; deliver_all consumes it before the
+      game whatever the mode. The joined player hides the host's copy while told (refreshed within 30 s) and the two stand
+      within 3 m on its screen. Both sides keep a copy hidden while its own scene binds it and the two still stand
+      within 3 m (not "both scenes live"). Test: cs151g2 (both hide).

@@ -1065,6 +1065,8 @@ during a test with no timer: Read / Grep / Edit work on the next item, then Read
 A seventh (an `echo x`) and the same evening a false alarm: I judged cs150a "stuck 25 minutes" from the number of my
 own tool calls; `date` said 6 minutes (fast calls feel like minutes). Elapsed time comes from a clock (the run's .out
 times, a log line's stamp), never from how many calls I made.
+And cs150a's report died with "unexpected EOF": I edited cs150.sh while bash was still running it (bash reads a
+script as it goes). The fix for a running test's script waits for the run's end, or goes into a COPY (cs150b.sh).
 
 ## A port's steps are a list: run them from the list, then let the first live step judge (2026-11-30, 3850)
 What happened: the 3850 port ran p85 scan / scan2 / judge / apply / heads but not `inline` (remote_interp's four
@@ -1073,3 +1075,46 @@ own copy of kStatusLoad and mount_sync's RideOff bytes (declared above their add
 the last good run (hand/refusals84.py) showed all four at once. Rule: run every p8x sub-command in order (scan, scan2,
 judge, apply, heads, inline), grep the whole tree for each hand-fixed old value, and make the first live step a
 refusal diff against the previous build's same step before any checklist.
+
+## A worker that compares many actors reads them with fast reads, each once per pass (2026-12-02, cs151a)
+What happened: story_double's probe compared each of user 2's own-scene NPCs with every host-scene NPC through
+game::actor_world_position (find_actor's VirtualQuery-checked reads): with 72 doubles at the story start, ~0.3 s per
+double and a 2 s pass took ~20 s, on a thread whose VirtualQuery calls take the process's address-space lock. Rule: a
+loop over many actors uses find_actor_fast / actor_world_position_fast, reads each actor's position once per pass
+into a list, and compares the lists. Also: the harness holds scan/steps.log open while a step runs; a Grep of it then
+fails (os error 32): read it after the run.
+
+## Know how the OTHER game learns of an actor before writing its side of a feature (2026-12-02, cs151g1)
+What happened: story_double's joined-player side was built to find the doubles from the scene messages (2661) its
+client is handed, as the host's side does from its own. cs151g1: the joined player saw its own scenes (12) and none of
+the host's: in the story mode the host's story people reach the joined player's game as plain world actors, never by
+a scene of the host's. A whole side built on a message the other game never gets. Rule: before writing a feature's
+second side, check in an existing run's log that the message it relies on reaches that game (here GuestSeqRoute's
+"foreign delivered" count already showed 5, none with story people); when only one game can see a fact, that game
+finds it and tells the other (a private notice through server_push_extra, consumed in deliver_all before the game).
+Also: a rule "shown again when the twin's scene ends" undid 36 of 72 hides within 3 minutes; the double is about two
+bodies standing together, so the test is "both still stand within 3 m", not "both scenes are live".
+Also (the same run): one more no-op Bash call during a test (11:2x, "echo placeholder"). The rule stands: during a test
+the next tool call is never Bash.
+
+## A test that borrows a step's spots must know what each spot is for (2026-12-02, cs150c)
+What happened: cs150c (B13 versus) took the checklist armwrest step's "second spot" (-10657.5, -3826.5) as the host's
+table. In that step it is only where one player WAITS while the other plays the inn's one table; 6 m from the organizer,
+the host's sweep reached no one and its match never started. Also, the harness runs GuestKeys, HostKeys,
+GuestAfterWalkKeys, AfterWalkKeys one after another: a joined player's Participate inside GuestKeys starts its 60 s
+wait before the host's whole sweep even begins. Rule: before reusing a spot, read the step's comment and its other
+script for what happens there; when two players must act within a time limit, split each one's keys at the limited
+action (open the dialog in the *Keys, act in the *AfterWalkKeys) so the two actions are seconds apart.
+
+## A feature no test save can trigger: a TEST switch calls the game's own entry (2026-12-02, B04 knowledge)
+What happened: knowledge_grant (B04) was built on 16 Nov and waited 16 days for "a moment where the game teaches a
+knowledge": four runs (cs28c, cs29a, cs91, cs117b) found none, because every test save already knew what its chest or
+places teach, and the work stayed parked on a hands-on list. Rule: when a feature reacts to a game event that no test
+save produces, add a TEST-ONLY switch (0 in every shipped ini) that makes the event happen through the SAME entry the
+game itself uses (here the learn entry a talk or a book calls, with a key both characters lack, read first), so the
+feature's own hook sees an ordinary event. Do it the first time a run finds no trigger, not after four. The switch
+proves the reaction (share, grant, notice), not the game's trigger, so the post still says which trigger was not seen.
+Time such a switch from the joined player's ARRIVAL in the world (server_user2_in_world: the load done), not from its
+login: in cs152a the login came 90 s before the arrival and the harness's rewards-list step 160 s after it, so a timer
+from the login would have fired before any screenshot of the run (the first cs154 draft did that; caught by reading
+twocopy.ps1's order: guest keys, then host keys, then the hold).
