@@ -135,7 +135,11 @@ struct Versus {
     uint32_t partner_seen = 0;
     bool announced = false;
     float last_ours = 50.0f;    // our side of the gauge at the last versus tick
+    bool waiting = false;       // B13: our match is on, the other player's not yet (the gauge held at 50)
 } g_vs;
+// B13 (2026-12-01): inside an accepted wrestling challenge the first player at a table waits this long for the other
+// one's match (the gauge held at 50; the NPC would win in ~3 s otherwise); after it, a match against the NPC as normal.
+constexpr uint32_t kVersusWaitMs = 60000;
 
 // Rock, paper, scissors duel (D39). The town RPS minigame cannot be turned into player against player: the child's
 // hand comes from the stage's server-side random roll (AddStageRandomRateAck), and the server refuses an outcome that
@@ -201,6 +205,9 @@ struct CtxMenu {
 } g_ctx;
 // [dev] challenge_test: 1 = a simulated other player accepts our invites; 2 = they also challenge us to a duel once.
 std::atomic<int> g_challenge_test{0};
+// [dev] script (TEST ONLY, B13): an invite to this stage as the picker would send it; an accept of the one received.
+std::atomic<uint32_t> g_dev_invite{0};
+std::atomic<bool> g_dev_accept{false};
 
 Game game_of(uint32_t stage);
 
@@ -310,7 +317,10 @@ LRESULT CALLBACK keyboard_hook(int code, WPARAM wp, LPARAM lp) {
     }
     if (code == HC_ACTION && (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN)) {
         const auto* k = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lp);
-        if (k->vkCode == 'E' && k->dwExtraInfo != kOurKey && !(k->flags & LLKHF_UP)) g_e_presses.fetch_add(1);
+        // B13 (2026-12-01): only while this game is in front (a low-level hook sees every key on the PC: E typed in
+        // another window, or the other copy's presses in a one-PC test, would push our side of a versus).
+        if (k->vkCode == 'E' && k->dwExtraInfo != kOurKey && !(k->flags & LLKHF_UP) && game_in_front())
+            g_e_presses.fetch_add(1);
     }
     if (code == HC_ACTION && g_rps_hold.load() && GetTickCount64() - g_hold_seen.load() < 500) {
         const auto* k = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lp);
@@ -473,13 +483,19 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
         }
         last_ga = ga;
     }
-    const bool live = g_match_on.load() && is_gauge_game(g_match_stage.load()) && !cut && ga && g > 0.0f && g <= 100.0f;
-    const std::string game = activity_minigame_name(g_match_stage.load());
     const int test_rate = g_versus_test_rate.load();
     std::lock_guard lock(g_mutex);
     // Only inside an accepted wrestling challenge (or the one-PC test): otherwise a match against the NPC, as normal.
     const bool challenged = (g_ch.state == kChOn && game_of(g_ch.stage) == kGameWrestle) || test_rate > 0;
-    seat_tick(g_match_on.load() && is_gauge_game(g_match_stage.load()) &&
+    // B13 (2026-12-01): in the shared world the joined player's table is a twin its own game makes; when this game never
+    // saw the table scene's prepare (stage 0), a match inside an accepted wrestling challenge is that challenge's game.
+    uint32_t stage = g_match_stage.load();
+    if (!stage && g_match_on.load() && g_ch.state == kChOn && game_of(g_ch.stage) == kGameWrestle) stage = g_ch.stage;
+    const bool live = g_match_on.load() && is_gauge_game(stage) && !cut && ga && g > 0.0f && g <= 100.0f;
+    const std::string game = activity_minigame_name(stage);
+    // The seat swap (the other player's copy in the NPC's chair) is the two-worlds versus; the shared world keeps each
+    // player's own NPC across the table (the owner's pick, 2026-12-01: each at a table, one shared bar).
+    seat_tick(!kNativeLayer && g_match_on.load() && is_gauge_game(stage) &&
               ((challenged && (connected || test_rate > 0) && (g_partner_game || test_rate > 0)) || g_seat_test.load()));
     Versus& v = g_vs;
     if (live && !v.live) {
@@ -487,6 +503,7 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
         v.live_since = now;
         v.started = false;
         v.announced = false;
+        v.waiting = false;
     }
     v.live = live;
     const uint32_t mine = live ? g_e_presses.load() - v.base : 0;
@@ -526,6 +543,23 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
                                     g_ch.ours, g_ch.theirs, who);
             log::info("Activity: versus {} over: {} ({:.0f})", game, v.last_ours > 50.0f ? "we won" : "they won",
                       v.last_ours);
+        }
+        if (live && challenged && !v.started && (connected || test_rate > 0) && now - v.live_since < kVersusWaitMs) {
+            // B13: our match is on and the other player's is not yet: hold the bar at 50 (presses do not count yet)
+            v.base = g_e_presses.load();
+            write_gauge(ga, 50.0f);
+            if (!v.waiting) {
+                v.waiting = true;
+                log::info("Activity: versus {}: our match is on, waiting up to {} s for {}'s (the bar held at 50)", game,
+                          kVersusWaitMs / 1000, who);
+            }
+            out.banner = std::format("Arm wrestling vs {}: waiting for {} to start their match...", who, who);
+            return;
+        }
+        if (live && v.waiting && !v.started) {
+            v.waiting = false;
+            log::info("Activity: versus {}: {} did not start a match in {} s: a match against the table's opponent",
+                      game, who, kVersusWaitMs / 1000);
         }
         if (!live) v.started = false;
         return;  // a match against the game's NPC, as normal
@@ -680,6 +714,12 @@ void challenge_tick(ActivityTick& out, bool connected, bool focused, std::option
     // Shift+F5 / Shift+F6, or on a pad the co-op chord + D-pad Up / Down (input/actions.h).
     static input::Edge challenge_edge, decline_edge;
     bool pressed = challenge_edge(input::action_down(input::Action::Challenge, focused));
+    if (g_dev_accept.exchange(false)) {  // [dev] acceptch (TEST ONLY)
+        std::lock_guard lock(g_mutex);
+        if (g_ch.state == kChReceived) pressed = true;
+        log::info("Activity: [dev] acceptch: {}", g_ch.state == kChReceived ? "accepting the challenge received"
+                                                                            : "no challenge received to accept");
+    }
     // B16b: with the hold prompt up and nothing pending, the pad's chord press fills the prompt's ring (hud.cpp) and
     // the menu opens from there (a press here would open it at once). Keyboard Shift+F5 still opens it directly.
     if (pressed && g_hold_prompt.load() && input::method() != input::Method::Keyboard) {
@@ -803,6 +843,18 @@ void challenge_tick(ActivityTick& out, bool connected, bool focused, std::option
             toast = std::format("{} accepted: {}! {}", who, activity_minigame_name(c.stage), how_to_play(c.stage));
             log::info("Activity: [dev] challenge_test: the other player accepted");
         }
+        if (const uint32_t inv = g_dev_invite.exchange(0); inv && (c.state == kChNone || c.state == kChPick)) {
+            // [dev] challenge <stage> (TEST ONLY): what the picker's select sends
+            g_last_game = inv;
+            c = Challenge{};
+            c.state = kChSent;
+            c.stage = inv;
+            c.since = now;
+            c.inviter = true;
+            send_it = std::make_pair(static_cast<uint8_t>(kInvite), inv);
+            toast = std::format("You challenged {} to {}", who, activity_minigame_name(inv));
+            log::info("Activity: [dev] challenge: invite to {} ({})", activity_minigame_name(inv), inv);
+        }
         if (c.state == kChPick && now - c.since > kPickMs) c.state = kChNone;
         if (c.state == kChPick && !c.options.empty()) {
             const int step = g_menu_step.exchange(0);
@@ -888,13 +940,14 @@ void challenge_tick(ActivityTick& out, bool connected, bool focused, std::option
                     c = Challenge{};
                     c.state = kChPick;
                     c.since = now;
-                    // 2026-11-22: not in the shared world until B13 (the versus is the two-worlds one: both players
-                    // in a match at the same table in their own worlds; the joined player cannot start one there yet).
-                    if (const uint32_t table = me && !kNativeLayer
-                                                   ? cinema_minigame_near(*me, kChallengeNearM, kWrestleStages,
-                                                                          std::size(kWrestleStages))
-                                                   : 0) {
+                    // B13 (2026-12-01): in the shared world too, each player at a table of their own (the owner's
+                    // pick): the near table if this game knows it, else the Hernand table's stage (any table will do).
+                    if (const uint32_t table = me ? cinema_minigame_near(*me, kChallengeNearM, kWrestleStages,
+                                                                         std::size(kWrestleStages))
+                                                  : 0) {
                         c.options.push_back(table);
+                    } else if (kNativeLayer) {
+                        c.options.push_back(kWrestleStages[0]);
                     }
                     c.options.push_back(kDuelStage);
                     c.options.push_back(kRpsNameStage);
@@ -980,6 +1033,8 @@ void challenge_tick(ActivityTick& out, bool connected, bool focused, std::option
 }  // namespace
 
 void activity_set_challenge_test(int mode) { g_challenge_test = mode; }
+void activity_dev_invite(uint32_t stage) { g_dev_invite = stage; }
+void activity_dev_accept() { g_dev_accept = true; }
 
 RpsView activity_rps_view() {
     RpsView v;

@@ -141,3 +141,8 @@ Still open: the guest's own cinematic (its client plays none: the missing stage-
       of the friend's may bind a plain world NPC): hide only one that has a twin, another actor of the same variant
       within 1 m on the host's game. The call: merchant_unhide's call_setter path (the worker thread, SEH-guarded),
       info = [[actor+0x68]+0x20].
+      BUILT 2026-12-01 (host side): session2/story_double.cpp, [session2] story_double_hide 0 / 1 probe / 2 hide, test
+      cs151 (cs79b's cabin run with the switch). Friend side, next: on the joined player's game the doubles are the
+      HOST's story people (bound by the host's scenes it routes to X: GuestSeqRoute's 2380 binds) standing within 1 m of
+      people bound by its OWN scenes; hide the host's copy there only while such an own scene lives (otherwise the host's
+      people are the only ones and stay).

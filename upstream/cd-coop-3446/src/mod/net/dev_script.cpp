@@ -33,6 +33,7 @@
 #include "mod/net/prologue_hold.h"
 #include "mod/net/quest_advance.h"
 #include "mod/net/guest_hits.h"
+#include "mod/net/coop_activity.h"
 
 namespace cdmp::net {
 
@@ -199,7 +200,7 @@ static void log_vehicles_near(float radius) {
 namespace {
 
 struct Step {
-    enum Kind { C2S, S2C, Wait, Teleport, Poke, Time, Watch, Day, Pad, KillGame, KillFriend, KillHorse, KillAll, MemScan, MemDiff, MemWatch, Advance, FScan, FFilter, FWatch, WaitFile, DScan, DFilter, DWatch, GSnap, GDiff, VtScan, PtrScan, WatchStatus, Key, ClockScan, RideHorse, PrologueDone, GrantXp, GuestHit, DumpItemMove, TpActor, Npcs, KillNear, LootLast, TpWaypoint, DuelHit } kind;
+    enum Kind { C2S, S2C, Wait, Teleport, Poke, Time, Watch, Day, Pad, KillGame, KillFriend, KillHorse, KillAll, MemScan, MemDiff, MemWatch, Advance, FScan, FFilter, FWatch, WaitFile, DScan, DFilter, DWatch, GSnap, GDiff, VtScan, PtrScan, WatchStatus, Key, ClockScan, RideHorse, PrologueDone, GrantXp, GuestHit, DumpItemMove, TpActor, Npcs, KillNear, LootLast, TpWaypoint, DuelHit, ChInvite, ChAccept } kind;
     uintptr_t addr = 0;
     float to[3] = {};
     uint16_t op = 0;
@@ -383,6 +384,20 @@ int dev_script_run(const std::string& path, uint32_t own_player, float x, float 
         }
         if (kind == "duelhit") {  // duelhit: one duel hit on our own player through the real path (TEST ONLY)
             st.kind = Step::DuelHit;
+            steps.push_back(st);
+            continue;
+        }
+        // B13 (TEST ONLY): challenge <stage, decimal>: an invite as the picker sends it; acceptch: accept the one received.
+        if (kind == "challenge") {
+            uint32_t stage = 0;
+            in >> stage;
+            st.kind = Step::ChInvite;
+            st.variant = stage;
+            steps.push_back(st);
+            continue;
+        }
+        if (kind == "acceptch") {
+            st.kind = Step::ChAccept;
             steps.push_back(st);
             continue;
         }
@@ -826,6 +841,12 @@ int dev_script_run(const std::string& path, uint32_t own_player, float x, float 
                 hunt_dev_kill(std::string(st.payload.begin(), st.payload.end()));
             } else if (st.kind == Step::DuelHit) {
                 log::info("Dev script: duelhit: {}", hits_dev_duel_hit());
+            } else if (st.kind == Step::ChInvite) {
+                log::info("Dev script: challenge {} (TEST ONLY: the picker's invite)", st.variant);
+                activity_dev_invite(st.variant);
+            } else if (st.kind == Step::ChAccept) {
+                log::info("Dev script: acceptch (TEST ONLY: accept the challenge received)");
+                activity_dev_accept();
             } else if (st.kind == Step::KillFriend) {
                 const uint32_t friend_key = capture_other_player_key();
                 if (!friend_key) {

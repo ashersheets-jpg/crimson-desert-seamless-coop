@@ -41,6 +41,18 @@ opponent NPC is hidden on both. Needs: hiding a server NPC on both games for a w
 into the seat and back, its animations in sync with the match's phases. The best look, clearly the most work and the
 most ways to break (the friend's character left in the chair, the NPC staying hidden).
 
+## DECIDED 2026-12-01: (1), built in the layer (coop_activity.cpp)
+- The owner picked (1). The friend menu's challenge picker offers arm wrestling in the shared world (the near table's
+  stage, else the Hernand table's 16005100: any table will do); once accepted, each player starts a match at a table.
+- The first player whose match is on WAITS: the bar is held at 50 and "waiting for X to start their match" shows, up
+  to 60 s (kVersusWaitMs); without it the table's NPC wins in ~3 s before the other player sits down. After 60 s with
+  no match on the other side, the match is an ordinary one against the NPC.
+- Both live: the host holds the bar, 50 + 2 x (host's presses - friend's presses), each game writes it into its own
+  gauge (the friend 100 - it); the game ends each match at the ends; "You beat X" / "X won" and the series score.
+- No seat swap in the shared world (two-worlds only): each player sees its own NPC across the table.
+- Presses count only while the game is in front (the low-level hook saw every E on the PC).
+- Test: cs150 (dev `challenge` / `acceptch`, the joined player waits, the host mashes and should win on both).
+
 ## Recommendation (unchanged from the question)
 (2) now: it needs no B14 and reuses the versus; (3) after the release. (1) only if B14 lands anyway and the owner
 prefers each at a table.

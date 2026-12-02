@@ -264,7 +264,7 @@ Config load_config(const std::wstring& ini_path) {
     c.coop_teammate_revive = read_uint(ini_path, L"coop", L"teammate_revive", 1) != 0;
     c.coop_downed_pose = read_uint(ini_path, L"coop", L"downed_pose", 1) != 0;
     c.coop_join_beside_host = read_uint(ini_path, L"coop", L"join_beside_host", 1) != 0;
-    c.coop_shared_quest_credit = read_uint(ini_path, L"coop", L"shared_quest_credit", 0) != 0;
+    c.coop_shared_quest_credit = read_uint(ini_path, L"coop", L"shared_quest_credit", 1) != 0;  // on by default (12-02)
     {
         const int p = static_cast<int>(read_uint(ini_path, L"coop", L"death_penalty", 0));
         c.coop_death_penalty = p == 10 || p == 25 || p == 50 || p == 100 ? p : 0;

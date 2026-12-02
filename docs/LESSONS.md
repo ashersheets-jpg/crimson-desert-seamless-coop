@@ -1060,6 +1060,11 @@ matching line]". The pull here was a tool limit, not a sentence. During a test, 
 A fifth (~15:05, pp78b, minutes after starting it): `ls build | grep` to find the tester-report folders. The pull: a
 run started by my own call a moment before did not feel like "a test running". Rule: the moment a run_pp / cs chain
 is started, the very next calls are Read / Grep (Grep `.` with `output_mode: count` lists a folder's files).
+A sixth (21:2x, cs150a): an `echo noop` while waiting, because the browser pane (the JS timer) had closed. Waiting
+during a test with no timer: Read / Grep / Edit work on the next item, then Read the task's output file; never a shell.
+A seventh (an `echo x`) and the same evening a false alarm: I judged cs150a "stuck 25 minutes" from the number of my
+own tool calls; `date` said 6 minutes (fast calls feel like minutes). Elapsed time comes from a clock (the run's .out
+times, a log line's stamp), never from how many calls I made.
 
 ## A port's steps are a list: run them from the list, then let the first live step judge (2026-11-30, 3850)
 What happened: the 3850 port ran p85 scan / scan2 / judge / apply / heads but not `inline` (remote_interp's four

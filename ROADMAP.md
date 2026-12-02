@@ -193,6 +193,8 @@ account in the browser pane: asked.)
 - [~] **T33 — Partner audio.** Footsteps, combat sounds and voice lines for the partner with proper distance falloff.
 - [x] **T34 — Per-player colors.** Consistent color coding across map pins, compass markers, nameplates and pings, with a colorblind-safe option.
 - [~] **T35 — Emotes and resting together.** Synced emotes and sitting or resting at campfires together.
+  (2026-12-01, the owner: NO emotes. Left: resting / sitting together, which are each player's own actions in the
+  shared world; to check once in a run: a bench or a campfire's Wait with both players.)
 - [~] **T36 — Combat feedback sync.** Status effects, stagger, knockback, damage numbers and kill feed visible for the partner's hits, plus per-player lock-on.
 - [x] **T37 — Crash and log reporting.** Extend Diagnose into a one-click "copy report" bundle with personal info redacted.
 - [x] **T38 — Post-patch playbook.** A doc and script to quickly find which hooks or offsets broke after a game update and verify the fixes.
@@ -382,7 +384,7 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   page and card follow the warehouse state; same move as the give; untested with an unlocked warehouse.)
 
 **Minigames and challenges**
-- [ ] **B13 — Real PvP minigames** (arm wrestling on each other's live gauge; shot contests, boxing, spear duel, cards).
+- [~] **B13 — Real PvP minigames** (arm wrestling on each other's live gauge; shot contests, boxing, spear duel, cards).
   (2026-11-21 reading: the layer's versus arm wrestling (D35: one gauge that both players' E presses push, the host
   holds it, each game writes it) is from the two-worlds era (each at its own table, the other's puppet in the NPC's
   seat); its gauge address is ported to 3732 (kMiniGameRoot 0x724B3A8, not checked in a match). In the shared world
@@ -420,7 +422,7 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   2026-11-17: arenas = the duel ground (decided; named arenas after the release); cs43b: leaving the ground 10 s
   loses the round, two rounds and the 2-0 result the same on both games. Left: a spectator camera (needs a third
   player: B21).)
-- [~] **B16 — Emotes and group photo mode.** (2026-11-16: the game has no emotes; its Photo Mode (pause menu,
+- [x] **B16 — Emotes and group photo mode.** (2026-11-16: the game has no emotes; its Photo Mode (pause menu,
   Others) shows both characters. Our partner frame, name tag and hold prompt were in the shot and are now hidden
   while it is open (the mode id at exe+0x72AF864 / 0x72AF898, cs39e / cs38h / cs38i, pad and mouse). That id also shows while loading, after cutscenes and when the friend
   arrives (pp26); since 8a65cf2 it counts only when it starts as the pause menu closes (cs38l). In 8a65cf2d,

@@ -227,7 +227,7 @@ const char* seed_for(LobbyPlan p) {
     }
 }
 
-std::atomic<bool> g_shared_quest_credit{false};
+std::atomic<bool> g_shared_quest_credit{true};  // 2026-12-02: on by default (the owner)
 std::atomic<int> g_death_penalty{0};  // [coop] death_penalty (T26)
 std::atomic<int> g_death_penalty_session{-1};  // the first value set in this process = the one this launch used
 int g_death_penalty_sent = -1;

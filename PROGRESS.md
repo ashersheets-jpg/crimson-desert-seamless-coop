@@ -12419,3 +12419,18 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   host's character ~8 m away by the flowers where it stands (h0 the same spot), the joined player in front, NO Co-op+
   UI (no partner frame, name tag or prompt); only the game's own photo controls, which its "T Hide UI" removes.
   B16 / T44 done on 3850 as the owner defined it (no emotes).
+- 21:00 B13 (the owner's pick: each at a table, one shared bar), layer, built (not committed yet):
+  * the challenge picker offers arm wrestling in the shared world (the near table's stage, else 16005100);
+  * no seat swap there (seat_tick hid the NPC and seated the other player's copy: two-worlds only);
+  * the match's stage falls back to the accepted wrestling challenge's when this game did not see its table scene's
+    prepare (the joined player's table is a twin of its own game);
+  * NEW: the first player at a table WAITS (the bar held at 50, "waiting for X to start their match") up to 45 s for
+    the other's match: without it the NPC wins in ~3 s before the friend sits down (60 s since 21:4x: twocopy runs the
+    guest's keys to their end and THEN the host's, so cs150's host started too late for 45 s);
+  * the E counter counts only while this game is in front (a low-level hook saw every E on the PC: another window's
+    typing, or the other copy's presses in a one-PC test);
+  * [dev] script `challenge <stage>` / `acceptch` (TEST ONLY: the picker's invite, the accept).
+  21:09 cs150a: invite, accept, the joined player's match waits, the host's match and mashing.
+- 21:1x a11 story doubles (build/port3850/story_double.py, not applied yet): session2/story_double.cpp, host only,
+  [session2] story_double_hide 0 / 1 probe / 2 hide: an NPC of a live scene of user 2's own within 1 m of an NPC of a
+  live scene in the host's ledger is a double; hidden under hide bit 1 << 40 (shown again when its scene ends).

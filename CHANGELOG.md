@@ -5,7 +5,14 @@
 One world for both players, on the native shared-world base. Tested with two copies of the game on one PC unless a
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
-Next build (not posted yet): nothing yet.
+Next build (not posted yet):
+- **The host's rare crash while loading at a shop** (3850, exe+0x169FA80, once in ~60 runs, pp76-shop): a released
+  request's virtual call; a guard resumes at the function's own skip (native b827c87).
+- **Arm wrestling against each other (B13, the owner's pick: each player at a table, one shared bar)**: challenge
+  your friend to arm wrestling (the interaction menu) and each of you starts a match at a table; the first one waits
+  (the bar held at 50) up to 60 s for the other, then whoever mashes faster wins on both screens. Only presses made
+  while the game is in front count. (To be proven: cs150.)
+- Group photo: checked on 3850 (cs149a): both players where they stand, no Co-op+ UI in the shot.
 
 Posted 2026-12-01 15:40 as 0.1.0-alpha+b69a323e, for game 1.0.0.3850 (checklist pp78: all 31 steps, 1369 checks
 passed; the 5 failures were the test itself -- the host fell in the river at the dock in hostrevive, and one slow
