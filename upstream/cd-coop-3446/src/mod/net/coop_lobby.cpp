@@ -231,7 +231,7 @@ std::atomic<bool> g_shared_quest_credit{true};  // 2026-12-02: on by default (th
 std::atomic<int> g_death_penalty{0};  // [coop] death_penalty (T26)
 std::atomic<int> g_death_penalty_session{-1};  // the first value set in this process = the one this launch used
 int g_death_penalty_sent = -1;
-std::atomic<bool> g_story_together{false};  // [coop] story_together (experimental)
+std::atomic<bool> g_story_together{true};  // [coop] story_together (on by default since 2026-12-02)
 std::atomic<bool> g_world_items_lootr{true};  // [coop] world_items  // B10 option 2 ([coop] shared_quest_credit)
 std::string g_native_extra;                      // dev: [dev] native_extra (set once at start)
 std::atomic<bool> g_native_record{false};        // dev: [dev] native_record

@@ -109,8 +109,8 @@ The host's game runs the world; the friend plays in it with their own character.
 - Quests and story: each of you keeps and plays your OWN story in the shared world;
   you can do your own steps and fight together. "Shared quest credit" (on by default,
   Co-op tab > Saves & Story): a step you are BOTH on is done for both when one of you
-  does it. Optional: "Story scenes together (experimental)" (a story scene
-  waits until both of you are there and both press, then each game plays it).
+  does it. "Story scenes together" (on by default): a story scene waits until both
+  of you are there and both press, then each game plays it.
 - Time of day and weather follow the host.
 - Mounts: each of you sees the other ride (your own horse, a borrowed or wild one,
   Blackstar), and an animal one of you carries stays in their hands for the other.
@@ -196,7 +196,7 @@ THE CO-OP TAB'S SETTINGS
 ------------------------
 - Session: Who can join (any Steam friend, or only friends you invite; from the next
   start).
-- Saves & Story: Shared quest credit; Story scenes together (experimental); My
+- Saves & Story: Shared quest credit; Story scenes together; My
   friend's story: shown, or hidden (no spoilers: their quest steps you have not
   reached are not named). Shared quest credit and Story scenes together are the
   host's choice and apply at the next Start Co-op (Items in the world too).

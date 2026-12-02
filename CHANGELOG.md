@@ -10,7 +10,7 @@ Next build (not posted yet):
   the same mesh update list, at its grow (a garbage entry copied into the new slot); a guard nulls that slot and lets
   the game go on, both roles (native b1e4a1a). b69a323e has this crash path.
 - **Shared quest credit is on by default** (the owner, 2026-12-02): a step both players have counts for both.
-- **Story scenes together: the doubled story people** (a11; off until proven, then the story mode on by default):
+- **Story scenes together is on by default, without the doubled story people** (a11, the owner's call):
   each game hides the copy of a story person that is not its own player's story's (the host's game the friend's
   scene's copy, the friend's game the host's), under a hide bit of our own (native story_double; cs151a: the host's
   game found all 72 doubles of the story start, Marius and Ross among them; cs151g1: all 72 hidden on the host's game
@@ -29,6 +29,10 @@ Next build (not posted yet):
   session, once per player as before. cs152 (12-02): the host opened a chest with the friend away, its autosave
   wrote the friend's share; after a restart of both games the host continued from that save and the friend got all
   of it at the chest. (Switched on by default with the next build: lootr_persist=1 in the host's native ini.)
+- **Shared knowledge (B04's second half)**: a knowledge one player's character learns (a book, a talk, a discovery)
+  is learned by the other player's character too, through the game's own learn, never twice. cs154a (12-02): a test
+  learn on the host's character reached the friend's ("GRANTED"), and the friend's echo found the host already had
+  it. On by default with the next build (knowledge_grant=1 in the host's native ini; it was built but off before).
 
 Posted 2026-12-01 15:40 as 0.1.0-alpha+b69a323e, for game 1.0.0.3850 (checklist pp78: all 31 steps, 1369 checks
 passed; the 5 failures were the test itself -- the host fell in the river at the dock in hostrevive, and one slow

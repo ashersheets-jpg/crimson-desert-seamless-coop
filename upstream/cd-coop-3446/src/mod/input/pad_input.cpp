@@ -39,6 +39,7 @@ std::atomic<uint64_t> g_sim_until{0};
 std::atomic<int> g_sim_family{0};
 std::atomic<bool> g_sim_stick{false};  // [dev] the press also holds the right stick at (g_sim_rx, g_sim_ry)
 std::atomic<int16_t> g_sim_rx{0}, g_sim_ry{0};
+std::atomic<uint8_t> g_sim_trig{0};    // [dev] the press also pulls LT (bit 1) / RT (bit 2) fully
 std::atomic<uint16_t> g_mask{0};
 std::atomic<uint64_t> g_mask_until{0};
 std::atomic<uint16_t> g_press{0};      // press_for_game
@@ -89,10 +90,13 @@ void filter(XINPUT_STATE* st) {
 DWORD sim_feed(DWORD i, XINPUT_STATE* st, DWORD r) {
     if (g_sim_family.load() != 1 || i != 0 || !st) return r;
     static std::atomic<uint32_t> packet{1};
-    static std::atomic<uint16_t> last{0};
+    static std::atomic<uint32_t> last{0};
     if (r != ERROR_SUCCESS) *st = XINPUT_STATE{};
     const uint16_t sim = now64() < g_sim_until.load() ? static_cast<uint16_t>(g_sim.load() & 0xF3FF) : uint16_t{0};
-    const uint16_t all = now64() < g_sim_until.load() ? g_sim.load() : uint16_t{0};  // sticks count as a change too
+    // Sticks and triggers count as a change too.
+    const uint32_t all = now64() < g_sim_until.load()
+                             ? static_cast<uint32_t>(g_sim.load()) | static_cast<uint32_t>(g_sim_trig.load()) << 16
+                             : 0u;
     if (last.exchange(all) != all) ++packet;
     st->Gamepad.wButtons |= sim;
     // 2026-11-11 (mr1: the horse is called with D-pad Up held + the RIGHT STICK pushed DOWN, and the simulated pad had
@@ -102,6 +106,9 @@ DWORD sim_feed(DWORD i, XINPUT_STATE* st, DWORD r) {
         const uint16_t raw = g_sim.load();
         if (raw & 0x0400) st->Gamepad.sThumbRY = -32768;
         if (raw & 0x0800) st->Gamepad.sThumbLY = 32767;
+        const uint8_t trig = g_sim_trig.load();
+        if (trig & 1) st->Gamepad.bLeftTrigger = 255;
+        if (trig & 2) st->Gamepad.bRightTrigger = 255;
         if (g_sim_stick.load()) {
             st->Gamepad.sThumbRX = g_sim_rx.load();
             st->Gamepad.sThumbRY = g_sim_ry.load();
@@ -396,16 +403,18 @@ void set_sim(int family) {
     if (family) log::info("Input: [dev] pad_sim: acting as a {} pad", family == 2 ? "PlayStation" : "Xbox");
 }
 
-void dev_pad_press(uint16_t buttons, uint32_t ms) {
+void dev_pad_press(uint16_t buttons, uint32_t ms, uint8_t triggers) {
     g_sim_stick = false;
+    g_sim_trig = static_cast<uint8_t>(triggers & 3);
     g_sim = buttons;
     g_sim_until = now64() + ms;
 }
 
-void dev_pad_press(uint16_t buttons, uint32_t ms, int16_t rx, int16_t ry) {
+void dev_pad_press(uint16_t buttons, uint32_t ms, int16_t rx, int16_t ry, uint8_t triggers) {
     g_sim_rx = rx;
     g_sim_ry = ry;
     g_sim_stick = true;
+    g_sim_trig = static_cast<uint8_t>(triggers & 3);
     g_sim = buttons;
     g_sim_until = now64() + ms;
 }

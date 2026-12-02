@@ -20,6 +20,12 @@ struct CameraData {
     proto::Vec3 up;
     float p00 = 0, p11 = 0;  // projection scale X / Y
     bool axes_from_view = false;  // right/up taken from the view matrix
+    // Diagnostics only (2026-12-02, the prologue's tag): the projection's off-centre terms, and the eye the view
+    // matrix implies with its translation in row 3 (a) or column 3 (b); project() uses none of these.
+    float off[4] = {0, 0, 0, 0};  // proj[2], proj[6], proj[8], proj[9]
+    proto::Vec3 eye_a{}, eye_b{};
+    bool eye_ok = false;
+    float fwd_dev_deg = -1.0f;  // the angle between `forward` and the view matrix's third axis (project() uses forward)
 };
 
 class CameraReader {

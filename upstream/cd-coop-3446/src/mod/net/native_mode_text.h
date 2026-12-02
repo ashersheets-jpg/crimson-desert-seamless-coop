@@ -174,7 +174,10 @@ inline std::string native_mode_ini_text(const NativeModeSpec& s) {
                               // to the field owner only; the friend got them once at its entry and never a change after
                               // (a host story step that opens a place: the Abyss island, the castle's gate). Each one
                               // the host gets now goes to the friend too, with the friend's character key.
-                              "level_state_share=1"}) {
+                              "level_state_share=1",
+                              // B04 (2026-12-02, cs154a): a knowledge one player's character learns on the host's
+                              // server is learned by the other's too, through the game's own learn entry (never twice).
+                              "knowledge_grant=1"}) {
             // T25 / BUG 2: user2_focus_slot=1 (user 2's own focus triple in the host's stage manager; its talks' check
             // with it: the friend could talk while the host talks) is OFF again (2026-11-25 evening): on a03a63b9, its
             // first build that really acted on the logic thread, the testers hit three host story stops in one
@@ -188,7 +191,12 @@ inline std::string native_mode_ini_text(const NativeModeSpec& s) {
         if (s.shared_quest_credit) line("quest_shared_credit=1");
         // The player's choice ([coop] world_items, Lootr by default): an item or plant one player takes stays for the
         // other, who can take it once too.
-        if (s.world_items_lootr) line("lootr=1");
+        // B19 (2026-12-02, cs152): a share the other player has not taken yet is written with the host's save
+        // (cdmp_lootr\slotN.txt beside the co-op world) and waits at its place in the next session.
+        if (s.world_items_lootr) {
+            line("lootr=1");
+            line("lootr_persist=1");
+        }
         // The player's choice ([coop] story_together, experimental, off): each player's own story scenes and steps
         // (user2_stages_quest: user 2's story scenes prepared; user2_stages_own_quest: on its own quest manager) and the
         // ready check (story_gate=hold: docs/research/shared-cutscenes.md).
@@ -203,6 +211,7 @@ inline std::string native_mode_ini_text(const NativeModeSpec& s) {
             line("user2_stages_quest=1");
             line("user2_stages_own_quest=1");
             line("story_gate=hold");
+            line("story_double_hide=2");  // a11 (2026-12-02): the story people a scene of the friend's own doubles
         }
     } else {
         for (const char* k : {"guest=1", "guest_mode=remote", "guest_crash_dump=1", "guest_layer_guard=1",
@@ -226,6 +235,9 @@ inline std::string native_mode_ini_text(const NativeModeSpec& s) {
                               "twin_extra=94FEA6AE", "twin_extra_chart=3"}) {
             line(k);
         }
+        // a11 (2026-12-02): with story scenes together, the host's story people standing beside this player's own
+        // scenes' copies are hidden on this game (native story_double.h; the host hides the other copy on its own).
+        if (s.story_together) line("story_double_hide=2");
     }
     // tunnel_compress (both ends; p8-tunel-rendimiento.md: x9.5 on a town's burst): the host compresses the tunnel's
     // batches once the guest says it decodes them. Playtest 2026-11-10 (Borque, Steam relay): without it the host's

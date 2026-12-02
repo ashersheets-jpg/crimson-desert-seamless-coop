@@ -37,7 +37,8 @@ Updated 2026-11-22 (build 677c87bb).
 | Items in the world each player can take once (plants, ore, chests, bodies' loot), shares kept at the chest | Works |
 | Each player's own quests and story in the shared world | Works |
 | Shared quest credit (a step you are both on is done for both) | On by default since 2026-12-02 (the owner's call); shown working (cs93) |
-| Story scenes together: a story scene waits for both, then each game plays it | Experimental option: the first scene of a step works; scenes that start from a talk do not wait yet |
+| Story scenes together: a story scene waits for both, then each game plays it | On by default (2026-12-02): the first scene of a step works and each story person stands once on each screen (cs151g); scenes that start from a talk do not wait yet |
+| Knowledge one of you learns is learned by the other too (never twice) | On by default from the build after b69a323e; shown working by log (cs154a, a test learn) |
 | Time of day and weather follow the host | Works |
 | Crimes and "wanted" are the player's own | Works |
 | Menus (map, inventory, pause) do not pause the shared world | Works (cs104b: each game's three menus while the other was fighting) |

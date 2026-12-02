@@ -680,7 +680,10 @@ void hud_draw(float width, float height) {
         // came up and held the pad's interact button back from the game: the game's hold-to-skip never arrived ("not
         // allowing for fast forward") and the hold opened our menu instead. No prompt, no held button, in a cutscene.
         const bool in_cutscene = game::cutscene_playing().value_or(false);
-        if (!in_cutscene && !story_first && !menu_open && !we_are_down && d.remote && !d.hide_partner &&
+        // B13 (2026-12-02 cs150d-h3): both players at one arm-wrestling table stand within reach, so the prompt on the
+        // friend came up in the match and a hold opened our menu over it ("End the challenge"). Not in a match.
+        const bool in_match = net::activity_in_minigame();
+        if (!in_cutscene && !in_match && !story_first && !menu_open && !we_are_down && d.remote && !d.hide_partner &&
             remote_distance <= 3.0f) {
             const proto::Vec3 chest{partner_at.x, partner_at.y + 1.1f, partner_at.z};
             if (auto p = game::project(*cam, *cam_world, chest, width, height)) {
@@ -835,14 +838,21 @@ void hud_draw(float width, float height) {
         last_diag = now;
         const auto st = status();
         log::info("Overlay diag: frames {} | cam {} space, axes {} | cam->player {:.2f} m | "
-                  "self on screen {} | fov {:.1f} deg",
+                  "self on screen {} | fov {:.1f} deg | proj off-centre {:.3f} {:.3f} {:.3f} {:.3f} | view eye "
+                  "a {} b {} (m from the block position) | forward vs view axis {:.2f} deg",
                   st.frames_drawn, cam_is_local ? "chunk-local" : "world",
                   cam->axes_from_view ? "from view matrix" : "fallback (cross)",
                   math::length(math::sub(*cam_world, d.local->position)),
                   self ? std::format("({:.0f}, {:.0f}) of {:.0f}x{:.0f}, depth {:.2f}", self->x,
                                      self->y, width, height, self->depth)
                        : std::string("behind camera"),
-                  2.0f * std::atan(1.0f / cam->p11) * 57.2958f);
+                  2.0f * std::atan(1.0f / cam->p11) * 57.2958f, cam->off[0], cam->off[1], cam->off[2],
+                  cam->off[3],
+                  cam->eye_ok ? std::format("{:.2f}", math::length(math::sub(cam->eye_a, cam->position)))
+                              : std::string("-"),
+                  cam->eye_ok ? std::format("{:.2f}", math::length(math::sub(cam->eye_b, cam->position)))
+                              : std::string("-"),
+                  cam->fwd_dev_deg);
     }
 }
 

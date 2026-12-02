@@ -4,6 +4,8 @@
 
 #include <cstdint>
 #include <cstring>
+#include <format>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -59,6 +61,155 @@ uintptr_t minigame_gauge_address() {
         return 0;
     }
     return a;
+}
+
+namespace {
+
+bool user_pointer(uintptr_t p) { return p >= 0x10000 && p < 0x7FFFFFFF0000ull && (p & 7) == 0; }
+
+// The character keys (0xA01000xx) inside a holder-like object: " keys +0xOFF=0xKEY ..." (at most 3), or "".
+std::string holder_keys(uintptr_t p) {
+    std::vector<uint32_t> w((off::kMiniGameHolder_Gauge + 0x10) / 4);
+    if (!safe_read(p, w.data(), w.size() * 4)) return {};
+    std::string s;
+    int n = 0;
+    for (size_t i = 0; i < w.size() && n < 3; ++i) {
+        if ((w[i] & 0xFFFFFF00u) != 0xA0100000u) continue;
+        s += std::format(" +0x{:X}=0x{:08X}", i * 4, w[i]);
+        ++n;
+    }
+    return n ? " keys" + s : std::string{};
+}
+
+// A holder-like object: a gauge in (0, 100] at +0xD30 and at least one character key inside.
+bool holder_like(uintptr_t p, float& g, std::string& keys) {
+    if (!user_pointer(p)) return false;
+    float v = -1.0f;
+    if (!safe_read(p + off::kMiniGameHolder_Gauge, &v, sizeof v) || !(v > 0.0f && v <= 100.0f)) return false;
+    keys = holder_keys(p);
+    if (keys.empty()) return false;
+    g = v;
+    return true;
+}
+
+}  // namespace
+
+std::string minigame_root_survey() {
+    const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    if (base != off::kImageBase) return "unsupported game build";
+    const auto root = read_ptr(base + off::kMiniGameRoot);
+    if (!root || !*root) return "no minigame root";
+    uintptr_t q[0x40] = {};
+    size_t n = 0;
+    for (const size_t want : {size_t{0x40}, size_t{0x20}, size_t{0x14}}) {
+        if (safe_read(*root, q, want * 8)) {
+            n = want;
+            break;
+        }
+    }
+    if (!n) return std::format("root 0x{:X} unreadable", *root);
+    std::string s = std::format("root 0x{:X} ({} qwords read)", *root, n);
+    int found = 0;
+    for (size_t i = 0; i < n && found < 8; ++i) {
+        float g = 0.0f;
+        std::string keys;
+        if (holder_like(q[i], g, keys)) {
+            s += std::format(" | +0x{:X} -> 0x{:X} gauge {:.1f}{}", i * 8, q[i], g, keys);
+            ++found;
+            continue;
+        }
+        uintptr_t r[8] = {};  // one level deeper: an array of pointers (a container's storage)
+        if (!user_pointer(q[i]) || !safe_read(q[i], r, sizeof r)) continue;
+        for (size_t j = 0; j < 8 && found < 8; ++j) {
+            if (!holder_like(r[j], g, keys)) continue;
+            s += std::format(" | [+0x{:X}][{}] -> 0x{:X} gauge {:.1f}{}", i * 8, j, r[j], g, keys);
+            ++found;
+        }
+    }
+    if (!found) s += " | no holder-like object one or two steps from it";
+    return s;
+}
+
+namespace {
+
+// The character keys (0xA01000xx) in a holder's first +0xD40 bytes (at most 4).
+std::vector<uint32_t> holder_key_list(uintptr_t p) {
+    std::vector<uint32_t> keys;
+    std::vector<uint32_t> w((off::kMiniGameHolder_Gauge + 0x10) / 4);
+    if (!safe_read(p, w.data(), w.size() * 4)) return keys;
+    for (const uint32_t k : w) {
+        if ((k & 0xFFFFFF00u) == 0xA0100000u && keys.size() < 4) keys.push_back(k);
+    }
+    return keys;
+}
+
+bool writable_float(uintptr_t a) {
+    MEMORY_BASIC_INFORMATION mbi{};
+    return VirtualQuery(reinterpret_cast<void*>(a), &mbi, sizeof mbi) && mbi.State == MEM_COMMIT &&
+           (mbi.Protect & (PAGE_READWRITE | PAGE_EXECUTE_READWRITE));
+}
+
+}  // namespace
+
+uintptr_t minigame_gauge_address_own(uint32_t want, uint32_t avoid, std::string* picked) {
+    static uint64_t last_scan = 0;
+    static uintptr_t chosen = 0;  // the holder picked by the last scan (0: none, the default was used)
+    static std::string why;
+    const uint64_t now = GetTickCount64();
+    const uintptr_t fallback = minigame_gauge_address();
+    float g = 0.0f;
+    std::string keys;
+    if (now - last_scan >= 250 || (chosen && !holder_like(chosen, g, keys))) {
+        last_scan = now;
+        chosen = 0;
+        why = "the root's holder (no other)";
+        const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+        std::optional<uintptr_t> root;
+        if (base == off::kImageBase) root = read_ptr(base + off::kMiniGameRoot);
+        std::vector<uintptr_t> cands;
+        if (fallback) cands.push_back(fallback - off::kMiniGameHolder_Gauge);
+        uintptr_t q[0x40] = {};
+        size_t n = 0;
+        if (root && *root) {
+            for (const size_t w : {size_t{0x40}, size_t{0x20}, size_t{0x14}}) {
+                if (safe_read(*root, q, w * 8)) {
+                    n = w;
+                    break;
+                }
+            }
+        }
+        for (size_t i = 0; i < n && cands.size() < 16; ++i) {
+            if (holder_like(q[i], g, keys)) {
+                cands.push_back(q[i]);
+                continue;
+            }
+            uintptr_t r[8] = {};
+            if (!user_pointer(q[i]) || !safe_read(q[i], r, sizeof r)) continue;
+            for (size_t j = 0; j < 8 && cands.size() < 16; ++j) {
+                if (holder_like(r[j], g, keys)) cands.push_back(r[j]);
+            }
+        }
+        for (const uintptr_t c : cands) {
+            const auto ks = holder_key_list(c);
+            bool has_want = false, has_avoid = false, has_other = false;
+            for (const uint32_t k : ks) {
+                if (want && k == want) has_want = true;
+                if (avoid && k == avoid) has_avoid = true;
+                if (k != avoid) has_other = true;
+            }
+            const bool ours = want ? has_want : (has_other && !has_avoid);
+            if (!ours || !writable_float(c + off::kMiniGameHolder_Gauge)) continue;
+            chosen = c;
+            std::string kl;
+            for (const uint32_t k : ks) kl += std::format(" 0x{:08X}", k);
+            why = std::format("holder 0x{:X} (keys{}){}", c, kl,
+                              fallback && c == fallback - off::kMiniGameHolder_Gauge ? ", the root's own" : "");
+            break;
+        }
+        if (!chosen && cands.size() > 1) why = std::format("the root's holder ({} holders, none ours)", cands.size());
+    }
+    if (picked) *picked = why;
+    return chosen ? chosen + off::kMiniGameHolder_Gauge : fallback;
 }
 
 bool photo_mode_active() {

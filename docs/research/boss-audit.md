@@ -24,6 +24,19 @@ at a boss, asked):
 So the first boss test (B07) is: both players fight one story boss; the JOINED player lands the final blow; then
 every row above is read off the two screens and both logs.
 
+**2026-12-02, a way in without a save at a boss (the owner: no such save exists):** patch 1.05.00 (2 May 2026, so in
+3850) added boss REMATCHES: after a boss's first defeat a Memory Fragment appears at its arena, and the Journal >
+Knowledge > Memory Fragments lists the beaten bosses for a rematch ("Reminisce" / "Resonate" modes per nerdschalk);
+any of the three characters can rematch (web: gamesradar, pcgamer, vulkk, nerdschalk; not checked in game yet). The
+path (vulkk, gamingpromax): pause menu > Journal > Knowledge > Memory Fragments > Bosses; a boss's "Open Map" shows
+its fragment (the world map and the minimap show active rematch fragments too; patch 1.13 moved some); at the
+fragment, light the lantern and read it to start the rematch; 69-74 bosses. So a
+test save that has beaten any story boss can start a boss fight from the menu. Next (a probe run, keys and shots only):
+the host opens the Journal on the test save (coop-test-bandits), Knowledge, Memory Fragments, and the shots say which
+bosses it lists; then a run where the host starts one with the joined player beside it. Open: whether a rematch is a
+stage the joined player's game gets (its own scene, the host's copy, or a separate instance the friend cannot enter),
+and whether a rematch kill moves anything in either quest (it should not: a rematch is outside the story).
+
 (The two-worlds table, kept for the record:)
 
 A boss fight in Crimson Desert is a scripted **stage** run by the client of the player whose world it is (the host):

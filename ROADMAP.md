@@ -195,6 +195,9 @@ account in the browser pane: asked.)
 - [~] **T35 — Emotes and resting together.** Synced emotes and sitting or resting at campfires together.
   (2026-12-01, the owner: NO emotes. Left: resting / sitting together, which are each player's own actions in the
   shared world; to check once in a run: a bench or a campfire's Wait with both players.)
+  (2026-12-02: Hernand's cooking pot (the guides: right of the meat vendor; LB = Focus on it, then Wait 3 / 6 / 12 h)
+  is next to the checklist's butcher spot: cs157a looks for its Focus menu with the joined player's simulated pad
+  (focussweep.py, in chain e); pass b then picks Wait and compares both games' clocks.)
 - [~] **T36 — Combat feedback sync.** Status effects, stagger, knockback, damage numbers and kill feed visible for the partner's hits, plus per-player lock-on.
 - [x] **T37 — Crash and log reporting.** Extend Diagnose into a one-click "copy report" bundle with personal info redacted.
 - [x] **T38 — Post-patch playbook.** A doc and script to quickly find which hooks or offsets broke after a game update and verify the fixes.
@@ -236,8 +239,11 @@ account in the browser pane: asked.)
 - [~] **T45 — Shared stash.** (As B12: built on the host's own warehouse; untested until a save has the warehouse
   unlocked, asked.)
 - [!] **T46 — Baby wyvern hatching.** Blocked until the game supports it; leave `[!]` unless that changes.
-- [ ] **T47 — Voice chat.** Steam voice integration (low priority, friends usually use Discord).
-- [ ] **T48 — 3-4 player support.** Only if the architecture allows it without destabilizing 2-player play.
+- [ ] **T47 — Voice chat.** Steam voice integration (low priority, friends usually use Discord). (2026-12-02: the
+  plan, docs/research/t47-voice-chat.md: Steam's own voice through the flat API the layer already loads, its own
+  channel, XAudio2 playback with distance falloff, push to talk, off by default; after the shared-world release.)
+- [ ] **T48 — 3-4 player support.** Only if the architecture allows it without destabilizing 2-player play. (As B21:
+  sized 2026-12-02, docs/research/b21-three-four-players.md.)
 
 ---
 
@@ -292,7 +298,11 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   no learn happened in cs29a / cs28c to prove it -- needs a moment where the game teaches a knowledge.
   2026-11-22 cs91 on 3732 (the chest step that taught "Tough Meat" in pp43): installs, 6 minutes, learns 0, faults 0;
   no "Knowledge Acquired" on the host's screen, so the test save already knew it. Still needs a knowledge the save
-  does not have.)
+  does not have.) (2026-12-02 cs154a PASSED by log: knowledge_grant_test=1 (native, test only) made the host learn
+  0x0F9A, a key neither character had, through the game's learn entry 200 s after the friend arrived: "the host
+  0xA0100001 learned 0x0F9A level 1 -> user 2 0xA0100066: GRANTED", and the friend's own learn echoed back "-> the
+  host: already had it" (never twice), faults 0. No toast on either screen for this key. Left: on in the release
+  (knowledge_grant=1 is the layer's default already?) and a tester's real learn.)
 - [~] **B05 — Other mounts and vehicles** (bears, wolves, raptors...; wagon, skiff, mech) seen and ridden.
   (2026-11-15/16: Blackstar works both ways in the shared world -- the guest calls and flies it and the host sees
   it (cs18i); the host calls and flies it and the guest's game loads it and seats the host on it (cs32e/f, by log).
@@ -344,6 +354,11 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   (2026-12-02 cs151g1: the host's game hides all 72 doubles of the story start in one pass, Marius and Ross among
   them, and they stay hidden. The joined player's game cannot find the pairs (the host's story people reach it as
   plain actors): the host now tells it which copy to hide (a private notice). Next: cs151g2, both games hiding.)
+  (2026-12-02 cs151g2 PASSED: both games hide (the host 72 of user 2's copies, the joined player 70 of the host's,
+  Marius and Ross included), failed 0, pairs let go together as the story moves on (36 / 36); the shots show each
+  story person once on both screens; saves safe, test world back identical. Per the owner's call, "Story scenes
+  together" is ON by default from the next build, with story_double_hide=2 on both games. Left: talks that start a
+  scene (hands-on) and the full checklist on that build.)
 - [~] **B10 — Quest sharing on by default** (live quest steps, co-op save per friend: out of experimental).
   (2026-11-09: quest_route -- option 3 LIVE in tcB198: the guest's game events go to its OWN quest manager instead
   of the host's; option 2 = quest_shared_credit, built, untested. A guest quest step advancing still to be shown.)
@@ -401,7 +416,10 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   both screens. Next: both in a match at once (two tables, or one table twice), then the shared gauge on 3850.
   2026-12-02 cs150c: the challenge, the accept, the joined player's match holding the bar for 60 s and its fallback to
   the table's NPC all work; the host's side was not reached (the test put the host 6 m from the organizer). cs150d:
-  both at the inn's one table (each game plays it in its own scene), the Participates seconds apart. The other
+  both at the inn's one table (each game plays it in its own scene), the Participates seconds apart: the host's match
+  went live and waited for the friend's, the friend's grip was made and its screen showed the match, but its layer
+  never saw its bar go live (the host's match at the same table is the difference from cs150c); cs150e logs the
+  holders on both games. Also fixed in the layer: the friend's prompt / menu no longer comes up during a match. The other
   contests (shot contests, boxing, spear, cards): docs/research/b13-other-minigames.md, the owner's call asked.
 - [x] **B14 — The empty arm-wrestling table** (T21). (2026-11-16 cs33a: on native both games list the same 15
   people at the Hernand inn table and both screens show them; left: the guest's own "Try arm wrestling" there.)
@@ -532,6 +550,13 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
     which never runs on the joined player's game, and GuestSeqRestore swapped their seat animation for a wait. The
     bench sitters are most likely the same case. cs87 gives the table's scene to the joined player's game only as its
     own twin: if their animation comes back there, a twin is also the T-pose fix for the scenes the joined player sees.)
+  - [ ] The friend's name tag stands off to the side of the friend on the HOST's screen in the New Co-op Save prologue
+    (found 2026-12-02 in cs151g2 h6-h8, also in cs151a-h6 and pp78-newsave: the tag "Guest 2 m" sits ~10-20 m ahead
+    in the cabin crowd while the friend walks beside the host). The layer's own check says why: "Overlay diag" puts the
+    host's own chest at (1060, 843) of 1920x1080 in the prologue while the character is drawn at ~(790, 800); in
+    normal play (cs152b at Nas River) it is (807, 739), on the character. So the host's projection (the camera read or
+    the host's own position) is wrong in the prologue only; the joined player's tag over the host is right there (g3).
+    Next: log the camera's position / axes and the host's actor position in the prologue against normal play.
   - [~] The guest cannot interact with townsfolk (Borque 20 Nov video: "client still not able to interact with npcs";
     2026-11-21 afternoon: FIXED for shops and greetings on 3732, both checked (cs82c: the shop alone and with the host
     beside the shopkeeper; cs80c: a townsperson's greeting, "Trust +5"); in cfaa3a69 (checklist step "shop" added).
@@ -626,7 +651,10 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
     as the running freeze: when testing that one, also measure short stalls of the remote character's animation
     on both screens (gaps in the remote samples, a pose held for a frame or two), and tell Jay when there is a
     build to try.
-- [ ] **B21 — 3-4 player co-op**, only if two-player play stays stable.
+- [ ] **B21 — 3-4 player co-op**, only if two-player play stays stable. (2026-12-02 sizing,
+  docs/research/b21-three-four-players.md: the native base names ONE joined player in ~4150 places over 167 session2
+  files and the tunnel has no player index; first a decomp read of whether the game's server takes a third login at
+  all, after the release; the rewrite after that is the owner's call.)
 - [ ] **B22 — Release**: package, two-copy regression, the user's OK (GPL native code), GitHub and Discord.
   - [~] **B22a — Save protection and installer (Plitos, required for the release; user 2026-11-08: "add this part to
     our final package by the time you release it").** The installer reuses an existing Ultimate ASI Loader (e.g.

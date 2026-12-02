@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cmath>
 
 #include "common/math3d.h"
@@ -26,7 +27,7 @@ Vec3 cross(const Vec3& a, const Vec3& b) {
 // The view matrix may be stored row- or column-major. Its rotation part holds
 // right/up/(+-)forward; pick the layout whose third axis matches the forward
 // vector the game stores separately, then right = axis 0, up = axis 1.
-bool axes_from_view(const float m[16], const Vec3& forward, Vec3& right, Vec3& up) {
+bool axes_from_view(const float m[16], const Vec3& forward, Vec3& right, Vec3& up, Vec3* third = nullptr) {
     const Vec3 rows[3] = {{m[0], m[1], m[2]}, {m[4], m[5], m[6]}, {m[8], m[9], m[10]}};
     const Vec3 cols[3] = {{m[0], m[4], m[8]}, {m[1], m[5], m[9]}, {m[2], m[6], m[10]}};
     for (const Vec3* axes : {rows, cols}) {
@@ -34,9 +35,16 @@ bool axes_from_view(const float m[16], const Vec3& forward, Vec3& right, Vec3& u
         if (std::fabs(math::dot(axes[2], forward)) < 0.98f) continue;
         right = axes[0];
         up = axes[1];
+        if (third) *third = axes[2];
         return true;
     }
     return false;
+}
+
+// eye = -(t.x * right + t.y * up + t.z * third): the point the view matrix maps to the origin.
+Vec3 eye_from(const Vec3& t, const Vec3& right, const Vec3& up, const Vec3& third) {
+    return {-(t.x * right.x + t.y * up.x + t.z * third.x), -(t.x * right.y + t.y * up.y + t.z * third.y),
+            -(t.x * right.z + t.y * up.z + t.z * third.z)};
 }
 
 }  // namespace
@@ -89,7 +97,19 @@ std::optional<CameraData> CameraReader::read() {
         return fail("camera values invalid");
     }
 
-    cam.axes_from_view = axes_from_view(view, cam.forward, cam.right, cam.up);
+    Vec3 third{};
+    cam.axes_from_view = axes_from_view(view, cam.forward, cam.right, cam.up, &third);
+    cam.off[0] = proj[2];
+    cam.off[1] = proj[6];
+    cam.off[2] = proj[8];
+    cam.off[3] = proj[9];
+    if (cam.axes_from_view) {
+        cam.eye_a = eye_from({view[12], view[13], view[14]}, cam.right, cam.up, third);
+        cam.eye_b = eye_from({view[3], view[7], view[11]}, cam.right, cam.up, third);
+        cam.eye_ok = math::is_finite(cam.eye_a) && math::is_finite(cam.eye_b);
+        const float c = std::fabs(math::dot(third, cam.forward)) / std::max(1e-6f, math::length(third));
+        cam.fwd_dev_deg = std::acos(std::min(1.0f, c)) * 57.2958f;
+    }
     if (!cam.axes_from_view) {
         // Fallback assumes a left-handed, Y-up world (D3D convention).
         cam.right = normalize(cross({0, 1, 0}, cam.forward));

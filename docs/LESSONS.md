@@ -1067,6 +1067,22 @@ own tool calls; `date` said 6 minutes (fast calls feel like minutes). Elapsed ti
 times, a log line's stamp), never from how many calls I made.
 And cs150a's report died with "unexpected EOF": I edited cs150.sh while bash was still running it (bash reads a
 script as it goes). The fix for a running test's script waits for the run's end, or goes into a COPY (cs150b.sh).
+Again 2026-12-02 ~13:03 (cs153a): a "look" mode added to cs153.sh while chain c was running cs153.sh itself; caught
+before the run returned and put back byte for byte. Before an Edit to any build/native/*.sh, check which scripts the
+running chain calls (its .sh, and the step it is on): a new mode goes into a new file (cs153b.sh) until the chain ends.
+
+## A test's own setup is evidence: read the save's notes before guessing the controls (2026-12-02, cs153a-c)
+What happened: cs153a's LT aimed a bow, and the next run (cs153b) was planned to try other pad buttons, while
+cs153.sh's own header already said the fishing3 character keeps its rod in the RANGED slot (behind the bow). The guides
+said the same (hover the bow slot, tab with RT / LT). Rule: before a look-around run, re-read the test save's own
+notes (the script header, the variant's description) and the cs*a shots; a slot with dots over it on the wheel holds
+more than one item.
+
+## A native feature that passed is not on until the layer writes its key (2026-12-02, B04)
+What happened: knowledge_grant was built 2026-11-16 and every probe line said "learns 0" for two weeks; when cs154a
+finally proved it, the release had never had it on: the layer's native_mode_text.h decides each [session2] key, and
+the test had passed it with -HostNativeExtra. Rule: when a native feature passes, the same batch adds its key to
+native_mode_text.h with a layer test (has(ht, "key=1")), or ROADMAP says in words that it stays off and why.
 
 ## A port's steps are a list: run them from the list, then let the first live step judge (2026-11-30, 3850)
 What happened: the 3850 port ran p85 scan / scan2 / judge / apply / heads but not `inline` (remote_interp's four
@@ -1118,3 +1134,23 @@ Time such a switch from the joined player's ARRIVAL in the world (server_user2_i
 login: in cs152a the login came 90 s before the arrival and the harness's rewards-list step 160 s after it, so a timer
 from the login would have fired before any screenshot of the run (the first cs154 draft did that; caught by reading
 twocopy.ps1's order: guest keys, then host keys, then the hold).
+
+## A tag in the wrong place: compare the layer's "Overlay diag" with the shot of the same second (2026-12-02, cs151g2)
+What happened: the friend's tag floated 10-20 m ahead in the cabin crowd on the host's screen while the HUD said
+"2 m"; it looked like the friend's character standing in the wrong place (a sync bug). The layer logs every 5 s where
+it projects the player's OWN chest ("Overlay diag ... self on screen (x, y) of 1920x1080"); in the same seconds the shot
+showed the host's character ~270 px left of that point, while at Nas River (cs152b) the point sat on the character. So
+the projection was wrong (in the prologue only), not the friend's position. Rule: before calling a misplaced marker a
+position bug, check "self on screen" against the character in a shot taken at the same time; if they disagree, the
+camera read is the suspect. Also look for the same picture in older runs (here cs151a and pp78-newsave had it too)
+before tying it to the change under test.
+
+## A feature that works for one player alone must be run with both players doing it at once (2026-12-02, cs150d)
+What happened: the joined player's arm-wrestling match found its bar 41 ms after the grip when it was alone at the inn
+table (cs150c). With the host in a match at the same table (cs150d), its grip came, its screen showed the match, and
+its layer never found the bar: the game state a feature reads ("the" minigame, "the" camera, "the" focus) can be one
+slot that the other player's identical action also fills on this game. Also, both players standing within reach of
+each other brought up our prompt on the friend, and a hold meant for the table opened our menu over the match. Rule:
+for anything both players can do side by side (a table, a bench, a shop, a cutscene), run it once alone and once with
+both doing it at the same moment and place, and log WHOSE object the feature read (a key inside it), not only that one
+was there. Keep our own prompts off while the player is inside a game activity.

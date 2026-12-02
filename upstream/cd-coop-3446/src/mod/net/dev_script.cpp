@@ -352,7 +352,7 @@ int dev_script_run(const std::string& path, uint32_t own_player, float x, float 
             continue;
         }
         if (kind == "pad") {  // pad <hex buttons (input/pad_input.h)> <ms> [rx ry]: a simulated pad press, with the
-                              // right stick held at (rx, ry) if given (XInput range, +y up)
+                              // right stick held at (rx, ry) if given (XInput range, +y up); hex bits 16 / 17 = LT / RT
             std::string b;
             in >> b >> st.wait_ms;
             int rx = 0, ry = 0;
@@ -767,13 +767,15 @@ int dev_script_run(const std::string& path, uint32_t own_player, float x, float 
             } else if (st.kind == Step::Watch) {
                 dev_watch_start(st.addr, static_cast<int>(st.to[0]), static_cast<int>(st.to[1]));
             } else if (st.kind == Step::Pad) {
+                // Bits 16 / 17 of the hex value: LT / RT fully pulled (2026-12-02: "pad 10000 1500" = aim, then cast).
+                const auto trig = static_cast<uint8_t>((st.addr >> 16) & 3);
                 if (st.to[2] != 0.0f) {
                     input::dev_pad_press(static_cast<uint16_t>(st.addr), st.wait_ms ? st.wait_ms : 150,
-                                         static_cast<int16_t>(st.to[0]), static_cast<int16_t>(st.to[1]));
+                                         static_cast<int16_t>(st.to[0]), static_cast<int16_t>(st.to[1]), trig);
                     log::info("Dev script: pad 0x{:04X} for {} ms, right stick ({}, {})", st.addr, st.wait_ms,
                               static_cast<int>(st.to[0]), static_cast<int>(st.to[1]));
                 } else {
-                    input::dev_pad_press(static_cast<uint16_t>(st.addr), st.wait_ms ? st.wait_ms : 150);
+                    input::dev_pad_press(static_cast<uint16_t>(st.addr), st.wait_ms ? st.wait_ms : 150, trig);
                     log::info("Dev script: pad 0x{:04X} for {} ms", st.addr, st.wait_ms);
                 }
                 Sleep(st.wait_ms ? st.wait_ms : 150);

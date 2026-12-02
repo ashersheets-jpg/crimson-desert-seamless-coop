@@ -120,7 +120,7 @@ struct Config {
     int coop_death_penalty = 0;
     // Co-op+ 2026-11-14 (experimental, off): [coop] story_together: each player's own story steps (the native story mode)
     // and the ready check (a story scene waits until both players are there and pressed). Host.
-    bool coop_story_together = false;
+    bool coop_story_together = true;  // 2026-12-02: on by default once the doubles fix passed (the owner)
     // Co-op+ 2026-11-10 (user: "Lootr"): [coop] world_items = lootr (default: every item / plant lying in the world can be
     // taken once by EACH player) | first_come (the game's own: the first one takes it). Host; the native's lootr key.
     bool coop_world_items_lootr = true;  // Co-op+ 2026-11-09 B10 option 2: [coop] shared_quest_credit (host)
@@ -147,6 +147,7 @@ struct Config {
     uint32_t dev_weather_test = 0;  // Co-op+ dev: act as a guest whose host has this weather stage ([dev] weather_test)
     uint32_t dev_versus_test = 0;  // Co-op+ dev: simulated versus opponent pushing N times/s ([dev] versus_test)
     bool dev_minigame_probe = false;  // Co-op+ dev: the minigame gauge in the log ([dev] minigame_probe, B14)
+    bool dev_versus_own_holder = false;  // Co-op+ dev: versus on our own match's holder ([dev] versus_own_holder, B13)
     bool dev_seat_test = false;    // Co-op+ dev: the copy takes the NPC's seat in any wrestling match ([dev] seat_test)
     uint32_t dev_trace_op = 0;  // Co-op+ dev: trace who sends this opcode ([dev] trace_op)
     bool dev_skip_test = false;  // Co-op+ dev: act as if the other player skipped 3 s into our cutscenes ([dev] skip_test)

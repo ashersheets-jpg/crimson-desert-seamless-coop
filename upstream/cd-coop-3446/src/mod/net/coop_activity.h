@@ -78,6 +78,10 @@ void activity_dev_invite(uint32_t stage);
 void activity_dev_accept();
 // [dev] minigame_probe (B14 research, default 0): the game's minigame holder and gauge in the log twice a second.
 void activity_set_minigame_probe(bool on);
+// [dev] versus_own_holder (B13, 2026-12-02, default 0 until cs150f passes): the versus reads and writes OUR match's
+// gauge when the minigame root reaches more than one holder (game::minigame_gauge_address_own: the host's has its own
+// character 0xA0100001 in it, the joined player's another character key and not the host's).
+void activity_set_versus_own_holder(bool on);
 // Co-op+ (T09): the other player is in a menu now (their name tag says so).
 bool activity_partner_in_menu();
 // [dev] seat_test: in any arm / hand wrestling match against the NPC (no versus, no challenge), the other player's
@@ -112,6 +116,9 @@ struct RpsView {
     float reveal_t = -1;            // seconds into the reveal (-1 not revealing)
 };
 RpsView activity_rps_view();
+
+// True between our SpawnMiniGameCharacterReq and LeaveMiniGameReq (we are in a match at a table).
+bool activity_in_minigame();
 
 // Human name of a minigame stage key ("arm wrestling"...), "a minigame" when unknown.
 std::string activity_minigame_name(uint32_t stage_key);

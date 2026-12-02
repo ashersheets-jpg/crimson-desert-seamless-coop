@@ -55,8 +55,10 @@ void press_for_game(uint16_t buttons, uint32_t ms);
 // [dev] pad_sim: act as if this pad were in use (1 Xbox, 2 PlayStation; 0 off) and let the dev script press its
 // buttons (dev_pad_press). One-PC test without a controller.
 void set_sim(int family);
-void dev_pad_press(uint16_t buttons, uint32_t ms);
+// `triggers` (2026-12-02, the fishing cast: LT held to aim, released to cast): bit 1 = LT / L2, bit 2 = RT / R2, each
+// fully pulled for the press.
+void dev_pad_press(uint16_t buttons, uint32_t ms, uint8_t triggers = 0);
 // The same with the right stick held at (rx, ry) (XInput range, +y up) for the press (cs18: a wheel's diagonal slot).
-void dev_pad_press(uint16_t buttons, uint32_t ms, int16_t rx, int16_t ry);
+void dev_pad_press(uint16_t buttons, uint32_t ms, int16_t rx, int16_t ry, uint8_t triggers = 0);
 
 }  // namespace cdmp::input

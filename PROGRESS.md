@@ -12554,6 +12554,99 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   world checksums (coopworld.sh) would flag in the checklist's newsave / solostart steps; build/port3850/
   kit_lootr_files.py (checksums leave it out, each run without -KeepSlots moves an earlier run's out) goes in first,
   then lootr_persist_on.py, with the story-scenes switch, before the full checklist.
+- 12:3x cs151g2 (story_double_hide=2 on BOTH games, the first run of the joined player's side as rewritten): the host
+  found 72 doubles at 12:22:40 (0.00-0.04 m apart) and hid user 2's copies on its game, telling the joined player each
+  pair; the joined player hid the host's 70 copies at 12:22:42 (Marius 0xB01000AD beside its own 0xB0100296, Ross
+  0xB01000B5 beside 0xB010029C; 0x0 -> 0x10000000000), failed 0 on both. As the story moved on both games let the
+  same pairs go (host: now 36, shown again 36; joined player: now 36, shown again 34; the host's notices 1681 hide /
+  36 show). Shots: the joined player's cabin crowd single (g3), the host's Marius spot (m1 / m2) and Ross spot (r1 /
+  r2 / s1) one of each. The ready check as before (h4 "waits for both", g1 "Go to Host", g3 "ready", h6 "Start
+  together", h7 "Guest is in this cutscene too"). Scripted talks took nothing (known). FOUND on the way (old, also in
+  cs151a and pp78-newsave): the host's tag over the friend sits off to the side in the prologue only; "Overlay diag"
+  self on screen (1060, 843) vs the character at ~(790, 800), Nas River (807, 739) right: ROADMAP item +
+  overlay_eye_diag.py (log only: the projection's off-centre terms and the view matrix's eye) for the next build.
+  12:31 cs151g2 DONE, PASS: SAVES OK, user install restored 5/5, test world back identical, both alive, no crash
+  (the grep's matches are minute summaries). npcs 4: Marius 0xB01000AD + its twin 0xB0100296 at one spot, Ross
+  0xB01000B5 + 0xB010029C (each game hides the other's). The owner's call (12-02): story scenes ON by default once
+  this passes: story_on_default.py + story_on_docs.py go in after chain c, with lootr_persist_on.py and
+  overlay_eye_diag.py; versus_step_apply.py only if cs150d passes. 12:32 cs150d started.
+- 12:2x B07 lead (web): patch 1.05 (May 2026) added boss REMATCHES: Journal > Knowledge > Memory Fragments > Bosses
+  lists each beaten boss and its fragment on the map; light the lantern at the fragment and read it. So a save that
+  has beaten any boss gives a boss fight without a save at a boss (boss-audit.md, 2026-12-02 section). cs156.sh: the
+  menu probe on usercopy (pad Start, RB = Journal as cs38c found, RT / D-pad Down steps, shots; never the Others tab).
+  chain_1202e.sh = cs155a (tree look) + cs156a, then chain_1202d (build, package, full pass).
+  cs151g2 so far (12:25): both games hide the other's copies: the host 72 doubles seen, 72 hidden (49 now, 23 let
+  go), the joined player 70 hidden (Marius 0xB01000AD, Ross 0xB01000B5 among them), failed 0 on both.
+- 13:1x cs154a (B04 shared knowledge, knowledge_grant=1 + knowledge_grant_test=1 on the host, -Fresh
+  coop-test-bandits): PASSED by log. Both in the shared world 13:04:51 / 13:05:37; 200 s after the friend's
+  character arrived the host's character learned 0x0F9A level 1 through the game's learn entry ("POSTED, err 0";
+  neither knew any of the 57 test keys), and 5 ms later the host's server logged "the host 0xA0100001 learned 0x0F9A
+  -> user 2 0xA0100066: GRANTED (its level 0, learn entry err 0)" and the friend's own learn "-> the host: already had
+  it (its level 1)": once each way, faults 0. No toast on the friend's screen (g6, 5 s after) for this key. So
+  knowledge_on.py (new, build/port3850): knowledge_grant=1 in the host's native lines, with a layer test; CHANGELOG
+  and the next post's draft say so.
+  Also staged for this build: [dev] versus_own_holder (B13, default off): game::minigame_gauge_address_own picks the
+  holder with the game's own character key among those the minigame root reaches (the host 0xA0100001, the joined
+  player another key and not the host's); cs150f.sh = cs150e with it on both games, plus the joined player mashing
+  after its 20 s alone (the shared bar on both screens). It goes after cs150e in chain e.
+- 13:1x Fishing, read again: cs153.sh's own header says the fishing3 character has the FishingRod 11001 in its
+  RANGED slot, so the rod sits behind the bow on the wheel's bow slot (cs153a-wheel: three dots over that slot = three
+  items), as the guides say (hover the bow slot, RT / LT tabs to the Fishing Rod). cs153c.sh + rodpick.py (new): the
+  wheel held with the right stick on the bow slot (20000, -25500), RT tapped inside the hold, released, then a cast
+  (LT 2 s, release, RT, RT), three times (one tab each). It takes cs153b's place in chain e (cs153b only if cs153c
+  finds nothing).
+- 13:0x cs153a (P1 fishing for the joined player, -GuestVariant fishing3, the SIMULATED PAD): the pad got further than
+  every keyboard try: D-pad Left held OPENS the equipment wheel (cs153a-wheel: Weapons / Armor tabs, LB / RB; swords,
+  gauntlets, lantern, dagger, a bow in the lower-right slot, a spear), but LT then aimed a BOW ("Precision Aim",
+  f00-a) and RT swung the sword (f00-h; so the dev pad's new LT / RT bits work): no rod in hand, so no cast and nothing for the frame probe (FrameProbe: 0
+  frame-event runs; DockedGimmicks: ~775 refused ambient gimmick requests a minute on the joined player's game, as
+  cs112a). The 11-05 recording says the rod is an "Equipment Quick Slot" tool (keyboard 2, then Ctrl takes it out),
+  not a wheel weapon: cs153b.sh (new, in chain e) looks first (padlook.py: D-pad Right / Down tapped and held, RB, Y,
+  shots after each), then the cast sweep runs with the press that brings the rod out.
+- 12:52 cs137d DONE (the dye vendor at Hernand Farmhouse, the joined player with the SIMULATED PAD): SAVES OK, user
+  install restored 5/5, both alive, backup current. No dye screen again: pad A tapped and held 1.5 s at 12 headings all
+  round (24 presses), "nothing taken by the server" and no shop flag; facing the stall the prompt is the table's item
+  ("Lilac Crystal, X Buy", cs137d-ga / gc), the one NPC within 8 m is 0xB010049E at 3.6 m behind the table. The twins
+  of both stall scenes were made (0x1C2 / 0x1D3, the dye resource 0x5FCC0360), and the host's twin_watch shows only its
+  own scene's routine traffic. Pad B twice, W, Esc: the joined player moved every time (-10415.8 -> -10412.9, stamina
+  used), so nothing is stuck without the dye screen. Four scripted ways (R held / tapped / held, pad A) never opened
+  it: PARKED for the testers (Borque opened it on two PCs; his input loss came after it). The workaround (open and close
+  a menu) stays in the post.
+- 12:41 cs150d DONE (B13 versus, both at the inn's one table): SAVES OK, user install restored 5/5, both alive. NOT
+  the shared bar yet: the challenge sent 12:38:58 and accepted 12:39:02; both games played the table in their own scene
+  (the server spawned the joined player's opponent 0xB0100A11, AiHandoff's minigame rule gave it to its game); the
+  HOST's match went live and held the bar at 50 "waiting up to 60 s for Guest's" (12:40:35); the joined player's grip
+  was made on its game at 12:40:31.9 and its screen showed the match ("E Push", cs150d-39-guest-view) while its layer
+  kept the banner "start a match at the table": its live test never passed (the gauge [[root]+0x90]+0xD30 null or out of
+  0..100, the cutscene flag off since 12:40:28.9). In cs150c (the joined player alone at the table) its live line came
+  41 ms after the grip, so the host's match at the same table is the difference; guess: the root's holder on the joined
+  player's game is its copy of the host's match. Also seen (cs150d-h3): the friend's hold prompt / menu ("End the
+  challenge / Leave") over the host's match (the host's R sweep beside the friend opened it before its match).
+  Layer now (not built): the prompt on the friend is off while we are in a match and an open challenge menu closes
+  when our match starts; the [dev] minigame_probe also lists the character keys inside each holder. cs150e (cs150d +
+  the probe on both, the joined player's match ~20 s alone first, shots g2 / g3) leads chain e, which now stops after
+  its three probes so a versus fix can go into the full pass's build. The versus checklist step waits.
+  The "Crash log: exception ... cdmp.asi+0x96513" lines on the host at 12:40:32 / 35 are the native's guarded reads
+  (first-chance, handled; the same kind in cs103 / cs150c).
+- 12:3x static during cs150d (Read / Grep / Write only): B21 sized (docs/research/b21-three-four-players.md: 4147
+  mentions of user 2 in 167 native session2 files, 1824 partner mentions in 129 layer files, a tunnel without a player
+  index; advice: not before the release, then a decomp read of whether the server takes a third login, then the
+  owner's call). The prologue tag: the "Overlay diag" lines show the host's own chest projected RIGHT of centre in
+  the prologue (x 1085-1136 at depth 1-6 m, fov 30-50) while the game draws the character LEFT of centre (~790), as in
+  normal play (cs152b: 764-790). "cam world space" in both, so the chunk-local guess is not it; a lens shift (an
+  off-centre projection term, ~0.3 NDC) or a camera eye away from the block position fits: overlay_eye_diag.py logs
+  exactly those two in the next build's newsave step.
+- 12:2x static: cs155.sh + chopsweep.py (the tree test; the JOINED player chops, since the roadmap's report is "a tree
+  the guest cuts down is duplicated for the host"): pass a `look` = the axe given by Lootr's give (trade3111 E7EF2 to
+  0xA0100066 from its own dev script: trade_probe checks requester = giver = receiver), the wheel held 2 s (D-pad Left,
+  the right stick at RX,RY if given), 8 view shots 45 degrees apart; pass b `chop TX TZ` = walk to 1.6 m, LB held with
+  RB taps x3 rounds, then plain RB swings, shots. gimmick_event_dedup=probe + docked_gimmicks=probe on both. The wheel's
+  stick direction comes from cs153a's -wheel shots. Draft line for the next post: Lootr across sessions.
+- 12:14 chain_1202b done (cs152 both sessions SAVES OK, 5/5; slot0 + cdmp_lootr moved to build/native/cs152-kept;
+  "backup is current"). kit_lootr_files.py applied (twocopy.ps1 parses clean, coopworld.sh syntax ok, backup still
+  current). Docs committed a22f640 and pushed. 12:13 chain_1202c started (build: both DLLs linked, knowledge_grant
+  compiled; then cs151g2, cs150d, cs137d, cs153a, cs154a). chain_1202d.sh written (build, package, full pass) for
+  after it. 12:2x Discord: #bug-reports / #play-testing-feedback nothing after 26 Nov; #general nothing new to answer.
 - 11:5x Discord (signed in again; JS reads only, a test runs): #bug-reports and #play-testing-feedback have nothing
   after 26 Nov. #general: PapiHongo (1 Dec 02:46 UTC, replying to my summary) still has nobody to test with; Burns on
   the frequent game updates (no reply needed). To post after cs152: a short reply to PapiHongo (keep the

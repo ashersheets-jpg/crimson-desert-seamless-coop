@@ -18,6 +18,7 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 #include "mod/game/safe_memory.h"
 #include "mod/game/ui_state.h"
@@ -121,6 +122,7 @@ bool is_gauge_game(uint32_t stage) {
 }
 std::atomic<bool> g_seat_test{false};     // [dev] seat_test (coop_activity.h)
 std::atomic<bool> g_mg_probe{false};      // [dev] minigame_probe (coop_activity.h; B14 research)
+std::atomic<bool> g_vs_own{false};        // [dev] versus_own_holder (coop_activity.h; B13)
 std::atomic<int> g_versus_test_rate{0};   // [dev] versus_test: a simulated other player pushing this many times/s
 struct Versus {
     bool live = false;          // our match is running (gauge readable, no cutscene)
@@ -416,6 +418,12 @@ void activity_set_minigame_probe(bool on) {
         log::info("MiniGameProbe on ([dev] minigame_probe=1, research): the game's minigame holder and gauge twice a "
                   "second while one exists");
 }
+void activity_set_versus_own_holder(bool on) {
+    g_vs_own = on;
+    if (on)
+        log::info("Versus: [dev] versus_own_holder=1: the gauge of our own match when the minigame root reaches more "
+                  "than one holder (B13 test)");
+}
 bool activity_partner_in_menu() { return g_partner_menu.load(); }
 void activity_set_seat_test(bool on) { g_seat_test = on; }
 void activity_set_event_test(uint32_t key) { g_event_test = key; }
@@ -448,7 +456,19 @@ void seat_tick(bool want) {
 
 // Versus arm wrestling (see kPushGain): every tick of the network loop.
 void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const std::string& who, uint32_t now) {
-    const uintptr_t ga = game::minigame_gauge_address();
+    uintptr_t ga = 0;
+    if (g_vs_own.load(std::memory_order_relaxed)) {
+        // B13 (cs150d): on the joined player's game the root's holder may be its copy of the HOST's match.
+        static std::string last_pick;
+        std::string pick;
+        ga = game::minigame_gauge_address_own(host ? 0xA0100001u : 0u, host ? 0u : 0xA0100001u, &pick);
+        if (pick != last_pick) {
+            log::info("Versus: the gauge of our match: {} (gauge at 0x{:X})", pick, ga);
+            last_pick = pick;
+        }
+    } else {
+        ga = game::minigame_gauge_address();
+    }
     float g = 0.0f;
     if (ga) g = *reinterpret_cast<volatile float*>(ga);
     if (g_mg_probe.load(std::memory_order_relaxed)) {  // [dev] minigame_probe (B14 research)
@@ -470,6 +490,19 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
                 for (int i = 0; i < 16 && rd; ++i) fl += std::format(" {:.3g}", f[i]);
                 log::info("MiniGameProbe: a minigame holder came (gauge at 0x{:X}); the floats from the gauge -0x30 to "
                           "+0x10:{}", ga, rd ? fl : std::string(" (unreadable)"));
+                // B13 (2026-12-02, cs150d): whose match is it? Character keys (0xA01000xx) inside the holder, by offset.
+                std::vector<uint32_t> words(0xD40 / 4);
+                std::string keys;
+                int found = 0;
+                if (game::safe_read(ga - 0xD30, words.data(), words.size() * 4)) {
+                    for (size_t i = 0; i < words.size() && found < 12; ++i) {
+                        if ((words[i] & 0xFFFFFF00u) != 0xA0100000u) continue;
+                        keys += std::format(" +0x{:X}=0x{:08X}", i * 4, words[i]);
+                        ++found;
+                    }
+                }
+                log::info("MiniGameProbe: the holder 0x{:X}: character keys inside:{}", ga - 0xD30,
+                          found ? keys : std::string(" none"));
             }
             if (went) {
                 log::info("MiniGameProbe: the minigame holder went ({} ms after it came; E presses {})", now - since, e);
@@ -482,6 +515,19 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
             last_g = ga ? g : -1.0f;
         }
         last_ga = ga;
+        // B13 (cs150e): every holder the root reaches, when our match starts or ends and every 5 s while it is on (the
+        // joined player's live test never passed with the host's match at the same table, cs150d).
+        static bool last_on = false;
+        static uint32_t last_survey = 0, surveys = 0;
+        const bool on = g_match_on.load();
+        if ((on != last_on || (on && now - last_survey >= 5000)) && surveys < 120) {
+            ++surveys;
+            last_survey = now;
+            log::info("MiniGameProbe: match {} stage {} | cutscene flag {} | gauge at 0x{:X} ({:.2f}) | {}",
+                      on ? "on" : "off", g_match_stage.load(), cut ? "on" : "off", ga, g,
+                      game::minigame_root_survey());
+        }
+        last_on = on;
     }
     const int test_rate = g_versus_test_rate.load();
     std::lock_guard lock(g_mutex);
@@ -867,9 +913,11 @@ void challenge_tick(ActivityTick& out, bool connected, bool focused, std::option
             const auto n = static_cast<int>(g_ctx.items.size());
             g_ctx.pick = static_cast<size_t>(((static_cast<int>(g_ctx.pick) + step) % n + n) % n);
             if (step) g_ctx.since = now;
+            // B13 (cs150d-h3): a challenge's answers close when our match at a table starts (they sat over it).
             const bool gone = g_ctx.trade  ? !connected
                               : g_ctx.give ? !connected || !game::ui_menu_open()
-                                           : c.state != kChSent && c.state != kChReceived && c.state != kChOn;
+                                           : (c.state != kChSent && c.state != kChReceived && c.state != kChOn) ||
+                                                 g_match_on.load();
             if (g_menu_cancel.exchange(false) || gone || now - g_ctx.since > kPickMs) {
                 if (g_ctx.give) give_answer(0);
                 if (g_ctx.trade) trade_answer(false);
@@ -1581,6 +1629,7 @@ ChallengeView activity_challenge_view() {
     return v;
 }
 void activity_set_hold_prompt(bool shown) { g_hold_prompt = shown; }
+bool activity_in_minigame() { return g_match_on.load(); }
 
 bool activity_menu_snapshot(std::string& title, std::vector<std::string>& items, size_t& pick) {
     std::lock_guard lock(g_mutex);
