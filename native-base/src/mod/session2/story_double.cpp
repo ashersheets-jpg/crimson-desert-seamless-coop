@@ -8,6 +8,8 @@
 #include <cmath>
 #include <cstring>
 #include <format>
+#include <iterator>
+#include <mutex>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
@@ -16,7 +18,10 @@
 #include "mod/game/actor_lookup.h"
 #include "mod/game/safe_memory.h"
 #include "mod/log.h"
+#include "mod/session2/guest_seq_route.h"
 #include "mod/session2/observer_seq_copy.h"
+#include "mod/session2/observer_seq_copy_logic.h"
+#include "mod/session2/server.h"
 
 namespace cdmp::session2 {
 namespace {
@@ -26,12 +31,41 @@ constexpr uint8_t kSetterHead[] = {0x48, 0x8B, 0xC4, 0x48, 0x89, 0x58, 0x10, 0x4
 constexpr uint64_t kOwnBit = 1ull << 40;
 constexpr uint32_t kHideOffset = 0x3B8;  // the info component's hide mask
 constexpr float kTwinM = 1.0f;
+constexpr float kApartM = 3.0f;  // a hidden copy whose twin is gone or this far away is shown again
+constexpr size_t kMaxScenes = 256;
+// The host's notice to the joined player (story_double.h): a private ChangeAiControlAck.
+constexpr uint16_t kOpNotice = 2296;
+constexpr uint32_t kNoticeMagic = 0xC0DE5D0B;
+constexpr size_t kNoticeSize = 13;  // magic | the host's copy | user 2's copy | u8 hide
+constexpr uint64_t kResendTicks = 5;         // the host: every hidden pair again every 10 s
+constexpr uint64_t kWantedForMs = 30000;     // the joined player: a pair not told again within 30 s is let go
 
 using SetterFn = uint64_t(__fastcall*)(uintptr_t info, uint64_t bits, char set, float fade, char second);
 SetterFn g_setter = nullptr;
 uint32_t g_mode = 0;
+bool g_guest = false;
 std::atomic<uint64_t> c_ticks{0}, c_doubles{0}, c_hidden{0}, c_shown{0}, c_failed{0};
 std::atomic<uint32_t> g_now_hidden{0};
+// The host's notices: sent (queued), not queued.
+std::atomic<uint64_t> c_told_hide{0}, c_told_show{0}, c_told_failed{0};
+
+// The joined player's game: the scenes its client is handed (deliver_all, the network thread), by sequencer: its own
+// (the 2661 names this client's own character) and other characters', with their bound NPCs (the minute line only).
+struct GScene {
+    bool own = false;
+    std::vector<uint32_t> npcs;
+};
+std::mutex g_gmu;
+std::unordered_map<uint64_t, GScene> g_gscenes;
+std::atomic<bool> g_gfeed{false};
+std::atomic<uint64_t> c_gown{0}, c_ghost{0}, c_gdel{0};
+// ... and the host's notices: the host's copy to hide -> {user 2's copy beside it, when last told}.
+struct Wanted {
+    uint32_t twin = 0;
+    uint64_t at_ms = 0;
+};
+std::unordered_map<uint32_t, Wanted> g_wanted;  // under g_gmu
+std::atomic<uint64_t> c_heard_hide{0}, c_heard_show{0};
 
 template <class T>
 bool rd(uintptr_t a, T& v) {
@@ -59,76 +93,244 @@ float dist(const proto::Vec3& a, const proto::Vec3& b) {
     return std::sqrt(dx * dx + dy * dy + dz * dz);
 }
 
-void worker() {
-    std::unordered_map<uint32_t, uint32_t> hidden;  // our double -> the host's twin
-    std::unordered_set<uint32_t> noted;
+// Do the two still stand together on this game (both found, within kApartM)?
+bool together(uint32_t a, uint32_t b) {
+    const auto pa = game::actor_world_position_fast(a);
+    const auto pb = game::actor_world_position_fast(b);
+    return pa && pb && dist(*pa, *pb) <= kApartM;
+}
+
+// The host: tell the joined player to hide (or show again) the host's copy `host_copy` beside user 2's `u2_copy`.
+bool tell(uint32_t host_copy, uint32_t u2_copy, bool hide) {
+    uint8_t p[5 + kNoticeSize];
+    p[0] = static_cast<uint8_t>(kOpNotice);
+    p[1] = static_cast<uint8_t>(kOpNotice >> 8);
+    p[2] = 0xFF;
+    p[3] = static_cast<uint8_t>(kNoticeSize);
+    p[4] = 0;
+    std::memcpy(p + 5, &kNoticeMagic, 4);
+    std::memcpy(p + 9, &host_copy, 4);
+    std::memcpy(p + 13, &u2_copy, 4);
+    p[17] = hide ? 1 : 0;
+    bool ok = false;
+    try {
+        ok = server_push_extra(std::span<const uint8_t>(p, sizeof p));
+    } catch (...) {
+        ok = false;
+    }
+    (ok ? (hide ? c_told_hide : c_told_show) : c_told_failed).fetch_add(1, std::memory_order_relaxed);
+    return ok;
+}
+
+// The host's pass: find the pairs among the live scenes' NPCs; hide user 2's copy; tell the joined player.
+void host_pass(uint64_t tick, std::unordered_map<uint32_t, uint32_t>& hidden, std::unordered_set<uint32_t>& noted,
+               std::vector<std::pair<uint32_t, uint32_t>>& owed_show) {
     std::vector<uint32_t> own, host;
+    observer_seq_copy_story_keys(own, host);
+    // The "show again" notices not queued last time.
+    for (auto it = owed_show.begin(); it != owed_show.end();) it = tell(it->first, it->second, false) ? owed_show.erase(it) : it + 1;
+    // A double whose own scene ended, or whose twin is gone or walked away: shown again.
+    for (auto it = hidden.begin(); it != hidden.end();) {
+        if (std::find(own.begin(), own.end(), it->first) != own.end() && together(it->first, it->second)) {
+            ++it;
+            continue;
+        }
+        const uintptr_t info = g_mode == 2 ? info_of(it->first) : 0;
+        const bool ok = info && set_bit(info, false);
+        if (ok) c_shown.fetch_add(1, std::memory_order_relaxed);
+        log::info("StoryDouble: NPC 0x{:08X} {} (its scene of user 2's ended, or its twin 0x{:08X} is gone or > {:.0f} m "
+                  "away)", it->first, !info ? "is gone" : ok ? "shown again" : "could not be shown again (the setter FAULTED)",
+                  it->second, kApartM);
+        if (!tell(it->second, it->first, false)) {
+            if (owed_show.size() >= 512) owed_show.erase(owed_show.begin());  // the joined player's 30 s let it go anyway
+            owed_show.push_back({it->second, it->first});
+        }
+        it = hidden.erase(it);
+    }
+    g_now_hidden.store(static_cast<uint32_t>(hidden.size()), std::memory_order_relaxed);
+    // Every hidden pair again now and then (a lost notice, the joined player's reconnection).
+    if (g_mode == 2 && tick % kResendTicks == 0)
+        for (const auto& [k, t] : hidden) tell(t, k, true);
+    if (own.empty() || host.empty()) return;
+    // Each twin candidate's position once per check (fast reads: cs151a's checked reads took ~0.3 s per double).
+    std::vector<std::pair<uint32_t, proto::Vec3>> twins;
+    for (const uint32_t h : host)
+        if (const auto ph = game::actor_world_position_fast(h)) twins.push_back({h, *ph});
+    if (twins.empty()) return;
+    for (const uint32_t k : own) {
+        if (hidden.count(k) || std::find(host.begin(), host.end(), k) != host.end()) continue;  // one NPC, both scenes
+        const auto pk = game::actor_world_position_fast(k);
+        if (!pk) continue;
+        uint32_t twin = 0;
+        float best = kTwinM;
+        for (const auto& [h, ph] : twins) {
+            if (h == k) continue;
+            const float d = dist(*pk, ph);
+            if (d < best) {
+                best = d;
+                twin = h;
+            }
+        }
+        if (!twin) continue;
+        const bool first = noted.insert(k).second;
+        if (first) c_doubles.fetch_add(1, std::memory_order_relaxed);
+        if (g_mode == 1) {
+            if (first && noted.size() <= 200)  // once per double
+                log::info("StoryDouble [probe] NPC 0x{:08X} of a scene of user 2's own stands {:.2f} m from 0x{:08X} of a "
+                          "scene of the host's: WOULD be hidden on the host's game (and 0x{:08X} on the joined player's)",
+                          k, best, twin, twin);
+            continue;
+        }
+        const uintptr_t info = info_of(k);
+        if (!info) continue;
+        uint64_t before = 0, after = 0;
+        rd(info + kHideOffset, before);
+        const bool ok = set_bit(info, true);
+        rd(info + kHideOffset, after);
+        (ok ? c_hidden : c_failed).fetch_add(1, std::memory_order_relaxed);
+        const bool told = ok && tell(twin, k, true);
+        log::info("StoryDouble: NPC 0x{:08X} of a scene of user 2's own, {:.2f} m from 0x{:08X}: {} (hide 0x{:X} -> 0x{:X}){}",
+                  k, best, twin, ok ? "hidden on the host's game" : "the setter FAULTED", before, after,
+                  !ok ? "" : told ? "; the joined player told to hide 0x" + std::format("{:08X}", twin)
+                                  : "; the notice to the joined player not queued (again within 10 s)");
+        if (ok) hidden[k] = twin;
+    }
+    g_now_hidden.store(static_cast<uint32_t>(hidden.size()), std::memory_order_relaxed);
+}
+
+// The joined player's pass: the host's copies the host told it about, hidden while told and beside user 2's copy here.
+void guest_pass(std::unordered_map<uint32_t, uint32_t>& hidden, std::unordered_set<uint32_t>& noted) {
+    std::unordered_map<uint32_t, Wanted> wanted;
+    try {
+        std::lock_guard lk(g_gmu);
+        const uint64_t now = GetTickCount64();
+        for (auto it = g_wanted.begin(); it != g_wanted.end();)
+            it = now - it->second.at_ms > kWantedForMs ? g_wanted.erase(it) : std::next(it);
+        wanted = g_wanted;
+    } catch (...) {
+        return;
+    }
+    for (auto it = hidden.begin(); it != hidden.end();) {
+        const auto w = wanted.find(it->first);
+        if (w != wanted.end() && together(it->first, it->second)) {
+            ++it;
+            continue;
+        }
+        const uintptr_t info = info_of(it->first);
+        const bool ok = info && set_bit(info, false);
+        if (ok) c_shown.fetch_add(1, std::memory_order_relaxed);
+        log::info("StoryDouble: the host's NPC 0x{:08X} {} ({})", it->first,
+                  !info ? "is gone" : ok ? "shown again" : "could not be shown again (the setter FAULTED)",
+                  w == wanted.end() ? "the host let it go, or no word from the host for 30 s"
+                                    : std::format("this player's own 0x{:08X} is gone or > {:.0f} m away", it->second, kApartM));
+        it = hidden.erase(it);
+    }
+    for (const auto& [h, w] : wanted) {
+        if (hidden.count(h) || !together(h, w.twin)) continue;
+        const bool first = noted.insert(h).second;
+        if (first) c_doubles.fetch_add(1, std::memory_order_relaxed);
+        if (g_mode == 1) {
+            if (first && noted.size() <= 200)
+                log::info("StoryDouble [probe] the host's NPC 0x{:08X} stands beside this player's own 0x{:08X}: WOULD be "
+                          "hidden on the joined player's game", h, w.twin);
+            continue;
+        }
+        const uintptr_t info = info_of(h);
+        if (!info) continue;
+        uint64_t before = 0, after = 0;
+        rd(info + kHideOffset, before);
+        const bool ok = set_bit(info, true);
+        rd(info + kHideOffset, after);
+        (ok ? c_hidden : c_failed).fetch_add(1, std::memory_order_relaxed);
+        log::info("StoryDouble: the host's NPC 0x{:08X}, beside this player's own 0x{:08X}: {} (hide 0x{:X} -> 0x{:X})", h,
+                  w.twin, ok ? "hidden on the joined player's game" : "the setter FAULTED", before, after);
+        if (ok) hidden[h] = w.twin;
+    }
+    g_now_hidden.store(static_cast<uint32_t>(hidden.size()), std::memory_order_relaxed);
+}
+
+void worker() {
+    std::unordered_map<uint32_t, uint32_t> hidden;  // our hidden copy -> the twin it stands beside
+    std::unordered_set<uint32_t> noted;
+    std::vector<std::pair<uint32_t, uint32_t>> owed_show;
     for (;;) {
         Sleep(2000);
-        c_ticks.fetch_add(1, std::memory_order_relaxed);
-        observer_seq_copy_story_keys(own, host);
-        // A double whose scene of user 2's own ended: shown again.
-        for (auto it = hidden.begin(); it != hidden.end();) {
-            if (std::find(own.begin(), own.end(), it->first) != own.end()) {
-                ++it;
-                continue;
-            }
-            const uintptr_t info = info_of(it->first);
-            const bool ok = info && set_bit(info, false);
-            if (ok) c_shown.fetch_add(1, std::memory_order_relaxed);
-            log::info("StoryDouble: NPC 0x{:08X} {} (no live scene of user 2's own binds it now)", it->first,
-                      !info ? "is gone" : ok ? "shown again" : "could not be shown again (the setter FAULTED)");
-            it = hidden.erase(it);
+        const uint64_t tick = c_ticks.fetch_add(1, std::memory_order_relaxed) + 1;
+        // The joined player's summary once a minute (the host's comes from session2.cpp's tunnel_tick).
+        if (g_guest && tick % 30 == 0) log::info("{}", story_double_describe());
+        try {
+            if (g_guest)
+                guest_pass(hidden, noted);
+            else
+                host_pass(tick, hidden, noted, owed_show);
+        } catch (...) {
         }
-        g_now_hidden.store(static_cast<uint32_t>(hidden.size()), std::memory_order_relaxed);
-        if (own.empty() || host.empty()) continue;
-        for (const uint32_t k : own) {
-            if (hidden.count(k) || std::find(host.begin(), host.end(), k) != host.end()) continue;  // one NPC, both scenes
-            const auto pk = game::actor_world_position(k);
-            if (!pk) continue;
-            uint32_t twin = 0;
-            float best = kTwinM;
-            for (const uint32_t h : host) {
-                if (h == k) continue;
-                const auto ph = game::actor_world_position(h);
-                if (!ph) continue;
-                const float d = dist(*pk, *ph);
-                if (d < best) {
-                    best = d;
-                    twin = h;
-                }
-            }
-            if (!twin) continue;
-            if (noted.insert(k).second) c_doubles.fetch_add(1, std::memory_order_relaxed);
-            if (g_mode == 1) {
-                static std::atomic<uint32_t> lines{0};
-                if (noted.size() <= 200 && lines.fetch_add(1) < 200 && c_doubles.load() == noted.size())
-                    log::info("StoryDouble [probe] NPC 0x{:08X} of a scene of user 2's own stands {:.2f} m from 0x{:08X} of "
-                              "a scene of the host's: WOULD be hidden on this (the host's) game", k, best, twin);
-                continue;
-            }
-            const uintptr_t info = info_of(k);
-            if (!info) continue;
-            uint64_t before = 0, after = 0;
-            rd(info + kHideOffset, before);
-            const bool ok = set_bit(info, true);
-            rd(info + kHideOffset, after);
-            (ok ? c_hidden : c_failed).fetch_add(1, std::memory_order_relaxed);
-            log::info("StoryDouble: NPC 0x{:08X} of a scene of user 2's own, {:.2f} m from 0x{:08X} of the host's: {} "
-                      "(hide 0x{:X} -> 0x{:X})", k, best, twin, ok ? "hidden on this game" : "the setter FAULTED", before,
-                      after);
-            if (ok) hidden[k] = twin;
-        }
-        g_now_hidden.store(static_cast<uint32_t>(hidden.size()), std::memory_order_relaxed);
     }
 }
 
 }  // namespace
 
+bool story_double_guest_packet(std::span<const uint8_t> packet) noexcept {
+    if (packet.size() < osq::kHeader) return false;
+    const uint16_t op = static_cast<uint16_t>(packet[0] | packet[1] << 8);
+    // The host's notice: consumed whatever our mode (never the game's: a 2296 the game would act on).
+    if (op == kOpNotice && packet.size() == osq::kHeader + kNoticeSize) {
+        uint32_t magic = 0, host_copy = 0, u2_copy = 0;
+        std::memcpy(&magic, packet.data() + 5, 4);
+        if (magic == kNoticeMagic) {
+            std::memcpy(&host_copy, packet.data() + 9, 4);
+            std::memcpy(&u2_copy, packet.data() + 13, 4);
+            const bool hide = packet[17] != 0;
+            (hide ? c_heard_hide : c_heard_show).fetch_add(1, std::memory_order_relaxed);
+            if (g_mode && g_guest) {
+                try {
+                    std::lock_guard lk(g_gmu);
+                    if (hide && g_wanted.size() < 4096)
+                        g_wanted[host_copy] = {u2_copy, GetTickCount64()};
+                    else if (!hide)
+                        g_wanted.erase(host_copy);
+                } catch (...) {
+                }
+            }
+            return true;
+        }
+    }
+    if (!g_gfeed.load(std::memory_order_relaxed)) return false;
+    if (op != osq::kOpPrepare && op != osq::kOpDelete) return false;
+    try {
+        const auto pkt = osq::split(packet);
+        if (!pkt) return false;
+        if (op == osq::kOpDelete) {
+            const auto seq = osq::delete_seq(pkt->payload);
+            if (!seq) return false;
+            std::lock_guard lk(g_gmu);
+            if (g_gscenes.erase(*seq)) c_gdel.fetch_add(1, std::memory_order_relaxed);
+            return false;
+        }
+        const auto p = osq::parse_prepare(pkt->payload);
+        if (!p || p->kind != 4 || (p->actor >> 28) != osq::kCharClass) return false;
+        const uint32_t own = guest_seq_route_own_key();
+        if (!own) return false;
+        GScene s;
+        s.own = p->actor == own;
+        for (const osq::Binding& b : p->bindings)
+            if ((b.type == 4 || b.type == 5) && (b.actor >> 28) == osq::kNpcClass &&
+                std::find(s.npcs.begin(), s.npcs.end(), b.actor) == s.npcs.end())
+                s.npcs.push_back(b.actor);
+        if (s.npcs.empty()) return false;
+        (s.own ? c_gown : c_ghost).fetch_add(1, std::memory_order_relaxed);
+        std::lock_guard lk(g_gmu);
+        if (g_gscenes.size() >= kMaxScenes && !g_gscenes.count(p->seq)) g_gscenes.erase(g_gscenes.begin());
+        g_gscenes[p->seq] = std::move(s);
+    } catch (...) {
+    }
+    return false;
+}
+
 void story_double_start(uint32_t mode, bool guest) {
-    if (mode == 0 || guest) {
-        log::info("StoryDouble off ({}): the joined player's own story scenes may show a second copy of a story person on "
-                  "the host's game", guest ? "the guest: the host's game does it" : "story_double_hide=0");
+    if (mode == 0) {
+        log::info("StoryDouble off (story_double_hide=0): with story scenes together, a story person may stand twice on "
+                  "either game");
         return;
     }
     const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
@@ -139,17 +341,45 @@ void story_double_start(uint32_t mode, bool guest) {
     }
     g_setter = reinterpret_cast<SetterFn>(base + kSetter);
     g_mode = mode == 1 ? 1 : 2;
+    g_guest = guest;
+    if (guest) g_gfeed.store(true, std::memory_order_relaxed);
     std::thread(worker).detach();
-    log::info("StoryDouble ON (story_double_hide={}, host): every 2 s an NPC of a live scene of user 2's own within {:.0f} m "
-              "of an NPC of a live scene of the host's is a double: {}", mode, kTwinM,
-              g_mode == 1 ? "logged only (probe)" : "hidden on this game under hide bit 1 << 40 (shown again when its scene ends)");
+    if (guest)
+        log::info("StoryDouble ON (story_double_hide={}, the joined player): every 2 s the host's copy of a story person that "
+                  "the host names (it finds the pairs) and that stands within {:.0f} m of this player's own copy: {}",
+                  mode, kApartM,
+                  g_mode == 1 ? "logged only (probe)" : "hidden on this game under hide bit 1 << 40 (shown again when the host "
+                                                        "lets it go, or no word for 30 s, or the two stand apart)");
+    else
+        log::info("StoryDouble ON (story_double_hide={}, the host): every 2 s an NPC of a live scene of user 2's own within "
+                  "{:.0f} m of an NPC of a live scene of the host's is a double: {}", mode, kTwinM,
+                  g_mode == 1 ? "logged only (probe)"
+                              : "hidden on this game under hide bit 1 << 40 while its scene binds it and the two stand "
+                                "within 3 m; the joined player is told to hide the host's copy");
 }
 
 std::string story_double_describe() {
     if (!g_mode) return {};
-    return std::format("StoryDouble: {} | checks {} | doubles seen {} | hidden {} (now {}) | shown again {} | failed {}",
-                       g_mode == 1 ? "probe" : "hide", c_ticks.load(), c_doubles.load(), c_hidden.load(),
-                       g_now_hidden.load(), c_shown.load(), c_failed.load());
+    std::string s = std::format("StoryDouble ({}): {} | checks {} | doubles seen {} | hidden {} (now {}) | shown again {} | "
+                                "failed {}",
+                                g_guest ? "joined player" : "host", g_mode == 1 ? "probe" : "hide", c_ticks.load(),
+                                c_doubles.load(), c_hidden.load(), g_now_hidden.load(), c_shown.load(), c_failed.load());
+    if (g_guest) {
+        size_t live = 0, wanted = 0;
+        try {
+            std::lock_guard lk(g_gmu);
+            live = g_gscenes.size();
+            wanted = g_wanted.size();
+        } catch (...) {
+        }
+        s += std::format(" | the host's notices: hide {} show {} (pairs now {}) | scenes seen: own {} other {} deleted {} "
+                         "live {}", c_heard_hide.load(), c_heard_show.load(), wanted, c_gown.load(), c_ghost.load(),
+                         c_gdel.load(), live);
+    } else {
+        s += std::format(" | told the joined player: hide {} show {} not queued {}", c_told_hide.load(), c_told_show.load(),
+                         c_told_failed.load());
+    }
+    return s;
 }
 
 }  // namespace cdmp::session2

@@ -45,6 +45,7 @@
 #include "mod/session2/shop_trade_probe.h"
 #include "mod/session2/observer_hold_scene_order.h"
 #include "mod/session2/identity_fix.h"
+#include "mod/session2/knowledge_grant.h"
 #include "mod/session2/observer_hold_acks.h"
 #include "mod/session2/observer_milestone.h"
 #include "mod/session2/observer_scene_copy.h"
@@ -938,6 +939,8 @@ void on_server_recv(safetyhook::Context& ctx) {
     // periodic point: the watchdog and the fallback clear run when a packet arrives (<= ~5 s apart in play). Returns
     // at once when off; otherwise reads at most every 0.5 s / 5 s.
     world_anchor_server_tick(op, from_user2);
+    // B04's test learn (knowledge_grant_test, TEST ONLY): its timer; returns at once unless armed.
+    knowledge_grant_server_tick();
     uint16_t in_size = 0;
     const bool in_sized = pkt && op && peek(ctx.rsp + 0x28, in_size);
     // P8 option U, U-1 (user2_stages.h): user 2's 2001 counted (armed or not); its AI Reqs mark the NPCs U-e gave it
