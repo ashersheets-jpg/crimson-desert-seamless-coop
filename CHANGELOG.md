@@ -9,11 +9,14 @@ Next build (not posted yet):
 - **Voice chat keeps going after a Steam error**: an exception inside Steam's voice calls pauses voice and tries
   again 10 s later (at most 3 times a session) instead of turning it off until the next start, and the log names the
   exception's code and place (cs158a: the joined player's voice stopped for good 0.8 s after it began).
-- (In testing, off until cs153i passes) **Fishing far from the host**: the dock's fish are summoned by world objects
-  that run only on their controller's game when that player arrives, and every world object is the host's (cs153h:
-  the joined player's game reached the dock's summoners only when the host arrived, and stopped them). A world object
-  near the joined player with the host more than 60 m away now runs on the joined player's game (native
-  `gimmick_handoff`), and goes back to the host's game when the host returns or the friend leaves.
+- **World objects no longer rebuild over and over when both players are near** (native `ondemand_owner`, host, on
+  by default): each player's game asked the server to remove the objects the other's game had made (trees, windows,
+  a fishing spot's fish summoner) and then made its own, again every ~20 s (cs153q / cs153r: up to 16 rebuilds per
+  object; likely the "duplicated tree" and flickering objects). The host's server now lets only the game that made
+  an object remove it (cs153t: 0 rebuilds, 92 removals skipped, no extra traffic, both games fine).
+- Known: **fishing far from the host** still does not summon fish for the joined player (the fish summoners start
+  only when the host is near: protected game code); the handoff rule written for it (native `gimmick_handoff`)
+  stays off.
 
 Posted 2026-12-03 08:30 as 0.1.0-alpha+dea6fd3b, for game 1.0.0.3850 (checklist pp80: all 32 steps, 1758 checks
 passed; its 2 failures -- a new kind of diagnostics warning, now listed in tools/known-warnings.txt, and the friend

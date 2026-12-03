@@ -177,7 +177,12 @@ inline std::string native_mode_ini_text(const NativeModeSpec& s) {
                               "level_state_share=1",
                               // B04 (2026-12-02, cs154a): a knowledge one player's character learns on the host's
                               // server is learned by the other's too, through the game's own learn entry (never twice).
-                              "knowledge_grant=1"}) {
+                              "knowledge_grant=1",
+                              // The on-demand tug of war (2026-12-03, cs153q-t): each player's game asked the server
+                              // to remove the world objects the other's game had made (trees, windows, a fishing
+                              // spot's summoner) and made its own, over and over (up to 16 rebuilds each); now only
+                              // the game that made an object can remove it (cs153t: 0 rebuilds, 92 removals skipped).
+                              "ondemand_owner=1"}) {
             // T25 / BUG 2: user2_focus_slot=1 (user 2's own focus triple in the host's stage manager; its talks' check
             // with it: the friend could talk while the host talks) is OFF again (2026-11-25 evening): on a03a63b9, its
             // first build that really acted on the logic thread, the testers hit three host story stops in one

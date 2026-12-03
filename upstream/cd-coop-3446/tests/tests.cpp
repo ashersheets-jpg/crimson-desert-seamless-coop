@@ -1813,6 +1813,7 @@ void test_native_mode_text() {
     CHECK(has(gt, "tunnel_compress=1") && has(ht, "tunnel_compress=1"));  // both ends (playtest 2026-11-10)
     CHECK(has(gt, "remote_interp_char=1") && has(ht, "remote_interp_char=1"));  // both ends (the running freeze, 2026-11-21)
     CHECK(has(ht, "knowledge_grant=1") && !has(gt, "knowledge_grant=1"));  // B04: shared knowledge (cs154a)
+    CHECK(has(ht, "ondemand_owner=1") && !has(gt, "ondemand_owner=1"));  // the on-demand tug of war (cs153t)
     CHECK(has(ht, "lootr=1") && !has(gt, "lootr=1"));  // Lootr by default, the host's key
     CHECK(has(ht, "lootr_persist=1") && !has(gt, "lootr_persist=1"));  // B19: kept across sessions with it (cs152)
     // [coop] story_together (2026-11-14, experimental): off by default; on, the host writes story mode + the ready check.

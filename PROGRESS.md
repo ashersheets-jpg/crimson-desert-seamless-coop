@@ -13389,3 +13389,18 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
     next key; r12 := r13+8 as on that path): no unspawn, no Ack for that id. Not found keys keep the game's error
     path. The table follows user 2 (its ids forgotten when its key changes); no user 2 = every unspawn passes.
   * Test ready: cs153t (cs153r again with the host's ondemand_owner=1; chain_1203l.sh).
+- 12:43 cs153t (package 62ba4547 = native 64fa749, the host's ondemand_owner=1; SAVES OK, 5/5, both alive, no
+  crash line): THE TUG OF WAR IS GONE. tugofwar.py on the joined player's capture: 79 ids with Acks, 0 owner flips
+  (cs153r, the same run without it: 23 ids flipped, up to 14 times). The module: 99 spawn Acks recorded (all one-id;
+  0 multi-id, 0 odd, 0 bad, 0 calls off the server's thread), 155 unspawn keys: 63 their own (passed), 92 the
+  other player's SKIPPED (the host's client asked 61, the joined player's 31; each object asked again ~every 20 s =
+  the old bursts' period). The far player's client is the one asking: at the joined player's arrival (12:40:41) the
+  HOST's client (still at the start area) asked to unspawn the joined player's dock objects, and the joined player's
+  the host's start-area ones. Traffic per minute (the joined player's capture) not higher than cs153r: 2481 / 2934
+  the same (the start area's FailSpawn retries, 156 / min in both: native), 2372 lower (110 / 126 vs 167 / 170). The
+  92 Acks that carried no id (every key skipped) reached both clients with no error. The host's own 2481 for one
+  dock object the joined player owns: FailSpawn every ~5.4 s (the native refusal retry). Screens: both at the dock,
+  the world normal (bandits fighting).
+- 12:50 ondemand_owner=1 is a host default now (layer native_mode_text.h + its test); CHANGELOG "next build": the
+  fix, and fishing far from the host as known (gimmick_handoff stays off). Built: native 95 run / 14 old failing,
+  layer all passed.
