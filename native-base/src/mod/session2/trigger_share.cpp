@@ -8,6 +8,7 @@
 #include <deque>
 #include <format>
 #include <mutex>
+#include <string>
 #include <vector>
 
 #include "mod/log.h"
@@ -142,7 +143,15 @@ void trigger_share_host_sniffed(const uint8_t* packet, size_t size, bool server_
             return;
         }
         if (who == server_user2_player_key()) return;  // only the host character's own
-        c_seen.fetch_add(1, std::memory_order_relaxed);
+        const uint64_t seen = c_seen.fetch_add(1, std::memory_order_relaxed) + 1;
+        if (op == kOpTriggerState && seen <= 6) {
+            // 2026-12-03 (cs153k: the joined player at the dock still ran no summoner): the triggers each of the first
+            // packets names, to compare with the trigger keys of the clients' 2960 reports (FrameProbe server lines).
+            std::string list;
+            for (size_t o = kHeader + 5; o + 5 <= size; o += 5)
+                list += std::format("{}{:08X}={}", list.empty() ? "" : " ", le32(packet + o), packet[o + 4]);
+            log::info("TriggerShare: the host's 2544 #{} names {} trigger(s) (key=state): {}", seen, (len - 5) / 5, list);
+        }
         std::lock_guard lk(g_mu);
         g_kept.emplace_back(packet, packet + size);
         if (g_kept.size() > kKept) {

@@ -47,12 +47,13 @@ std::atomic<int> g_lines{0};
 constexpr int kMaxLines = 30;
 SafetyHookMid g_mid;
 std::atomic<bool> g_on{false}, g_server_on{false}, g_guest{false};
+std::atomic<uintptr_t> g_base{0};
 // [op 0 summon / 1 bite / 2 trigger enter][0 host's client / 1 user 2]
 std::atomic<uint64_t> g_srv[3][2] = {};
 std::atomic<int> g_srv_lines[3][2] = {};  // [op][origin], as g_srv
 // 2026-12-03 (3850, build/port3850/troc_3840_3850.csv): GamePlayTriggerInfoEnterReq, a client's report that a
 // character entered a game play trigger (trigger_share.h: the joined player's client sent none without the trigger
-// states). Counted only (its layout is not read).
+// states). Counted; the first 16 of each sender logged with their actor and trigger keys.
 constexpr uint16_t kOpTriggerEnter = 2960;
 constexpr int kMaxSrvLines = 20;
 
@@ -91,11 +92,19 @@ void runner_mid(safetyhook::Context& ctx) {
     s->calls.fetch_add(1, std::memory_order_relaxed);
     s->ctl.store(*ctl, std::memory_order_relaxed);
     s->local.store(loc, std::memory_order_relaxed);
-    if (refuse && s->refused.fetch_add(1, std::memory_order_relaxed) == 0 &&
-        g_lines.fetch_add(1, std::memory_order_relaxed) < kMaxLines) {
-        log::info("FrameProbe [{}]: gimmick 0x{:08X}: its frame events stop here (controller 0x{:08X}, this game's user "
-                  "0x{:08X}): first refusal of this key",
-                  g_guest.load() ? "guest" : "host", *key, *ctl, loc);
+    // 2026-12-03 (cs153k): the first run of each key named, refused or not, with its caller (the entry's return
+    // address as an offset from the image base: which path ran it, e.g. an arrival or a server event).
+    const uint32_t n = s->calls.load(std::memory_order_relaxed);
+    const bool first_refusal = refuse && s->refused.fetch_add(1, std::memory_order_relaxed) == 0;
+    if ((first_refusal || n == 1) && g_lines.fetch_add(1, std::memory_order_relaxed) < kMaxLines) {
+        const auto ret = game::fast<uintptr_t>(ctx.rsp);
+        const uintptr_t base = g_base.load(std::memory_order_relaxed);
+        const uintptr_t off = ret && *ret > base ? *ret - base : 0;
+        log::info("FrameProbe [{}]: gimmick 0x{:08X}: {} (controller 0x{:08X}, this game's user 0x{:08X}), called "
+                  "from +0x{:X}",
+                  g_guest.load() ? "guest" : "host", *key,
+                  refuse ? "its frame events stop here: first refusal of this key" : "first run, not refused", *ctl, loc,
+                  off);
     }
 }
 
@@ -139,6 +148,7 @@ void frame_probe_start(uint32_t on, bool guest) {
     if (g_on.exchange(true)) return;
     g_guest.store(guest);
     const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    g_base.store(base);
     IMAGE_DOS_HEADER dos{};
     IMAGE_NT_HEADERS64 nt{};
     std::vector<gad::Section> secs;
@@ -165,10 +175,22 @@ void frame_probe_server_ingress(uint16_t op, uintptr_t packet, uint16_t size, bo
         return;
     const int which = op == kOpSummon ? 0 : op == kOpDoStep ? 1 : 2;
     g_srv[which][from_user2 ? 1 : 0].fetch_add(1, std::memory_order_relaxed);
-    if (which == 2) {  // counted; the first few of each sender named
-        if (g_srv_lines[2][from_user2 ? 1 : 0].fetch_add(1, std::memory_order_relaxed) < 6)
-            log::info("FrameProbe server: trigger enter 2960 from {} ({} bytes)", from_user2 ? "user 2" : "the host's client",
-                      size);
+    if (which == 2) {  // counted; the first ones of each sender named
+        if (g_srv_lines[2][from_user2 ? 1 : 0].fetch_add(1, std::memory_order_relaxed) < 16) {
+            // 3850 capture (cs136b, 1 Dec): u32 actor | u32 trigger | u8 1 enter / 0 leave (14 bytes with the header).
+            uint8_t b[9] = {};
+            if (packet && size >= kHeader + 9 && game::safe_read(packet + kHeader, b, sizeof b)) {
+                uint32_t actor = 0, trig = 0;
+                std::memcpy(&actor, b, 4);
+                std::memcpy(&trig, b + 4, 4);
+                log::info("FrameProbe server: trigger {} 2960 from {}: actor 0x{:08X} trigger 0x{:08X} ({} bytes)",
+                          b[8] == 1 ? "enter" : b[8] == 0 ? "leave" : "enter/leave?", from_user2 ? "user 2" : "the host's client",
+                          actor, trig, size);
+            } else {
+                log::info("FrameProbe server: trigger enter 2960 from {} ({} bytes)", from_user2 ? "user 2" : "the host's client",
+                          size);
+            }
+        }
         return;
     }
     // A budget per kind and sender (2026-12-03 review: the host's own summons used to spend it all before the joined
