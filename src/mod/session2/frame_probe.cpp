@@ -67,6 +67,18 @@ constexpr int kMaxSrvLines = 20;
 // the next instruction (+0x2DE82CC, cmp dword [rbp+0x10B8],0; je) sends the Nak when the error is not 0. A mid hook
 // there reads which error refuses which sender. The names are those registered next to each error variable in the
 // worker (pairing by the nearest registration; the value is logged too).
+// 2026-12-03 (cs153q): far from the host the dock's summoner spawned and loaded on the joined player's game (actor
+// 0xB0100432, the same load data as near the host) but no frame event ran on either game; near the host its load made
+// both games run them from ClientGimmickActorComponent slot 96 (0xA54060). Its entry: r9 = a context, [r9+0x58] set ->
+// the event is queued in a ring ([[0x73F0CD0]+0x20]+0xF38) instead of run; r8w = the event index. Logged per call
+// (budgeted): the gimmick, queued or run, the index, the caller.
+constexpr uintptr_t kSlot96 = 0xA54060;
+constexpr uint8_t kSlot96Head[15] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89, 0x74, 0x24, 0x10,
+                                     0x48, 0x89, 0x7C, 0x24, 0x18};
+SafetyHookMid g_slot96_mid;
+std::atomic<uint64_t> g_slot96_calls{0}, g_slot96_queued{0};
+std::atomic<int> g_slot96_lines{0};
+constexpr int kMaxSlot96Lines = 40;
 constexpr uintptr_t kSpawnCheck = 0x2DE82CC;
 constexpr uint8_t kSpawnCheckHead[9] = {0x83, 0xBD, 0xB8, 0x10, 0x00, 0x00, 0x00, 0x74, 0x48};
 constexpr intptr_t kSpawn_Err = 0x10B8, kSpawn_Level = -0x38, kSpawn_Ids = -0x50, kSpawn_Count = -0x48;
@@ -142,16 +154,41 @@ void runner_mid(safetyhook::Context& ctx) {
     }
 }
 
+// Slot 96's entry, both games. Reads only.
+void slot96_mid(safetyhook::Context& ctx) {
+    g_slot96_calls.fetch_add(1, std::memory_order_relaxed);
+    const uint8_t queued = ctx.r9 ? game::fast<uint8_t>(ctx.r9 + 0x58).value_or(0xFF) : 0xFE;
+    if (queued == 1) g_slot96_queued.fetch_add(1, std::memory_order_relaxed);
+    if (g_slot96_lines.fetch_add(1, std::memory_order_relaxed) >= kMaxSlot96Lines) return;
+    const auto gimmick = game::fast_ptr(ctx.rcx + kComp_Actor);
+    const uint32_t key = gimmick ? game::fast<uint32_t>(*gimmick + kActor_Key).value_or(0) : 0;
+    const uint32_t ctl = gimmick ? game::fast<uint32_t>(*gimmick + kActor_Controller).value_or(0) : 0;
+    const auto ret = game::fast<uintptr_t>(ctx.rsp);
+    const uintptr_t base = g_base.load(std::memory_order_relaxed);
+    const uintptr_t off = ret && *ret > base ? *ret - base : 0;
+    log::info("FrameProbe [{}]: slot 96 gimmick 0x{:08X} event {} {} (controller 0x{:08X}), called from +0x{:X}",
+              g_guest.load() ? "guest" : "host", key, static_cast<uint16_t>(ctx.r8 & 0xFFFF),
+              queued == 0 ? "run now" : queued == 1 ? "QUEUED in the ring" : "context unread", ctl, off);
+}
+
 // The server thread, after the worker of each 2481. Reads only.
 void spawn_check_mid(safetyhook::Context& ctx) {
     const uintptr_t rbp = ctx.rbp, requester = ctx.rbx;
     const uint32_t err = game::fast<uint32_t>(rbp + kSpawn_Err).value_or(0xFFFFFFFFu);
     uintptr_t host = 0, user2 = 0;
     int origin = 2;
+    // cs153q: rbx was never a session's user object ("neither user" for all). The Nak names the requester's
+    // CHARACTER key, so rbx is likely its character actor: [rbx+0x60] compared with user 2's character key.
+    const uint32_t req_key = requester ? game::fast<uint32_t>(requester + kActor_Key).value_or(0) : 0;
+    const uint32_t user2_char = server_user2_player_key();
     if (requester && server_user2(user2) && user2 == requester) {
         origin = 1;
     } else if (requester && server_host_user(host) && host == requester) {
         origin = 0;
+    } else if (req_key && user2_char && req_key == user2_char) {
+        origin = 1;
+    } else if ((req_key & 0xFFF00000u) == 0xA0100000u) {
+        origin = 0;  // another player character: the host's
     }
     const bool refused = err != 0;
     g_spawn[origin][refused ? 1 : 0].fetch_add(1, std::memory_order_relaxed);
@@ -178,10 +215,12 @@ void spawn_check_mid(safetyhook::Context& ctx) {
         first.clear();
         for (uint8_t b : id) first += std::format("{:02X}", b);
     }
-    log::info("FrameProbe server: on-demand gimmick spawn 2481 from {}: {} (error 0x{:X}{}{}), scene level 0x{:08X}, {} "
-              "id(s), first {}",
-              kOrigin[origin], refused ? "REFUSED" : "accepted", err, refused ? ", " : "",
-              refused ? (which < kSpawnErrN ? kSpawnErrs[which].name : "not one of the six") : "", level, count, first);
+    const uintptr_t vt = requester ? game::fast<uintptr_t>(requester).value_or(0) : 0;
+    log::info("FrameProbe server: on-demand gimmick spawn 2481 from {} (requester +0x60 = 0x{:08X}, its vtable +0x{:X}): {} "
+              "(error 0x{:X}{}{}), scene level 0x{:08X}, {} id(s), first {}",
+              kOrigin[origin], req_key, vt > base ? vt - base : 0, refused ? "REFUSED" : "accepted", err,
+              refused ? ", " : "", refused ? (which < kSpawnErrN ? kSpawnErrs[which].name : "not one of the six") : "",
+              level, count, first);
 }
 
 std::string spawn_summary() {
@@ -230,9 +269,9 @@ DWORD WINAPI worker(void*) {
             srv += spawn_summary();
         }
         log::info("FrameProbe summary [{}]: frame-event runs {} (would stop {}) on {} gimmicks | unread {} table full {} "
-                  "| most (stopped/runs): {}{}",
+                  "| most (stopped/runs): {} | slot 96 calls {} (queued {}){}",
                   g_guest.load() ? "guest" : "host", g_calls.load(), g_refused.load(), keys, g_unread.load(),
-                  g_full.load(), list.empty() ? "none" : list, srv);
+                  g_full.load(), list.empty() ? "none" : list, g_slot96_calls.load(), g_slot96_queued.load(), srv);
     }
 }
 
@@ -257,6 +296,9 @@ void frame_probe_start(uint32_t on, bool guest) {
                         "the client's gimmick frame-event runner 0xA4AF50 (entry)")) {
         return;
     }
+    // Slot 96's entry (both games; a failure leaves the rest on).
+    p8_install_mid(base, secs, kSlot96, 5, kSlot96Head, &slot96_mid, g_slot96_mid, "FrameProbe",
+                   "ClientGimmickActorComponent slot 96 0xA54060 (entry)");
     if (!guest) {
         g_server_on.store(true);
         // The server's on-demand gimmick spawn check (log only; the host's game runs the server).
