@@ -6,6 +6,7 @@
 #include "mod/net/quest_live.h"
 #include "mod/net/coop_activity.h"
 #include "mod/net/weather_sync.h"
+#include "mod/net/coop_voice.h"
 
 #include <algorithm>
 #include <atomic>
@@ -609,7 +610,7 @@ bool CoopLink::accepts(proto::RelKind kind) const {
 
 void CoopLink::on_event(const proto::GameEvent& ev, uint32_t now_ms) {
     if (prologue_held()) {  // Co-op+ (prologue_hold.h): only the map pin and chat-like activity pass
-        const bool pass = ev.kind == proto::EventKind::Waypoint ||
+        const bool pass = ev.kind == proto::EventKind::Waypoint || ev.kind == proto::EventKind::Voice ||
                           (ev.kind == proto::EventKind::Activity && ev.payload.size() > 4 &&
                            prologue_activity_allowed(ev.payload[4]));
         if (!pass) {
@@ -661,6 +662,10 @@ void CoopLink::on_event(const proto::GameEvent& ev, uint32_t now_ms) {
     }
     if (ev.kind == proto::EventKind::Activity) {  // Co-op+: the other player's cutscenes and minigames
         if (local_in_world_) activity_on_event(ev.payload);
+        return;
+    }
+    if (ev.kind == proto::EventKind::Voice) {  // Co-op+ (T47): the other player's voice
+        voice_on_event(ev.payload, now_ms);
         return;
     }
     if (ev.kind == proto::EventKind::Weather) {  // Co-op+: the host's weather stages

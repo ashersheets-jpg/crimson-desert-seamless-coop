@@ -6,6 +6,7 @@
 #include "mod/net/coop_worlds.h"
 #include "mod/optin.h"
 #include "mod/input/pad_input.h"
+#include "mod/input/game_input_block.h"
 
 #include <windows.h>
 
@@ -125,6 +126,7 @@ bool is_gauge_game(uint32_t stage) {
 std::atomic<bool> g_seat_test{false};     // [dev] seat_test (coop_activity.h)
 std::atomic<bool> g_mg_probe{false};      // [dev] minigame_probe (coop_activity.h; B14 research)
 std::atomic<bool> g_gauge_start{true};    // [coop] minigame_gauge_start (coop_activity.h; B13, cs150i)
+std::atomic<bool> g_seat_hold{true};      // [coop] minigame_seat_hold (coop_activity.h; B13, cs150j-l)
 std::atomic<int> g_versus_test_rate{0};   // [dev] versus_test: a simulated other player pushing this many times/s
 struct Versus {
     bool live = false;          // our match is running (gauge readable, no cutscene)
@@ -157,7 +159,16 @@ struct Versus {
     uint32_t last_intro_send = 0;
     int told = 0;               // the order banner last logged: 0 none, 1 "wait", 2 "start now"
     bool last_match_on = false;
+    // B13 (cs150j-l): telling the order was not enough for a real fix (both can still press at once): while they sit
+    // down at the same table our controls wait (activity_set_seat_hold).
+    uint32_t seat_hold_since = 0;  // this sitting-down's hold began (0: none)
+    bool seat_hold_spent = false;  // the hold ran its kSeatHoldMaxMs for this sitting-down: not again until it ends
+    bool seat_holding = false;
 } g_vs;
+// The same table: the inn's table and its organizer stand within a few metres; another inn's table is far away (no
+// shared chair there, no hold). The other player's sitting-down takes 13-14 s to its bar (cs150e / cs150h).
+constexpr float kSeatHoldM = 12.0f;
+constexpr uint32_t kSeatHoldMaxMs = 25000;
 // B13 (2026-12-01): inside an accepted wrestling challenge the first player at a table waits this long for the other
 // one's match (the gauge held at 50; the NPC would win in ~3 s otherwise); after it, a match against the NPC as normal.
 constexpr uint32_t kVersusWaitMs = 60000;
@@ -437,6 +448,10 @@ void activity_set_minigame_probe(bool on) {
         log::info("MiniGameProbe on ([dev] minigame_probe=1, research): the game's minigame holder and gauge twice a "
                   "second while one exists");
 }
+void activity_set_seat_hold(bool on) {
+    g_seat_hold = on;
+    if (!on) log::info("Activity: [coop] minigame_seat_hold=0: our controls do not wait while the other player sits down");
+}
 void activity_set_gauge_start(bool on) {
     g_gauge_start = on;
     if (!on) log::info("Activity: [coop] minigame_gauge_start=0: a match's bar that never starts is left as it is");
@@ -472,7 +487,8 @@ void seat_tick(bool want) {
 }
 
 // Versus arm wrestling (see kPushGain): every tick of the network loop.
-void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const std::string& who, uint32_t now) {
+void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const std::string& who, uint32_t now,
+                 const std::optional<std::array<float, 3>>& me, const std::optional<std::array<float, 3>>& partner) {
     // B13 (cs150e / cs150f, 2026-12-02): the game has ONE holder per game (the same object from the title on, no
     // character key in it); a pick among other holder-like objects (the removed [dev] versus_own_holder) wrote into
     // objects that only looked like one.
@@ -689,6 +705,39 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
             capture_emit_activity(std::move(pkt));
         }
         const bool partner_sitting = v.partner_intro_seen && tnow - v.partner_intro_seen < 1500;
+        // B13 (cs150j-l): the hold. Only while they sit down within kSeatHoldM of us (the same table), we are not in a
+        // match ourselves, and at most kSeatHoldMaxMs per sitting-down (then the banner alone, as before).
+        // A position not known (in a minigame the snapshot can go away) counts as the same table: the challenge was
+        // accepted for this contest, and the hold ends at their bar or after kSeatHoldMaxMs anyway.
+        const float seat_m = me && partner ? dist_xz(*me, *partner) : -1.0f;
+        if (g_seat_hold.load(std::memory_order_relaxed) && partner_sitting && !match_on && seat_m <= kSeatHoldM &&
+            !v.seat_hold_spent) {
+            if (!v.seat_hold_since) {
+                v.seat_hold_since = tnow ? tnow : 1;
+                log::info("Activity: versus: {} is sitting down at this table ({}): our controls wait for their bar",
+                          who, seat_m < 0.0f ? std::string("where: not known") : std::format("{:.1f} m", seat_m));
+            }
+            if (tnow - v.seat_hold_since >= kSeatHoldMaxMs) {
+                v.seat_hold_spent = true;
+                log::info("Activity: versus: {}'s bar did not show in {} s: our controls back (the banner only)", who,
+                          kSeatHoldMaxMs / 1000);
+            }
+        }
+        const bool seat_hold = v.seat_hold_since && !v.seat_hold_spent && partner_sitting && !match_on;
+        if (!seat_hold && v.seat_hold_since && !v.seat_hold_spent) {
+            log::info("Activity: versus: our controls back after {} ms ({})", tnow - v.seat_hold_since,
+                      match_on ? "our match began" : "their bar is up or they left the table");
+        }
+        if (!partner_sitting) {
+            v.seat_hold_since = 0;
+            v.seat_hold_spent = false;
+        } else if (!seat_hold && v.seat_hold_since) {
+            v.seat_hold_spent = true;  // ended for this sitting-down (our match began, or the cap)
+        }
+        if (seat_hold != v.seat_holding) {
+            v.seat_holding = seat_hold;
+            input::set_game_input_seat_wait(seat_hold);
+        }
         if (match_on && !v.last_match_on && partner_sitting) {
             log::info("Activity: versus {}: our match began while {}'s was still starting at the same table (cs150j: "
                       "{}'s match may hang)", game, who, who);
@@ -698,8 +747,11 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
         int tell = 0;
         if (!match_on && partner_sitting) {
             tell = 1;
-            out.banner = std::format("Arm wrestling vs {}: {} is sitting down - start your match once their bar shows",
-                                     who, who);
+            out.banner = seat_hold
+                             ? std::format("Arm wrestling vs {}: {} is sitting down at this table - wait for their bar",
+                                           who, who)
+                             : std::format("Arm wrestling vs {}: {} is sitting down - start your match once their bar "
+                                           "shows", who, who);
         } else if (!match_on && v.partner_live && tnow - v.partner_seen < 1500) {
             tell = 2;
             out.banner = std::format("Arm wrestling vs {}: {}'s bar is up - start your match now", who, who);
@@ -711,6 +763,13 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
             if (tell == 2) log::info("Activity: versus {}: {}'s bar is up: told to start now", cg, who);
             v.told = tell;
         }
+    }
+    if (!(challenged && test_rate == 0) && v.seat_holding) {
+        v.seat_holding = false;
+        v.seat_hold_since = 0;
+        v.seat_hold_spent = false;
+        input::set_game_input_seat_wait(false);
+        log::info("Activity: versus: our controls back (the challenge ended)");
     }
     v.last_match_on = match_on;
     if (v.partner_over) {
@@ -1652,7 +1711,7 @@ ActivityTick activity_tick(bool connected, bool host, bool focused, std::optiona
         press_escape();
         log::info("Activity: both players pressed skip; skipping");
     }
-    versus_tick(out, connected, host, cut, who, now);
+    versus_tick(out, connected, host, cut, who, now, me, partner);
     rps_tick(out, connected, who);
     {  // B11: giving from the inventory needs the friend within reach (the last known answer while in a menu)
         constexpr float kGiveReach = 10.0f;

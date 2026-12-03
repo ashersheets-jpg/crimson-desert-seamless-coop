@@ -921,6 +921,7 @@ void capture_emit_waypoint(float x, float y, float z, bool set) {
 
 void capture_emit_activity(std::vector<uint8_t> payload) { emit(proto::EventKind::Activity, std::move(payload)); }
 void capture_emit_weather(std::vector<uint8_t> payload) { emit(proto::EventKind::Weather, std::move(payload)); }
+void capture_emit_voice(std::vector<uint8_t> payload) { emit(proto::EventKind::Voice, std::move(payload)); }
 
 void capture_observe_c2s(const uint8_t* packet, size_t size) {
     lobby_observe_c2s(packet, size);       // Co-op+ the lobby: the difficulty our player chose

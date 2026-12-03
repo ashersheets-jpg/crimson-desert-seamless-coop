@@ -16,6 +16,7 @@ namespace {
 
 SafetyHookInline g_fg, g_active;
 std::atomic<bool> g_blocked{false}, g_downed{false}, g_pads{false};
+std::atomic<bool> g_seat{false};  // set_game_input_seat_wait (B13)
 std::atomic<unsigned> g_mode{7};
 std::atomic<uint64_t> g_let_until{0};  // game_input_let_through: the title hold is open until this tick (ms)
 
@@ -28,7 +29,8 @@ bool from_game(void* ret) {
 }
 
 bool held() {
-    return (g_blocked.load(std::memory_order_relaxed) && !letting()) || g_downed.load(std::memory_order_relaxed);
+    return (g_blocked.load(std::memory_order_relaxed) && !letting()) || g_downed.load(std::memory_order_relaxed) ||
+           g_seat.load(std::memory_order_relaxed);
 }
 
 HWND WINAPI hooked_foreground() {
@@ -79,6 +81,13 @@ void game_input_let_through(unsigned ms) {
 
 void set_game_input_downed(bool on) {
     if (g_downed.exchange(on) != on) log::info("Input: the game's own input {}", on ? "held (we are down)" : "back (up again)");
+}
+
+void set_game_input_seat_wait(bool on) {
+    if (g_seat.exchange(on) != on) {
+        log::info("Input: the game's own input {}", on ? "held (the other player is sitting down at this table)"
+                                                       : "back (the table's wait is over)");
+    }
 }
 
 bool hold_no_button_mask() { return (g_mode.load(std::memory_order_relaxed) & 8) != 0; }

@@ -24,6 +24,7 @@
 #include "mod/render/game_ui.h"
 #include "mod/render/coop_page.h"
 #include "mod/net/coop_activity.h"
+#include "mod/net/coop_voice.h"
 #include "mod/net/coop_travel.h"
 #include "mod/net/coop_story.h"
 #include "mod/net/coop_lobby.h"
@@ -589,6 +590,7 @@ void hud_draw(float width, float height) {
             const std::string dist = std::format("{:.0f} m", remote_distance);
             status = status.empty() ? dist : status + "  -  " + dist;
         }
+        if (net::voice_partner_talking()) status = status.empty() ? std::string("talking") : "talking  -  " + status;  // T47
         std::string frame_name = d.peer_name.empty() ? std::string("Your friend") : d.peer_name;
         if (d.peer_title.find_first_not_of(' ') != std::string::npos) frame_name += ", " + d.peer_title;  // T43
         ui::party_frame(width, height, frame_name, hp, st, status,
@@ -831,6 +833,20 @@ void hud_draw(float width, float height) {
         }
     }
 
+    // Co-op+ 2026-12-03 (the prologue tag): say when the view's negated axes are taken back and when they stop
+    // (at most 20 changes a session; the diag line below has the state every 5 s).
+    {
+        static bool was_flipped = false;
+        static int changes = 0;
+        if (cam->view_flipped != was_flipped) {
+            was_flipped = cam->view_flipped;
+            if (++changes <= 20) {
+                log::info("Overlay: {}", was_flipped ? "this camera's view comes with right and forward negated: "
+                                                         "the tags use them negated back"
+                                                       : "the view is a normal one again");
+            }
+        }
+    }
     // Numbers that let us verify the projection from the log alone: in third
     // person our own chest should land near the horizontal centre.
     const ULONGLONG now = GetTickCount64();
@@ -839,7 +855,7 @@ void hud_draw(float width, float height) {
         const auto st = status();
         log::info("Overlay diag: frames {} | cam {} space, axes {} | cam->player {:.2f} m | "
                   "self on screen {} | fov {:.1f} deg | proj off-centre {:.3f} {:.3f} {:.3f} {:.3f} | view eye "
-                  "a {} b {} (m from the block position) | forward vs view axis {:.2f} deg",
+                  "a {} b {} (m from the block position) | forward vs view axis {:.2f} deg | view flipped {}",
                   st.frames_drawn, cam_is_local ? "chunk-local" : "world",
                   cam->axes_from_view ? "from view matrix" : "fallback (cross)",
                   math::length(math::sub(*cam_world, d.local->position)),
@@ -852,7 +868,10 @@ void hud_draw(float width, float height) {
                               : std::string("-"),
                   cam->eye_ok ? std::format("{:.2f}", math::length(math::sub(cam->eye_b, cam->position)))
                               : std::string("-"),
-                  cam->fwd_dev_deg);
+                  cam->fwd_dev_deg,
+                  cam->view_flipped ? std::string("yes")
+                  : cam->flip_eye_m >= 0.0f ? std::format("no (its eye then {:.1f} m off)", cam->flip_eye_m)
+                                            : std::string("-"));
     }
 }
 

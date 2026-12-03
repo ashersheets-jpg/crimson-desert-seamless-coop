@@ -82,6 +82,11 @@ void activity_set_minigame_probe(bool on);
 // (cs150g: the other player's match at the same table began during our intro; the game's push runs, its start value
 // was never set) gets 50 written into it once, 8 s past the intro or 40 s after the match came on.
 void activity_set_gauge_start(bool on);
+// [coop] minigame_seat_hold (B13, default 1): in an accepted arm-wrestling challenge, while the other player sits down
+// at the same table (their match on, their bar not up yet, within 12 m), our controls wait for their bar (at most
+// 25 s), so the second player cannot take the table's one chair from the first one's game (cs150j-l: the first
+// one's match hung).
+void activity_set_seat_hold(bool on);
 // Co-op+ (T09): the other player is in a menu now (their name tag says so).
 bool activity_partner_in_menu();
 // [dev] seat_test: in any arm / hand wrestling match against the NPC (no versus, no challenge), the other player's

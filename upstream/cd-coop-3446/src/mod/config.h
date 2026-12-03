@@ -147,6 +147,7 @@ struct Config {
     uint32_t dev_weather_test = 0;  // Co-op+ dev: act as a guest whose host has this weather stage ([dev] weather_test)
     uint32_t dev_versus_test = 0;  // Co-op+ dev: simulated versus opponent pushing N times/s ([dev] versus_test)
     bool dev_minigame_probe = false;  // Co-op+ dev: the minigame gauge in the log ([dev] minigame_probe, B14)
+    bool coop_minigame_seat_hold = true;  // Co-op+: our controls wait while the other sits down at our table ([coop] minigame_seat_hold, B13)
     bool coop_minigame_gauge_start = true;  // Co-op+: 50 into a match's bar that never started ([coop] minigame_gauge_start, B13)
     bool dev_seat_test = false;    // Co-op+ dev: the copy takes the NPC's seat in any wrestling match ([dev] seat_test)
     uint32_t dev_trace_op = 0;  // Co-op+ dev: trace who sends this opcode ([dev] trace_op)
@@ -203,6 +204,10 @@ struct Config {
     int coop_time_sync = 3;
     // Co-op+: the guest's weather follows the host's (weather_sync.h).
     bool coop_weather_sync = true;
+    // Co-op+ (T47): voice chat (coop_voice.h): 0 off (default), 1 when I speak, 2 while PushToTalk is held.
+    int coop_voice = 0;
+    int coop_voice_volume = 100;  // the friend's voice, 0-100
+    bool dev_voice_test_tone = false;  // Co-op+ dev: a test tone to the other player every 8 s (one-PC test)
     // Co-op+: a guest may copy this host's story into their save (story_sync.h).
     bool coop_share_story = true;
     // Co-op+ dev: the slot folder story sync uses instead of the newest one (tests).

@@ -109,6 +109,23 @@ std::optional<CameraData> CameraReader::read() {
         cam.eye_ok = math::is_finite(cam.eye_a) && math::is_finite(cam.eye_b);
         const float c = std::fabs(math::dot(third, cam.forward)) / std::max(1e-6f, math::length(third));
         cam.fwd_dev_deg = std::acos(std::min(1.0f, c)) * 57.2958f;
+        // Co-op+ 2026-12-03 (the prologue tag): a view whose eye stands far away may hold its right and third axes
+        // negated (translation untouched). Negate them back and test the eye again: only when it is then the block
+        // position (within 1 m) are right and the depth axis taken from it. Normal play (eye 0.00 m) never gets here.
+        if (cam.eye_ok && math::length(math::sub(cam.eye_a, cam.position)) > 50.0f) {
+            const Vec3 nr{-cam.right.x, -cam.right.y, -cam.right.z}, nt{-third.x, -third.y, -third.z};
+            const Vec3 e = eye_from({view[12], view[13], view[14]}, nr, cam.up, nt);
+            if (math::is_finite(e)) {
+                cam.flip_eye_m = math::length(math::sub(e, cam.position));
+                const Vec3 f = normalize(nt);
+                if (cam.flip_eye_m < 1.0f && math::length(f) > 0.5f) {
+                    const float s = math::dot(f, cam.forward) >= 0.0f ? 1.0f : -1.0f;
+                    cam.right = nr;
+                    cam.forward = {f.x * s, f.y * s, f.z * s};
+                    cam.view_flipped = true;
+                }
+            }
+        }
     }
     if (!cam.axes_from_view) {
         // Fallback assumes a left-handed, Y-up world (D3D convention).

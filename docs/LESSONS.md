@@ -1219,3 +1219,45 @@ and what to try if it is not enough), but the plan should have started from the 
 into the decomp for a mechanism, grep upstream/cdmp-native/src and the last pass's logs for the message or the
 function names the mechanism must end at; brief the research with what the module already does, so it answers what
 is still open.
+
+## A short step's log growth is its join burst: limit it from a measured reason, not by raising the shared limit (2026-12-03, pp79-newsavec)
+What happened: newsavec failed "log growth 411 lines a minute (limit 380)". The growth check averages first to last
+timestamp, and newsavec runs 6 minutes: its two join minutes held 1649 lines, the next two 414, the rest 125. Two
+diagnostics with their own per-session caps (StoryGate, StoryDouble per NPC, User2Stages [element]) made up most of
+the burst; without them it was exactly 380. Rule: before touching a growth limit, split the step's lines by minute
+and by kind. Lines that are already capped come out of the growth count (and their caps get their own check, so a
+cap that breaks still fails); a short step whose join minutes dominate gets its own limit with the measured numbers
+in the comment, as the town steps' 480. Never raise the shared limit for one step.
+
+## A view matrix can come mirrored in special cameras: check its eye against the camera block first (2026-12-03, pp79-newsave)
+What happened: the friend's tag sat on the wrong side of the screen in the prologue (and in arm wrestling, chests,
+farfight2). The layer's diag gave the eye computed from the view ~20 km from the camera block's position, while in
+normal play it is under a metre: in those cameras the view's right and depth rows come negated while its translation
+does not, so "right" points left and every projection is mirrored (the host drawn at x ~790, ours at 1060). The first
+idea (move the eye to the block's position) would have kept the mirror. Rule: when a camera read gives a far eye,
+try the axis signs that make the eye land on the block (here right and depth negated: the eye then under 1 m) and
+take the axes from that; log when it flips, and compare "self on screen" with a shot of the same second.
+
+## A preparation done once by distance must run again when the distance changes (2026-12-03, pp79-farfight2)
+What happened: story mode prepares the joined player's schedule elements when it first arms; elements within 4 cells
+of the host were skipped (the host's game runs them). When the host then rode away, the friend's area had nothing
+running: a "ghost city", and hits far from the host were not counted. Only a reload re-prepared (u2revive: 0 -> 79
+schedule stages after its revive). Rule: any one-shot setup chosen by "near / far from the other player" needs a
+re-run when that answer changes (a drain and re-arm here), and a test where the players move apart after the setup.
+
+## A server request with a guessed layout can crash the game: never send one to prove a feature (2026-12-03, cs160)
+What happened: to see the level-state copy (B10) on one PC, the host's dev script sent the game's own cheat request
+with the head guessed from the decomp ("a wrong head only fails the server's size check"). The host's game crashed
+0.2 s later (an access violation in the game's code). The guess about "only an error answer" was the weak point: a
+handler can accept a wrong size and read past it. Rule: a c2s packet whose layout is not taken from a captured real
+one is not sent in a test; prove such a feature with a captured packet replayed, a tester's step, or not at all.
+A game crash can also reach the game's own crash reporter, which a test must not cause.
+
+## No shell call at all while a test game runs, not even a no-op (2026-12-03, chain h)
+What happened: three shell calls went out during chain h's probes (an `echo skip`, an `echo noop`, a `tail` of a
+result file), each typed out of habit while "waiting". None touched the game, but the rule exists because a shell
+call can steal focus, start a console window or slow the PC during a timed key phase, and then a probe's timing
+result cannot be trusted. Rule: while a probe or pass is running, wait with the browser pane's wait and read with
+Read / Grep / Glob only; a wanted command goes on the after-the-chain list (see "During a test, a wanted shell
+command goes on a list"). If one slips through, write it in PROGRESS with the time so that run's timing is read
+with it in mind.

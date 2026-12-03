@@ -283,6 +283,7 @@ Config load_config(const std::wstring& ini_path) {
     c.dev_versus_test = read_uint(ini_path, L"dev", L"versus_test", 0);
     c.dev_minigame_probe = read_uint(ini_path, L"dev", L"minigame_probe", 0) != 0;
     c.coop_minigame_gauge_start = read_uint(ini_path, L"coop", L"minigame_gauge_start", 1) != 0;
+    c.coop_minigame_seat_hold = read_uint(ini_path, L"coop", L"minigame_seat_hold", 1) != 0;
     c.dev_seat_test = read_uint(ini_path, L"dev", L"seat_test", 0) != 0;
     c.dev_scaling_as_host = read_uint(ini_path, L"dev", L"scaling_as_host", 0) != 0;
     c.dev_join_switch_s = read_uint(ini_path, L"dev", L"join_switch_s", 0);
@@ -315,6 +316,11 @@ Config load_config(const std::wstring& ini_path) {
     // 3576; [coop] stage_cinema=1 turns it on.
     c.coop_stage_cinema = read_uint(ini_path, L"coop", L"stage_cinema", 0) != 0;
     c.coop_weather_sync = read_uint(ini_path, L"coop", L"weather_sync", 1) != 0;
+    c.coop_voice = static_cast<int>(std::min<uint32_t>(read_uint(ini_path, L"coop", L"voice", 0), 2));
+    c.coop_voice_volume = static_cast<int>(std::min<uint32_t>(read_uint(ini_path, L"coop", L"voice_volume", 100), 100));
+    c.dev_voice_test_tone = read_uint(ini_path, L"dev", L"voice_test_tone", 0) != 0;
+    // The tests' copies get only [dev] lines (twocopy.ps1 -HostDev / -GuestDev): [dev] voice_mode=N wins.
+    if (const uint32_t dv = read_uint(ini_path, L"dev", L"voice_mode", 9); dv <= 2) c.coop_voice = static_cast<int>(dv);
     c.coop_share_story = read_uint(ini_path, L"coop", L"share_story", 1) != 0;
     c.dev_story_slot = read_string(ini_path, L"dev", L"story_slot", "");
     c.dev_save_io_log = read_uint(ini_path, L"dev", L"save_io_log", 0) != 0;

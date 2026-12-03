@@ -26,6 +26,7 @@ enum class Action : uint8_t {
     ReviveNow, ReviveCheckpoint, RpsScissors, RpsPaper, RpsRock, Skip, Mash, MenuPrev, MenuNext, Resync, ReviveFriend, Summon, Chat, Help,
     MenuUp, MenuDown, MenuSelect, MenuBack,  // the player interaction menu (W / S, Space, Esc; D-pad, A, B)
     Interact,  // the game's own interact button (R / pad A): held on the friend, or to accept a request
+    PushToTalk,  // T47: voice chat while held (unbound unless [keys] PushToTalk=...)
     Count
 };
 

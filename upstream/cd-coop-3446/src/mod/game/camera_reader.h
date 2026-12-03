@@ -26,6 +26,13 @@ struct CameraData {
     proto::Vec3 eye_a{}, eye_b{};
     bool eye_ok = false;
     float fwd_dev_deg = -1.0f;  // the angle between `forward` and the view matrix's third axis (project() uses forward)
+    // 2026-12-03 (the prologue tag, pp79-newsave): in some cameras (the New Co-op Save prologue, arm wrestling, a
+    // chest) the view matrix's right and third axes come negated while its translation does not: its eye stands
+    // 20-22 km away (twice the block's distance from the origin) and right points left (the tags mirrored).
+    // flip_eye_m: the eye with those two axes negated back (m from the block position; -1 = not tried);
+    // view_flipped: that eye within 1 m, so right and forward were taken from the view negated back.
+    float flip_eye_m = -1.0f;
+    bool view_flipped = false;
 };
 
 class CameraReader {

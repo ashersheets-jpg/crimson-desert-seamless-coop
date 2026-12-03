@@ -160,6 +160,7 @@ add_library(cdmp_mod SHARED
     src/mod/net/coop_race.cpp
     src/mod/net/scoreboard.cpp
     src/mod/net/weather_sync.cpp
+    src/mod/net/coop_voice.cpp
     src/mod/net/stage_cinema.cpp
     src/mod/net/dev_watch.cpp
     src/mod/net/load_trace.cpp

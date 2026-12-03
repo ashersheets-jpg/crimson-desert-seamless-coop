@@ -98,8 +98,9 @@ enum class EventKind : uint8_t {
                       // Flag 2 = a ping (Ctrl+F3): the sender's own position, with a toast
     Activity = 15,    // Co-op+: cutscenes and minigames (coop_activity.h): u32 seq | u8 type | ...
     Weather = 16,     // Co-op+: the host's weather stages (weather_sync.h): u32 seq | u8 n | n x (u16 len | payload)
+    Voice = 17,       // Co-op+ (T47): a voice frame (coop_voice.h): u16 seq | u8 flags | Steam's compressed voice
 };
-inline constexpr uint8_t kMaxEventKind = 16;  // newer kinds decode; the session drops them
+inline constexpr uint8_t kMaxEventKind = 17;  // newer kinds decode; the session drops them
 
 // Wire: u32 copy key | u64 game clock ms | f32 x, y, z | f32 qx, qy, qz, qw.
 inline constexpr size_t kEnemyPosEventSize = 40;

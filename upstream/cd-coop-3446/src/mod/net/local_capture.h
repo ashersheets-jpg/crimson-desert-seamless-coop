@@ -63,6 +63,8 @@ void capture_emit_waypoint(float x, float y, float z, bool set);
 void capture_emit_activity(std::vector<uint8_t> payload);
 // Co-op+: our weather stages to the other player (weather_sync.h).
 void capture_emit_weather(std::vector<uint8_t> payload);
+// Co-op+ (T47): a voice frame for the other player (coop_voice.h). One copy, on the lossy channel.
+void capture_emit_voice(std::vector<uint8_t> payload);
 // Our own player actor's key (0xA01...), 0 until a save was loaded.
 uint32_t capture_own_player_key();
 // Our own body actor (the B0... actor the player template names; 0 until captured).

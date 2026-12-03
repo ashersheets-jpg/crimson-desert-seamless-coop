@@ -24,6 +24,7 @@
 #include "mod/net/story_sync.h"
 #include "mod/net/revive_prompt.h"
 #include "mod/net/weather_sync.h"
+#include "mod/net/coop_voice.h"
 #include "mod/net/slowmo.h"
 #include "mod/optin.h"
 
@@ -54,6 +55,9 @@ constexpr Tag kTags[] = {
     {"EXPERIMENTAL: co-op saves + live quests", "Saves & Story",
      "A separate save for every friend you play with (your own saves are never touched), and quest steps you both "
      "have finish for both. Off: co-op plays in your own save."},
+    {"Voice chat (Steam)", "Session",
+     "Talk to your friend through Steam's own voice (its microphone and volume settings): when you speak, or only while your push-to-talk key is held ([keys] PushToTalk=... in coopplus.ini). Louder the nearer they are."},
+    {"  My friend's voice volume", "Session", "How loud your friend's voice is (also by how far away they are)."},
     {"Who can join", "Session",
      "Any Steam friend can join you from Steam (Join Game), or only friends you invite."},
     {"Loot of shared kills", "Combat & Loot",
@@ -182,6 +186,19 @@ void init(const std::wstring& ini_path, const Config& cfg, float health_2p, floa
                        cfg.coop_boss_death_wait ? 0 : 1, true, [](int i) { net::revive_set_boss_wait(i == 0); }});
     g_items.push_back({"Weather follows the host", L"coop", L"weather_sync", on_off(), one_zero(),
                        cfg.coop_weather_sync ? 0 : 1, true, [](int i) { net::weather_set_enabled(i == 0); }});
+    // T47: voice chat (off by default: most groups talk on Discord).
+    g_items.push_back({"Voice chat (Steam)", L"coop", L"voice", {"off", "on: when I speak", "on: while I hold my push-to-talk key"},
+                       {L"0", L"1", L"2"}, std::clamp(cfg.coop_voice, 0, 2), true, [](int i) { net::voice_set_mode(i); }});
+    {
+        Item vol{"  My friend's voice volume", L"coop", L"voice_volume", {}, {}, 0, true,
+                 [](int i) { net::voice_set_volume(i * 10); }};
+        for (int i = 0; i <= 10; ++i) {
+            vol.shown.push_back(std::format("{} %", i * 10));
+            vol.stored.push_back(std::to_wstring(i * 10));
+        }
+        vol.index = std::clamp(cfg.coop_voice_volume / 10, 0, 10);
+        g_items.push_back(std::move(vol));
+    }
     g_items.push_back({"Slow motion (Focus) in co-op", L"coop", L"block_slowmo",
                        {"off: both worlds keep the same speed", "on: as in single player"}, one_zero(),
                        cfg.coop_block_slowmo ? 0 : 1, true, [](int i) { net::slowmo_set_block(i == 0); }});

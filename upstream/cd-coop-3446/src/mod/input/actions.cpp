@@ -42,6 +42,7 @@ Binding kBindings[] = {  // Co-op+ (T30): not const, [keys] in cdmp.ini rebinds 
     {"MenuSelect", VK_SPACE, false, false, kPadA, kPadA, false},
     {"MenuBack", VK_ESCAPE, false, false, kPadB, kPadB, false},
     {"Interact", 'R', false, false, kPadA, kPadA, false},
+    {"PushToTalk", 0, false, false, 0, 0, true},  // T47: [keys] PushToTalk=CapsLock (or PushToTalk_pad=...)
 };
 static_assert(std::size(kBindings) == static_cast<size_t>(Action::Count));
 
@@ -81,7 +82,7 @@ constexpr KeyName kKeys[] = {
     {"F8", VK_F8}, {"F9", VK_F9}, {"F10", VK_F10}, {"F11", VK_F11}, {"F12", VK_F12}, {"Esc", VK_ESCAPE},
     {"Tab", VK_TAB}, {"Space", VK_SPACE}, {"Enter", VK_RETURN}, {"Insert", VK_INSERT}, {"Delete", VK_DELETE},
     {"Home", VK_HOME}, {"End", VK_END}, {"PageUp", VK_PRIOR}, {"PageDown", VK_NEXT}, {"Left", VK_LEFT},
-    {"Right", VK_RIGHT}, {"Up", VK_UP}, {"Down", VK_DOWN}, {"Backspace", VK_BACK},
+    {"Right", VK_RIGHT}, {"Up", VK_UP}, {"Down", VK_DOWN}, {"Backspace", VK_BACK}, {"CapsLock", VK_CAPITAL},
 };
 struct PadName {
     const char* name;
@@ -217,7 +218,7 @@ std::vector<std::string> load_bindings(const std::wstring& ini_path) {
             }
         }
         const bool fkey = a.vk >= VK_F1 && a.vk <= VK_F12;
-        if (!a.ctrl && !a.shift && !fkey) {
+        if (!a.ctrl && !a.shift && !fkey && a.name != "PushToTalk") {  // push to talk: a plain key is the point
             warnings.push_back(std::format("{} is on {} with no Ctrl/Shift: the game probably uses that key too", a.name,
                                            key_text(static_cast<Action>(i))));
         }

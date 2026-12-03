@@ -23,6 +23,11 @@ bool game_input_blocked();
 // not told about its death (revive_prompt.h), so without this the downed player could still walk and swing. The
 // mod's own keys (revive choices, the friend's revive) keep working.
 void set_game_input_downed(bool on);
+// Co-op+ (2026-12-02, B13 cs150j-l): a third, independent reason: the other player is sitting down at the same
+// arm-wrestling table (its intro, before its bar shows). Each game's copy of the table has one chair, and our sitting
+// down meanwhile takes it from them on their game (their match hangs), so our controls wait for their bar (at most
+// ~25 s; coop_activity.cpp says why on screen). The mod's own keys keep working.
+void set_game_input_seat_wait(bool on);
 
 // Co-op+ (2026-11-13, a tester on a PlayStation pad: "it would still be operating the native game main menu while it
 // was showing the co op menu ... it would start a save game file while i was hovering over the invite friend button").

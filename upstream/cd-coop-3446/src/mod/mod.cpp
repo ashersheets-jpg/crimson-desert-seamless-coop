@@ -77,6 +77,7 @@
 #include "mod/net/coop_hunt.h"
 #include "mod/net/stage_cinema.h"
 #include "mod/net/weather_sync.h"
+#include "mod/net/coop_voice.h"
 #include "mod/net/party_scaling.h"
 #include "mod/net/save_guard.h"
 #include "mod/net/story_sync.h"
@@ -1374,6 +1375,7 @@ SessionEnd run_network(const Config& cfg, LocalSource& local) {
                     toast_until = now + 6000;
                 }
                 net::weather_tick(linked, host, own_pos.has_value(), own_pos, now);  // Co-op+: weather_sync.h
+                net::voice_tick(linked, game_has_focus(), own_pos, partner_pos, session.peer_name(), now);  // T47
                 loop_section(7);
                 net::summary_tick(connected, session.peer_name(), own_pos, partner_pos, now);  // Co-op+: session_summary.h
                 loop_section(8);
@@ -2514,8 +2516,12 @@ DWORD WINAPI worker(LPVOID) {
         net::activity_set_versus_test(static_cast<int>(cfg.dev_versus_test));
         net::activity_set_minigame_probe(cfg.dev_minigame_probe);
         net::activity_set_gauge_start(cfg.coop_minigame_gauge_start);
+        net::activity_set_seat_hold(cfg.coop_minigame_seat_hold);
         net::activity_set_seat_test(cfg.dev_seat_test);
         net::weather_set_enabled(cfg.coop_weather_sync);
+        if (cfg.coop_voice) net::voice_set_mode(cfg.coop_voice);  // T47 (off unless chosen)
+        net::voice_set_volume(cfg.coop_voice_volume);
+        net::voice_set_test_tone(cfg.dev_voice_test_tone);
         net::weather_set_test(cfg.dev_weather_test);
         net::cinema_set_enabled(cfg.coop_stage_cinema);
         net::cinema_set_test(cfg.dev_cinema_test);
@@ -2667,6 +2673,7 @@ DWORD WINAPI worker(LPVOID) {
 
         if (cfg.net_enabled && build_ok) run_coop(cfg, local, in_game);
         // Our Steam callbacks must be gone before the mod's code can be unloaded.
+        net::voice_shutdown();
         net::join_shutdown();
     } catch (const std::exception& e) {
         log::error("Unhandled exception in worker: {}", e.what());

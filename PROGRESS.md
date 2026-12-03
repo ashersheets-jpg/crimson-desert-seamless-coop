@@ -12951,3 +12951,47 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
 - 01:16 chain h started (bash chain_1202h.sh 0ecc9ea9): seat hold, voice chat, prep_quest, story_reprep,
   story_double_cap, elem_cap, tag_flip all applied (each "ok"); the build, then cs150n, cs158a, cs153e, cs156c,
   cs157c, cs157d, cs160.
+- Chain h's build: native exit 0 (94 unit tests, the 14 old failures only), layer exit 0, layer tests all pass.
+- 01:30 cs150n (B13 seat hold, in cs150j's hanging order) PASSES: the host's "Guest is sitting down at this table
+  (0.0 m): our controls wait for their bar" + "input held (the other player is sitting down at this table)" at
+  01:28:01, "our controls back after 13625 ms (their bar is up ...)", then the host's own match (01:28:22) and the
+  versus (host won 98); the joined player: "our match is on, waiting up to 60 s", "they won (2; Host's match ended
+  first, ours ends with it)", the table's states 7 -> 9 -> 10 and "we finished arm wrestling". No "still starting" and
+  no "did not start a match in". h3 shows the host's win screen. apply_versus_checks.py goes in after chain h.
+- 01:39 cs158a (T47 voice chat, the one-PC test tone) PASSES: the joined player "playback ready (XAudio2, 24000 Hz
+  mono)", "from Host: 2185 frames, 43700 ms played, 0 late, 0 over the queue, 0 bad" (its 30-s reports rising steadily
+  300 -> 2185); the host "test tone: 1.5 s" every 8 s, "sent 525 frames". The joined player's Steam recording (voice
+  mode 1, "on, when I speak") started and sent 0 frames (no microphone on a test copy): no crash, as required. Left:
+  a two-PC tester check (questions-next-batch.txt 3). Post draft: the voice line added.
+- 01:49 cs153e (P1 fishing, the joined player, aim raised) cast NOTHING again: the wheel pick and LT draw worked
+  ("Fishing - Casting" tutorial, the rod out), but s02-k3 shows the aim's mark RED on the dock's end (no fish spot;
+  2026-11-05's session: red = no spot, blue = fishable, the mark steered by the camera) and the releases stowed the
+  rod; the host's "summon 2594 host's client 0 user 2 0". Also in its log: the joined player's client gimmick-event
+  requests (0xA3D5D0) on world gimmicks were ALL refused by its own game (5138 / 5138, eErrNoActorNotExist: only the
+  gimmick's controller, the host's user, may ask), the host's 0 / 3500: the 2026-11-24 reading (the joined player's
+  game drops what only the controlling game runs) in numbers. Next (written, for the next chain): rodaim.py (pass 1
+  sweeps the aim with LT held and counts blue / red mark pixels per shot; pass 2 undoes the moves after the first
+  blue one and casts there, then the bite and RT) and cs153f, the CONTROL: the HOST as the fishing3 character at the
+  same spot (its game controls the gimmicks), to show that our pad input can cast on 3850 before the joined player's
+  run (cs153g) is read. Also cs161 (B18: lock-on with D-pad Down for each player, 30 swings beside the host, shots of
+  knockback and of whom the host's lock-on picks; status effects stay a tester question, questions-next-batch 4).
+- 01:58 cs156c (B07 boss rematches): Journal > Knowledge > Bosses > Hernand "Mighty Foes 3/16": an entry (Reed Devil,
+  a1) is a portrait and a lore text only, A greyed (Collapse/Expand), no rematch or map pin. Its B from the Knowledge
+  page closed the whole menu (q0 = the world), so the Challenges tab (the 1.05 "fight beaten bosses again" lead) was
+  not shown: cs156d (written) opens Journal and goes RT x2 to Challenges directly.
+- 02:08 / 02:17 cs157c / cs157d (T35 the cooking pot's Focus menu, +27 with the camera pitched down 250 ms / +60
+  flat): neither showed the Focus menu with LB held (the camera's centre dot on the wall / a roof, the pot low left
+  of it); LB + D-pad Up = "Cannot summon in this location" (the horse), LB + A toggled the lantern ("Stow Lantern").
+  cs157b's dimmed "Wait / Bonfire / Turn off" came with the dot ON the pot. Parked (T35 is a nice-to-have): the next
+  try needs the dot put on the pot by colour (the pot's dark iron against the cobbles), as rodaim does for the rod.
+- 02:25 cs160 (B10, the host's cheat ChangeGameLevelStateByCheatReq 2763 re-setting one level, first head guess u8 0):
+  the HOST'S GAME CRASHED 0.2 s after the request (02:24:26.627 c2s 2763 (19 bytes); .803 "Local player: no
+  controlled actor"; .829 access violation at CrimsonDesert.exe+0x2F44719 reading 0x68). SAVES OK, 5/5 restored.
+  A test-only packet with a guessed layout, not a mod path; it is NOT tried again with the other heads (a game crash
+  can reach the game's crash reporter). B10's mid-session copy stays unproven on one PC: the tester question
+  (questions-next-batch 2) is the way, plus the native LevelStateShare copy that is already on.
+- chain h ENDED 02:25. After it: apply_versus_checks.py (prepost.sh's versus step also checks the seat hold on the
+  host: it triggers by distance, the host standing at the table while the friend sits down), bash -n ok.
+- Rule slips during chain h: three shell calls while a probe's game ran (~01:29-01:33, cs150n's end and cs158a's start: an `echo skip`, an `echo
+  noop`, a `tail` of a tool-results file). None touched the game or its files; noted so cs150n / cs158a's timing is
+  read with that in mind. The rule stands: Read / Grep / Edit / Write only until "== chain h done".

@@ -1014,6 +1014,8 @@ versus)
   has "$G" "Activity: challenge action 2 sent \\(arm wrestling\\)"            "guest: the challenge accepted"
   has "$H" "Guest is sitting down: told to wait for their bar"                 "host: told to wait while the friend sat down (the order signal)"
   has "$H" "Guest's bar is up: told to start now"                              "host: told to start once the friend's bar was up"
+  has "$H" "Guest is sitting down at this table .*: our controls wait for their bar" "host: its controls waited while the friend sat down at the same table (the seat hold)"
+  has "$H" "our controls back after .* \\(their bar is up"                    "host: its controls back once the friend's bar was up"
   has "$G" "versus arm wrestling: our match is on, waiting up to 60 s"         "guest: its match on first, the bar held for the host"
   has "$H" "Activity: versus arm wrestling with Guest"                          "host: the versus on (both in a match)"
   has "$G" "Activity: versus arm wrestling with Host"                           "guest: the versus on (both in a match)"
