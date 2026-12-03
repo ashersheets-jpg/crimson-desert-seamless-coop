@@ -90,6 +90,23 @@ void ai_handoff_set_talk(bool on) noexcept;
 void ai_handoff_note_minigame(uint32_t player_key, uint32_t npc_key, bool on) noexcept;
 // [session2] ai_handoff_minigame (default 1): 0 turns the minigame rule off.
 void ai_handoff_set_minigame(bool on) noexcept;
+// The GIMMICK rule (2026-12-03, P1 fishing; build/decomp/notes_gimmick_handoff.md section 4, private): a world gimmick
+// (type 7) runs its frame events only on its controller's client, and every world gimmick's controller is the host. The
+// fishing dock's fish come from such a gimmick's frame events (cs153f: 0xB01004A8, its summons 2594 sent by the host's
+// client right after the host arrived), so with the host far away no fish exists near the joined player (cs153g: no
+// client ran it, the cast's mark never turned blue). [session2] gimmick_handoff = 0 | probe | 1, HOST: on the server
+// check (once a second), a world gimmick (no owner user) whose controller is the host, with the host's character more
+// than 60 m away and the other player's within 50 m (wider than the NPCs' 30 m: the summoner fires when its
+// controller's player ARRIVES in its area), for two checks in a row, goes to the other player: [K+0x90] =
+// its user and the private 2660 notice to both games (their client +0x90). None of the NPC steps (the game's AI restart
+// reads components a gimmick may lack) and never the game's own 2660 (its handler reports an error for an actor with
+// no AI). Back to the host the same way (the host within 50 m, the other player more than 60 m away: the host must own
+// it before it arrives too), and every gimmick this rule moved goes back to the host when the other player leaves or
+// loads. Never a gimmick within 4 m of the other player (docked to its character: the rod, the grappling device) or one
+// that moved between the two checks (docked to an NPC or a cart). If the other player's notice cannot be queued (its
+// queue over half its budget), the server's write is undone and the gimmick waits for a later check. probe: "would"
+// lines, nothing written (so no hand-back is ever seen in probe).
+void ai_handoff_set_gimmicks(std::string_view mode) noexcept;
 std::string ai_handoff_describe();
 
 }  // namespace cdmp::session2

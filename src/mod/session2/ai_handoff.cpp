@@ -45,6 +45,19 @@ constexpr int kNeedChecks = 2;                   // the same answer on two check
 constexpr int kMaxPerTick = 48;
 constexpr float kFightM = 20.0f;                   // the fight rule: the fighter within 20 m of the NPC
 constexpr uint64_t kFightRecentMs = 4000, kFightQuietMs = 6000, kFightCooldownMs = 10000;
+// The gimmick rule (ai_handoff.h, 2026-12-03): its own mode, distances and pace.
+Mode g_gim = Mode::Off;
+// Out: the host farther than kGimFarM, the other player within kGimNearM (wider than the NPCs' 30 m: the dock's fish
+// summoner fires when its controller's player ARRIVES in its area, so it must be the other player's before it gets
+// there). Back: the host within kGimBackM (as wide, for the same reason on the host's side) and the other player
+// farther than kGimFarM. The two never overlap (out needs the host beyond kGimFarM). Never a gimmick within kGimDockM
+// of a player's character (docked to it: the rod, the grappling device), nor one that moved between the two checks
+// (docked to a moving NPC or a cart).
+constexpr float kGimFarM = 60.0f, kGimNearM = 50.0f, kGimBackM = 50.0f, kGimDockM = 4.0f, kGimStillM = 0.5f;
+constexpr int kGimMaxPerTick = 32;
+constexpr size_t kGimMovedMax = 4096;  // above this, entries no longer with the other player are pruned
+std::atomic<uint64_t> c_gim_out{0}, c_gim_back{0}, c_gim_would{0}, c_gim_failed{0}, c_gim_swept{0}, c_gim_seen{0},
+    c_gim_queue_full{0}, c_gim_moved_n{0};  // c_gim_moved_n: g_gim_moved's size (the map is the server thread's)
 
 std::atomic<uint64_t> c_ticks{0}, c_npcs{0}, c_orphans{0}, c_handed{0}, c_would{0}, c_failed{0}, c_back{0};
 std::atomic<uint64_t> c_client_took{0}, c_client_gave{0}, c_client_unknown{0}, c_client_dropped{0};
@@ -444,6 +457,126 @@ int nearest(float px, float pz, float hx, float hz, Near* out, int cap) noexcept
     return n;
 }
 
+// The gimmick rule's view of a world gimmick (type 7, no owner user): who drives it, how far the host and the nearest
+// other player are.
+struct Gim {
+    uintptr_t actor = 0;
+    uint32_t key = 0, ctrl = 0, other_user = 0;
+    float d_host = 1e9f, d_other = 1e9f, x = 0, z = 0;
+};
+// The world gimmicks the rule may move: within kGimNearM of a player that is not the host's, or within kGimBackM of the
+// host's character with another controller. Plain data only (SEH). pl: the players from scan().
+int scan_gimmicks(const PlayerAt* pl, int n_players, Gim* out, int cap) noexcept {
+    int n = 0;
+    const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    __try {
+        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + kServerActorMgrSlot);
+        const uintptr_t sam = slot ? *reinterpret_cast<uintptr_t*>(slot) : 0;
+        if (!sam) return 0;
+        const uint32_t cnt = *reinterpret_cast<uint32_t*>(sam + 0x9C);
+        const uintptr_t arr = *reinterpret_cast<uintptr_t*>(sam + 0xB0);
+        if (!arr || cnt > 200000) return 0;
+        for (uint32_t i = 0; i < cnt && n < cap; ++i) {
+            const uintptr_t e = *reinterpret_cast<uintptr_t*>(arr + 8ull * i);
+            const uintptr_t actor = e ? *reinterpret_cast<uintptr_t*>(e + 8) : 0;
+            if (!actor) continue;
+            const uint32_t key = *reinterpret_cast<uint32_t*>(actor + 0x60);
+            if ((key >> 28) != 0xB || *reinterpret_cast<uintptr_t*>(actor + 0xA0)) continue;
+            const uint32_t ctrl = *reinterpret_cast<uint32_t*>(actor + 0x90);
+            if (!ctrl) continue;
+            const uintptr_t info = *reinterpret_cast<uintptr_t*>(actor + 0x88);
+            if (!info || *reinterpret_cast<uint8_t*>(info + 1) != 7) continue;
+            float x = 0, z = 0;
+            if (!actor_xz(base, actor, x, z)) continue;  // lootr's chest scan reads gimmicks' positions the same way
+            Gim g;
+            uint32_t host_u = 0;
+            for (int k = 0; k < n_players; ++k) {
+                const float d = std::sqrt((x - pl[k].x) * (x - pl[k].x) + (z - pl[k].z) * (z - pl[k].z));
+                if (pl[k].key == kHostCharacter) {
+                    g.d_host = d;
+                    host_u = pl[k].user;
+                } else if (d < g.d_other) {
+                    g.d_other = d;
+                    g.other_user = pl[k].user;
+                }
+            }
+            if (!g.other_user || !host_u) continue;
+            if (g.d_other > kGimNearM && !(ctrl != host_u && g.d_host <= kGimBackM)) continue;
+            // A gimmick at a player's character is most likely docked to it (the rod, the grappling device: their
+            // controller follows the character's own rules, notes_gimmick_handoff.md 4.1.5): never this rule's. (Only
+            // the way out needs it: a gimmick goes back only from g_gim_moved, which never takes one.)
+            if (ctrl == host_u && g.d_other < kGimDockM) continue;
+            g.actor = actor;
+            g.key = key;
+            g.ctrl = ctrl;
+            g.x = x;
+            g.z = z;
+            out[n++] = g;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return n;
+    }
+    return n;
+}
+// The gimmicks this rule gave to another game, by key, with that game's user. Server thread only.
+std::unordered_map<uint32_t, uint32_t> g_gim_moved;
+// The rule's candidates between checks: where it goes, checks in a row, and where the gimmick was at the first one.
+// Server thread only; cleared whenever the rules stop (the other player not in the world), as the NPC rule's.
+struct GimPend {
+    uint32_t to = 0;
+    int checks = 0;
+    float x = 0, z = 0;
+};
+std::unordered_map<uint32_t, GimPend> g_gim_pend;
+// The departure sweep's gimmick part: every world gimmick (type 7, no owner user) whose controller is not `host_user`.
+// The caller keeps only the ones in g_gim_moved (this rule's own). Plain data only (SEH).
+int scan_gimmicks_not_host(uint32_t host_user, Gim* out, int cap) noexcept {
+    int n = 0;
+    const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    __try {
+        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + kServerActorMgrSlot);
+        const uintptr_t sam = slot ? *reinterpret_cast<uintptr_t*>(slot) : 0;
+        if (!sam) return 0;
+        const uint32_t cnt = *reinterpret_cast<uint32_t*>(sam + 0x9C);
+        const uintptr_t arr = *reinterpret_cast<uintptr_t*>(sam + 0xB0);
+        if (!arr || cnt > 200000) return 0;
+        for (uint32_t i = 0; i < cnt && n < cap; ++i) {
+            const uintptr_t e = *reinterpret_cast<uintptr_t*>(arr + 8ull * i);
+            const uintptr_t actor = e ? *reinterpret_cast<uintptr_t*>(e + 8) : 0;
+            if (!actor) continue;
+            const uint32_t key = *reinterpret_cast<uint32_t*>(actor + 0x60);
+            if ((key >> 28) != 0xB || *reinterpret_cast<uintptr_t*>(actor + 0xA0)) continue;
+            const uint32_t ctrl = *reinterpret_cast<uint32_t*>(actor + 0x90);
+            if (!ctrl || ctrl == host_user) continue;
+            const uintptr_t info = *reinterpret_cast<uintptr_t*>(actor + 0x88);
+            if (!info || *reinterpret_cast<uint8_t*>(info + 1) != 7) continue;
+            Gim g;
+            g.actor = actor;
+            g.key = key;
+            g.ctrl = ctrl;
+            out[n++] = g;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return n;
+    }
+    return n;
+}
+// A gimmick's hand-over on the server: the controller key only (notes_gimmick_handoff.md section 1.2: the AI restart
+// steps read components a gimmick may lack, and its client part does nothing for type 7).
+bool hand_gimmick(uintptr_t actor, uint32_t key, uint32_t from, uint32_t to) noexcept {
+    __try {
+        if (*reinterpret_cast<uint32_t*>(actor + 0x60) != key || *reinterpret_cast<uint32_t*>(actor + 0x90) != from ||
+            *reinterpret_cast<uintptr_t*>(actor + 0xA0))
+            return false;
+        const uintptr_t info = *reinterpret_cast<uintptr_t*>(actor + 0x88);
+        if (!info || *reinterpret_cast<uint8_t*>(info + 1) != 7) return false;
+        *reinterpret_cast<uint32_t*>(actor + 0x90) = to;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 // The hand-over on the server: the controller key, then the game's own restart steps (as its own request handler
 // 0x2F52C.. runs them: both session bumps, then the action reset). No = not done (the actor changed since the scan, or
 // a fault before the key was written: nothing changed); Done; Faulted = the key is written but a restart step faulted.
@@ -495,13 +628,15 @@ void note_restart_fault(const char* rule, uint32_t key, uint32_t from, uint32_t 
 
 // A server packet for one user's client: the host's own client through the injection queue (delivered on its packet
 // thread), the second user's through the extra-packet queue of its session.
-void tell(uint32_t user, uint32_t host_user, std::span<const uint8_t> payload) {
+// False: the second user's outgoing queue was over half its budget and the packet was not queued (the gimmick rule
+// undoes its server write then; the NPC rules have always ignored it).
+bool tell(uint32_t user, uint32_t host_user, std::span<const uint8_t> payload) {
     if (user == host_user) {
         net::puppet_inject_s2c(kOpChangeAiControlAck, std::vector<uint8_t>(payload.begin(), payload.end()), 0);
-    } else {
-        const std::vector<uint8_t> p = lrl::make(kOpChangeAiControlAck, payload);
-        server_push_extra(p);
+        return true;
     }
+    const std::vector<uint8_t> p = lrl::make(kOpChangeAiControlAck, payload);
+    return server_push_extra(p);
 }
 
 uint32_t local_user_key() noexcept {
@@ -549,7 +684,7 @@ void ai_handoff_start(std::string_view mode, bool guest, bool fight) {
 }
 
 void ai_handoff_tick() noexcept {
-    if ((g_mode == Mode::Off && !damage_range_on() && !g_fight) || g_guest) return;
+    if ((g_mode == Mode::Off && !damage_range_on() && !g_fight && g_gim == Mode::Off) || g_guest) return;
     try {
         static uint64_t next = 0, next_state = 0, next_watch = 0, watch_until = 0;
         static bool in = false, was_present = false, was_loading = false, host_in = false, departed = false,
@@ -573,7 +708,7 @@ void ai_handoff_tick() noexcept {
             host_in = server_host_user(host) && host;
             if (in || (!was_present && present)) departed = false;  // in the world again, or a new session
             if (in) in_since = true;
-            const bool rules = g_mode != Mode::Off || g_fight;  // the hand-overs, and so the sweep
+            const bool rules = g_mode != Mode::Off || g_fight || g_gim == Mode::On;  // the hand-overs, and so the sweep
             if (rules && !departed && !in && ((was_present && !present) || leaving)) {
                 departed = true;
                 in_since = false;
@@ -619,7 +754,7 @@ void ai_handoff_tick() noexcept {
 }
 
 void ai_handoff_server_tick() noexcept {
-    if ((g_mode == Mode::Off && !damage_range_on() && !g_fight) || g_guest) return;
+    if ((g_mode == Mode::Off && !damage_range_on() && !g_fight && g_gim == Mode::Off) || g_guest) return;
     try {
         static std::unordered_map<uint32_t, std::pair<uint32_t, int>> pending;  // actor key -> (to, checks in a row)
         static std::unordered_map<uint32_t, uint32_t> born;                     // actor key -> its first controller
@@ -640,7 +775,7 @@ void ai_handoff_server_tick() noexcept {
             }
             damage_range_players(xyz, n_players);
         }
-        if (g_mode == Mode::Off && !g_fight) return;
+        if (g_mode == Mode::Off && !g_fight && g_gim == Mode::Off) return;
         c_ticks.fetch_add(1);
         c_npcs.store(static_cast<uint64_t>(n_npcs));
         c_orphans.store(static_cast<uint64_t>(n_orphans));
@@ -664,7 +799,8 @@ void ai_handoff_server_tick() noexcept {
             static Left left[512];
             int n_far = 0;
             bool ok = true;
-            const int m = scan_left(host_user, hx, hz, hsx, hsz, left, 512, n_far, ok);
+            // The NPC part only with an NPC rule on (the gimmick rule alone must not start the NPC restarts).
+            const int m = g_mode != Mode::Off || g_fight ? scan_left(host_user, hx, hz, hsx, hsz, left, 512, n_far, ok) : 0;
             int back = 0, failed = 0;
             std::string keys;  // the first few, for the log
             for (int i = 0; i < m && back < kMaxPerTick; ++i) {
@@ -701,13 +837,62 @@ void ai_handoff_server_tick() noexcept {
                           "wait for the host to come near){}{}", sw, back, m, failed, n_far,
                           ok && m == 0 && n_far == 0 ? "; none left" : ok ? "" : "; the scan faulted",
                           keys.empty() ? "" : ":" + keys);
+            // The gimmick rule's part: every gimmick it gave to the other game goes back to the host's, wherever it is
+            // (the server runs a gimmick for whoever its controller is; with that game gone it would run for nobody).
+            if (!g_gim_moved.empty()) {
+                constexpr int kCap = 2048;
+                static Gim gm[kCap];
+                static int only_failed = 0;  // sweeps in a row where every write failed (a stuck entry stops re-arming)
+                const int gn = scan_gimmicks_not_host(host_user, gm, kCap);
+                int gb = 0, gleft = 0, gfail = 0;
+                // Ours and still with the other game after this sweep (not reached, or the write failed). Entries the
+                // scan did not find (unloaded from the server, or another controller now) are dropped, unless the scan
+                // was cut at its cap.
+                std::unordered_map<uint32_t, uint32_t> keep;
+                if (gn >= kCap) keep = g_gim_moved;
+                for (int i = 0; i < gn; ++i) {
+                    const auto it = g_gim_moved.find(gm[i].key);
+                    if (it == g_gim_moved.end() || it->second != gm[i].ctrl) continue;
+                    if (gb >= kGimMaxPerTick) {
+                        ++gleft;
+                        keep[it->first] = it->second;
+                        continue;
+                    }
+                    if (!hand_gimmick(gm[i].actor, gm[i].key, gm[i].ctrl, host_user)) {
+                        ++gfail;
+                        keep[it->first] = it->second;
+                        continue;
+                    }
+                    ++gb;
+                    keep.erase(it->first);
+                    uint8_t priv[12];
+                    std::memcpy(priv, &kPrivateMagic, 4);
+                    std::memcpy(priv + 4, &gm[i].key, 4);
+                    std::memcpy(priv + 8, &host_user, 4);
+                    for (int k = 0; k < n_players; ++k) {
+                        if (pl[k].user != host_user) (void)tell(pl[k].user, host_user, priv);  // a loading player
+                    }
+                    tell(host_user, host_user, priv);  // the private notice only: never the game's own 2660 for a gimmick
+                }
+                g_gim_moved.swap(keep);
+                c_gim_moved_n.store(g_gim_moved.size());
+                only_failed = gfail && !gb && !gleft ? only_failed + 1 : 0;
+                if (gleft || (gfail && only_failed < 5)) g_left_sweep.store(true);
+                c_gim_swept.fetch_add(static_cast<uint64_t>(gb));
+                if (gb || gleft || gfail)
+                    log::info("AiHandoff: departure sweep: {} gimmick(s) the other player's game ran back to the host's "
+                              "game{}{}", gb, gleft ? std::format(" ({} at the next check)", gleft) : std::string(),
+                              gfail ? std::format(" ({} writes failed, kept)", gfail) : std::string());
+            }
         }
         if (!user2_in) {  // the rules below only while the other player is in the world (as before the sweep)
             pending.clear();
+            g_gim_pend.clear();
             return;
         }
         if (n_players < 2 || !host_user) {
             pending.clear();
+            g_gim_pend.clear();
             return;
         }
         // Facts, every 10 s (the first 40 times): the 10 NPCs nearest to the other player, as the server has them.
@@ -1004,6 +1189,98 @@ void ai_handoff_server_tick() noexcept {
                               hm ? now - hm : 0, gm ? now - gm : 0);
             }
         }
+        // The gimmick rule (ai_handoff.h, 2026-12-03): a world gimmick runs on the game of the player beside it when the
+        // host is far, and back on the host's when the host is beside it and the other player far.
+        if (g_gim != Mode::Off) {
+            static Gim gims[1024];
+            const int gn = scan_gimmicks(pl, n_players, gims, 1024);
+            c_gim_seen.store(static_cast<uint64_t>(gn));
+            std::unordered_map<uint32_t, GimPend> gstill;
+            int gdone = 0;
+            for (int i = 0; i < gn; ++i) {
+                const Gim& g = gims[i];
+                uint32_t to = 0;
+                if (g.ctrl == host_user && g.d_host > kGimFarM && g.d_other <= kGimNearM) {
+                    to = g.other_user;
+                } else if (g.ctrl == g.other_user && g.d_host <= kGimBackM && g.d_other > kGimFarM) {
+                    const auto it = g_gim_moved.find(g.key);
+                    if (it != g_gim_moved.end() && it->second == g.ctrl) to = host_user;  // only what this rule moved
+                }
+                if (!to) continue;
+                GimPend p{to, 1, g.x, g.z};
+                if (const auto it = g_gim_pend.find(g.key); it != g_gim_pend.end() && it->second.to == to) {
+                    p = it->second;
+                    ++p.checks;
+                    // It moved since the first check: docked to something that moves (an NPC, a cart). Start over.
+                    if (std::abs(g.x - p.x) > kGimStillM || std::abs(g.z - p.z) > kGimStillM) p = GimPend{to, 1, g.x, g.z};
+                }
+                if (p.checks < kNeedChecks || gdone >= kGimMaxPerTick) {
+                    gstill[g.key] = p;
+                    continue;
+                }
+                if (g_gim == Mode::Probe) {
+                    const uint64_t w = c_gim_would.fetch_add(1) + 1;
+                    if (w <= 60 || w % 200 == 0)
+                        log::info("AiHandoff: gimmick rule [would]: gimmick 0x{:08X} 0x{:08X} -> 0x{:08X} (host {:.0f} m, "
+                                  "other player {:.0f} m; {} so far)", g.key, g.ctrl, to, g.d_host, g.d_other, w);
+                    p.checks = -100000;  // counted once per stretch
+                    gstill[g.key] = p;
+                    continue;
+                }
+                if (!hand_gimmick(g.actor, g.key, g.ctrl, to)) {
+                    const uint64_t f = c_gim_failed.fetch_add(1) + 1;
+                    if (f <= 10) log::warn("AiHandoff: gimmick rule: gimmick 0x{:08X}: the hand-over did not go through", g.key);
+                    continue;
+                }
+                uint8_t priv[12];
+                std::memcpy(priv, &kPrivateMagic, 4);
+                std::memcpy(priv + 4, &g.key, 4);
+                std::memcpy(priv + 8, &to, 4);
+                // The other player's game first: if its queue is full the notice is not sent, and the server's write
+                // is undone at once (a controller one game does not know of would run the gimmick for nobody, or for
+                // both). Then the host's game (its injection always goes through). Never the game's own 2660.
+                bool told = true;
+                for (int k = 0; k < n_players; ++k) {
+                    if (pl[k].user != host_user && !tell(pl[k].user, host_user, priv)) told = false;
+                }
+                if (!told) {
+                    (void)hand_gimmick(g.actor, g.key, to, g.ctrl);
+                    const uint64_t q = c_gim_queue_full.fetch_add(1) + 1;
+                    if (q <= 10 || q % 100 == 0)
+                        log::info("AiHandoff: gimmick rule: gimmick 0x{:08X}: the other player's queue is full; undone, "
+                                  "tried again at a later check ({} so far)", g.key, q);
+                    continue;
+                }
+                tell(host_user, host_user, priv);
+                ++gdone;
+                const bool back = to == host_user;
+                if (back) {
+                    g_gim_moved.erase(g.key);
+                } else {
+                    g_gim_moved[g.key] = to;
+                }
+                const uint64_t h = (back ? c_gim_back : c_gim_out).fetch_add(1) + 1;
+                if (h <= 60 || h % 200 == 0)
+                    log::info("AiHandoff: gimmick rule: gimmick 0x{:08X} -> {} (0x{:08X} -> 0x{:08X}; host {:.0f} m, other "
+                              "player {:.0f} m; {} so far)", g.key, back ? "back to the host's game" : "the other player's game",
+                              g.ctrl, to, g.d_host, g.d_other, h);
+            }
+            g_gim_pend.swap(gstill);
+            if (g_gim_moved.size() > kGimMovedMax) {
+                // Keep only the entries still with the game this rule gave them to (the rest went back or unloaded).
+                static Gim gm[2048];
+                const int m = scan_gimmicks_not_host(host_user, gm, 2048);
+                std::unordered_map<uint32_t, uint32_t> keep;
+                for (int i = 0; i < m; ++i) {
+                    const auto it = g_gim_moved.find(gm[i].key);
+                    if (it != g_gim_moved.end() && it->second == gm[i].ctrl) keep.emplace(it->first, it->second);
+                }
+                log::info("AiHandoff: gimmick rule: {} entries pruned to the {} still with the other player",
+                          g_gim_moved.size(), keep.size());
+                g_gim_moved.swap(keep);
+            }
+            c_gim_moved_n.store(g_gim_moved.size());
+        }
     } catch (...) {
     }
 }
@@ -1024,7 +1301,9 @@ bool ai_handoff_client_recv(const uint8_t* packet, size_t size) noexcept {
                 g_local_user = me;
             }
             const auto actor = game::find_actor(key);
-            const int r = actor && me ? client_apply(*actor, key, now_ctrl, me) : -1;
+            // Own user not known yet (0): the controller is still written (a gimmick needs only that; the review of
+            // 2026-12-03); "took" then counts as "noted".
+            const int r = actor ? client_apply(*actor, key, now_ctrl, me) : -1;
             if (r == 1) {
                 const uint64_t t = c_client_took.fetch_add(1) + 1;
                 if (t <= 40 || t % 100 == 0) log::info("AiHandoff: this client now runs NPC 0x{:08X} ({} so far)", key, t);
@@ -1057,6 +1336,16 @@ void ai_handoff_set_catch(bool on) noexcept {
 void ai_handoff_set_talk(bool on) noexcept {
     g_talk_on.store(on);
     if (!on) log::info("AiHandoff: talk rule OFF ([session2] ai_handoff_talk=0)");
+}
+
+void ai_handoff_set_gimmicks(std::string_view mode) noexcept {
+    if (g_guest) return;  // the host's server decides; the guest only applies the private notice
+    g_gim = mode == "1" ? Mode::On : mode == "probe" ? Mode::Probe : Mode::Off;
+    if (g_gim != Mode::Off)
+        log::info("AiHandoff: gimmick rule {} (gimmick_handoff={}): a world gimmick with the host more than {:.0f} m away "
+                  "and the other player within {:.0f} m runs on the other player's game (two checks in a row; back with "
+                  "the host within {:.0f} m and the other player farther than {:.0f} m, and at its leave / load)",
+                  g_gim == Mode::On ? "ON" : "probe", mode, kGimFarM, kGimNearM, kGimBackM, kGimFarM);
 }
 
 void ai_handoff_note_catch(uint32_t catcher_key, uint32_t npc_key, uint32_t interaction) noexcept {
@@ -1218,10 +1507,22 @@ void ai_handoff_note_passenger(uint32_t rider_key, uint32_t vehicle_key, bool on
 }
 
 std::string ai_handoff_describe() {
-    if (g_mode == Mode::Off && !g_fight && !c_client_took.load() && !c_client_gave.load() && !c_client_unknown.load())
+    if (g_mode == Mode::Off && !g_fight && g_gim == Mode::Off && !c_client_took.load() && !c_client_gave.load() &&
+        !c_client_unknown.load())
         return {};
+    // The gimmick rule's counts, before the NPC rules' line (empty when the rule is off).
+    const std::string gim =
+        g_gim == Mode::Off
+            ? std::string()
+            : std::format("AiHandoff gimmick rule {}: candidates (last check) {} | to the other player {} back to the host "
+                          "{} would {} failed {} undone for a full queue {} swept back at a leave / load {} | with the other "
+                          "player's game now {} || ",
+                          g_gim == Mode::On ? "on" : "probe", c_gim_seen.load(), c_gim_out.load(), c_gim_back.load(),
+                          c_gim_would.load(), c_gim_failed.load(), c_gim_queue_full.load(), c_gim_swept.load(),
+                          c_gim_moved_n.load());
+
     if (g_mode == Mode::Off && g_fight)
-        return std::format("AiHandoff: fight rule on | server checks {} | fought NPCs looked at {} | to the other player {} "
+        return gim + std::format("AiHandoff: fight rule on | server checks {} | fought NPCs looked at {} | to the other player {} "
                            "back to the host {} failed {}",
                            c_ticks.load(), c_fight_seen.load(), c_fight_out.load(), c_fight_back.load(), c_failed.load()) +
                std::format(" | ride rule: rides noted {} handed to the rider {} table full {}", c_ride_noted.load(),
@@ -1241,7 +1542,7 @@ std::string ai_handoff_describe() {
                std::format(" | passengers noted {} fight hand-overs skipped {} table full {}", c_pass_noted.load(),
                            c_pass_skip.load(), c_pass_full.load()) +
                std::format(" | AI restart faults (told anyway) {}", c_restart_faults.load());
-    return std::format("AiHandoff: {} | server checks {} | NPCs looked at {} (controller far, another player close: {}) | "
+    return gim + std::format("AiHandoff: {} | server checks {} | NPCs looked at {} (controller far, another player close: {}) | "
                        "handed over {} (of them back to the first controller {}) would {} failed {} | this client: took {} "
                        "noted {} not loaded {} notices dropped {}",
                        g_mode == Mode::On ? "on" : g_mode == Mode::Probe ? "probe" : "client part only", c_ticks.load(), c_npcs.load(), c_orphans.load(), c_handed.load(),
