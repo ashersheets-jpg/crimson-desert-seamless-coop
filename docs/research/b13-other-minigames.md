@@ -16,6 +16,10 @@ game-features-web.md (Fextralife, community-sourced).
 | Duo / Five-Card (1000219 / 1001524) | Hernand inn 2nd floor | cards against 1-3 NPCs at one table | both at one table as two of its seats | the table's deal and bets on two games: the hardest; a research pass first |
 | Horse race (1001120 ...) | various | ride the course | our race-to-a-waypoint challenge exists (kRaceStage) | the game's own course as the waypoints |
 
+The game's own record of these (cs156d, 2026-12-03, the user copy): Journal > Challenges > Minigame lists Shooting
+(0 / 2), Test of Strength (0 / 4) and Duel (0 / 5), each a group of challenges with rewards. Whether a versus match
+counts toward them is not known (in the arm-wrestling pattern each player's game still plays its own match).
+
 Already player-vs-player through the friend menu (hold R on the friend): duel (with wagers, rounds, the duel ground),
 rock-paper-scissors, race to a waypoint, hunting contest, fishing contest, hide and seek, and arm wrestling (B13, in
 test: cs150c / cs150d).

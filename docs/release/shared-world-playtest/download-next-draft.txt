@@ -1,13 +1,13 @@
 **Update: shared world playtest 0.1.0-alpha+PKGID, for game 1.0.0.3850**
 Use this instead of b69a323e; **both players need this build**.
 
-- **Crash fixes**: the joined player's game soon after the host traveled far, and a rare host crash while loading near a shop.
-- **Arm wrestling against each other (new).** Hold R on your friend, pick Arm wrestling, then sit down at the same table: if your friend is still sitting down, your controls pause until their bar shows (a banner tells you), then press Participate again. One shared bar: whoever mashes faster wins on both screens. Pad: hold A to Participate, mash X. ARMWRESTTESTED
+- **Crash fixes**: the joined player's game after the host traveled far; a rare host crash loading near a shop.
+- **Arm wrestling against each other (new).** Hold R on your friend, pick Arm wrestling, sit at the same table. If your friend is still sitting down, your controls pause until their bar shows; then press Participate again. One shared bar: whoever mashes faster wins. Pad: hold A, mash X. ARMWRESTTESTED
 - **Story scenes together, now on by default**: a story scene waits for both of you, and story people no longer show twice.
-- **Shared quest credit, now on by default**: a step you both have counts for both when one of you finishes it. Both can be turned off in Co-op Settings > Saves & Story.
+- **Shared quest credit, now on by default**: a step you both have counts for both. Both can be turned off in Co-op Settings > Saves & Story.
 - **Loot each your own, across sessions**: a looted chest or body keeps the other's share after you quit and continue.
 - **Shared knowledge (new)**: what one of you learns, the other learns too.
-- **Voice chat (new, off by default)**: Steam voice, heard from your friend's character. Co-op Settings > Session > Voice chat: "when I speak", or push-to-talk after adding `PushToTalk=CapsLock` under [keys] in coopplus.ini. Only tested with a test tone: tell us if you hear each other.
+- **Voice chat (new, off by default)**: Steam voice from your friend's character. Co-op Settings > Session > Voice chat; for push-to-talk add `PushToTalk=CapsLock` under [keys] in coopplus.ini. Tested only with a test tone: tell us if you hear each other.
 - Photo Mode shows both of you, with no Co-op+ labels in the shot.
 - Still open: church windows and fishing for the joined player; after the dye vendor's screen the joined player may be stuck (**open and close the menu**).
 

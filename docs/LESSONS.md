@@ -1261,3 +1261,10 @@ result cannot be trusted. Rule: while a probe or pass is running, wait with the 
 Read / Grep / Glob only; a wanted command goes on the after-the-chain list (see "During a test, a wanted shell
 command goes on a list"). If one slips through, write it in PROGRESS with the time so that run's timing is read
 with it in mind.
+
+## Glob for a test script's name before writing it: the letters are reused (2026-12-03, cs137d)
+What happened: a new dye probe was written as cs137d.sh (the next free letter in memory after cs137a-c), but
+cs137d.sh already existed: it had run on 2 Dec (the pad A sweep) and its result is in PROGRESS. The Write replaced
+it; git still had it (restored after the chain), and the new probe became cs137f.sh. Rule: before writing
+build/native/csNNNx.sh, Glob `build/native/csNNN*.sh` and grep PROGRESS for the name; take the first letter neither
+has.

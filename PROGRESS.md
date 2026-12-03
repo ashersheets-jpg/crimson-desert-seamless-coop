@@ -12992,6 +12992,63 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   (questions-next-batch 2) is the way, plus the native LevelStateShare copy that is already on.
 - chain h ENDED 02:25. After it: apply_versus_checks.py (prepost.sh's versus step also checks the seat hold on the
   host: it triggers by distance, the host standing at the table while the friend sits down), bash -n ok.
+- 02:26 committed: native f4f037f (cdmp-native coopplus-3549), native-base 3f75026 (sync), the layer + docs dea6fd3;
+  pushed. RebootRequired / RebootPending no (02:27). 02:28 chain_1203a started: chain_1202d.sh pp80 (build, unit
+  tests, package = dea6fd3's id, the 32-step pass), then cs161 (B18), cs153f / cs153g (fishing control + joined
+  player, rodaim.py), cs156d (B07 Challenges tab) on that package. ~5.2 h. To read during pp80: farfight2 (hits far
+  from the host counted; story_reprep's "DRAIN requested ... story mode: far"), newsave ("view flipped yes", the
+  self-projection near x ~790), versus (the new seat-hold checks), the growth limits.
 - Rule slips during chain h: three shell calls while a probe's game ran (~01:29-01:33, cs150n's end and cs158a's start: an `echo skip`, an `echo
   noop`, a `tail` of a tool-results file). None touched the game or its files; noted so cs150n / cs158a's timing is
   read with that in mind. The rule stands: Read / Grep / Edit / Write only until "== chain h done".
+- 2026-12-03 02:30-07:08 pp80, the full pass on dea6fd3b (native build + 94 unit tests run, layer tests all pass,
+  package 12928 KB): TOTAL 1758 pass, 2 fail, 32 steps; SAVES OK and "user install restored: 5/5 OK" in every step.
+  * armwrest 63 / 1: a guest warning kind never seen before, "GuestDiag worker: one run took 1359.5 ms (actor diag
+    0.0 ms, S3 1356.1 ms, status line 3.4 ms)" at minute 9. The native worker is a below-normal-priority thread
+    (guest_diag_worker.cpp) and its "S3" part is 16 ticks, not the S3 alone; the network thread was not held (its Net
+    line 3 s later: longest gap 43 ms, slow 0). Test-kit handling: a known-warnings entry (OPEN, rare) and armwrest
+    again. Native follow-up written (scratchpad apply_diag_slowest.py): the warning names its slowest tick.
+  * farfight 60 / 1: "the guest killed at least one enemy far from the host" (kills 0). Combat luck as in pp14 / pp18 /
+    pp53 / pp62: shot g1 shows the joined player DEAD ("Death has found you"); blows on it 20 (pp79: 14), its landed
+    blows 25 (pp79: 86). No story re-prepare (far 0 near 0), so not the new distance rule. Re-run after the pass.
+  * versus 71 / 0 with the seat-hold checks; farfight2 60 / 0 with story mode's new distance rule firing as designed
+    ("DRAIN requested ... story mode: far from the host", DRAINED 35 ms later); newsave 128 / 0; lagrun 62 / 0.
+  * Discord 06:48 (JS reads): nothing new on the server; Noah's DM unread, not opened.
+- 07:08 the probes started on dea6fd3b: cs161 (B18), cs153f / cs153g (fishing), cs156d (B07 Challenges tab).
+  Mistake during pp80 (03:3x): build/native/cs137d.sh (already run 2 Dec) overwritten by a new dye probe (Write
+  without looking first); the probe is cs137f.sh now, cs137d.sh is put back from git after the chain. LESSONS entry.
+- 07:17 cs161 (B18 by eye; SAVES OK, 5/5, both alive at the end): the JOINED PLAYER'S side works on its own screen:
+  g1 its lock-on marker on a bandit with the host 4 m away (not on the friend); g4 the bandit it hit knocked DOWN,
+  "Bleed" (a status effect) and "Assassinate" over it. The host's tally: the guest's hits seen 31, one crime of the
+  guest's hit skipped (the anti-grief rule). The HOST'S side was not seen: the host stood idle among the woken
+  bandits and died at T+64 s ("our death notice goes to the client"), before its keys at T+82 s (h1-h3: "Death has
+  found you"). cs161b.sh (written): the host's lock-on first (T+44 s, its keys at ~T+43 s), the joined player 2.5 m
+  from it, then the joined player's lock-on and swings after the host's keys.
+- 07:26 cs153f (fishing control, the host as fishing3 by a New Co-op Save; SAVES OK, 5/5): NOT a control. The New Co-op
+  Save's wheel has no Fishing Rod in the slot rodpick picks (s01-k2: an empty slot; cs153g's CONTINUE of the same
+  save shows "Equipped Fishing Rod" there), so the host never aimed; rodaim's 27 steps red / nothing, no cast.
+  Found anyway: the host's client ran 4 frame events on ONE world gimmick, 0xB01004A8 (controller 0x90100000, the
+  host), and the server took 4 x summon 2594 and 3 x 2304 from the host's client, with no rod in its hands: the
+  dock's fish are summoned by that gimmick's frame events (2026-11-05: "the summoner only fires after arriving from
+  outside the area"), which only its controller's client runs.
+- 07:35 cs153g (the joined player as fishing3, CONTINUE, at the dock; the host 145 m away; SAVES OK, 5/5): the rod
+  out ("Fishing - Casting": "release LT at the designated spot"), the LT aim's mark an X, red / pink over the
+  planks AND over the water in all 27 steps (a07: over open water, still an X): no blue, no cast. FrameProbe:
+  host 0 runs, guest 0 runs, summons 0 (no client ran the summoner: the host was far, the joined player's game does
+  not run a gimmick it does not control). Guest refused client requests 4254 / 4254 on 414 world gimmicks (the
+  same hashes as at its spawn in cs153f, plus 0x1E3E141C x1). Reading: no fish was ever summoned near the joined
+  player, so no "designated spot" existed for its mark. cs153h.sh (written): the same with the host teleported to
+  the dock beside it (arriving from outside the area): if the host's summons come back and the joined player's mark
+  turns blue, the gap is the summoner (GimmickHandoff of 0xB01004A8-class spots to user 2 while the host is far);
+  if blue but no bite, the next gate is the catch.
+- 07:44 cs156d (B07, the Challenges tab; SAVES OK, 5/5): its groups are Exploration (The Abyss, Secret Places, Ancient
+  Ruins, Spires), Mastery (Goyen's Advice: Sword ... Horse), Combat (Training, Battle), Life, Minigame (Shooting,
+  Test of Strength, Duel: the game's own contests, a lead for B13's other contests) and Continued Journey (two locked,
+  Pets). No boss list. A on Sword opened "Sword of Trials I-IV" (tasks and a reward). Web (2026-12-03, guides on
+  vulkk.com / playnews.gg / thegameswiki.com): rematches are Journal > Knowledge > MEMORY FRAGMENTS > Bosses (each
+  beaten boss and its fragment's place; a star on the World Map), started by lighting the lantern at the fragment
+  ("Reminisce" / "Resonate"); 1.13 moved some fragments. cs156c's "Bosses" row was the Threats list instead.
+  cs156e.sh (written): every Knowledge row's name (14 D-pad Downs with shots) and the Map tab.
+- 07:44 chain_1203a done. build/ is not in git, so the overwritten cs137d.sh could not be put back: it is now a note
+  pointing at cs137d.args / cs137d.out / this file (2 Dec 12:52) and at cs137f.sh. tools/known-warnings.txt: the
+  GuestDiag worker line (OPEN, rare). RebootRequired: no. 07:48 pp80b (armwrest farfight on dea6fd3b) started.
