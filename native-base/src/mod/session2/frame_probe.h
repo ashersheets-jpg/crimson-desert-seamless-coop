@@ -8,6 +8,9 @@
 //   - both games, a mid hook at 0xA0CB80's entry: per gimmick key, calls and "would refuse" (controller != local
 //     user), the first refusals of new keys as lines, a summary every 30 s;
 //   - the host, at the server's receive: every 2594 (summon) and 2304 (InteractionDoStepReq, the bite) by origin.
+//   - 2026-12-03 (3850): the host's server, after the worker of each SceneLevelOnDemandGimmickSpawnReq 2481 (+0x2DE82CC):
+//     accepted or refused, by sender, with the error's name (the fishing spot's summoners spawn on demand; the joined
+//     player's requests were mostly refused).
 #include <cstdint>
 #include <string>
 
