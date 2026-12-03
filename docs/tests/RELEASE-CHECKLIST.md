@@ -83,6 +83,11 @@ logs, not by a test): no packets recorded to disk (the base's log must not say "
 real install must say "not recording packets to disk"), no log line that repeats more than 30 times a minute, and a
 ceiling on log lines per minute.
 
+Every two-player step also checks the host's on-demand owner rule (added 2026-12-03 after cs153q-t; native
+`ondemand_owner=1`, the fix for both games removing and rebuilding each other's world objects): its ON line says
+"is skipped", no install-failure line, and its last minute summary has 0 calls on another thread and 0 odd / bad / cut
+Acks. How many removals it skipped is an INFO line (pp81: 0 where the players stay apart, up to 269 near each other).
+
 Never covered on this PC (say so in the post): two different PCs and Steam accounts, a real internet connection,
 AMD and Intel graphics cards, a controller in a player's hands, sessions longer than about ten minutes.
 

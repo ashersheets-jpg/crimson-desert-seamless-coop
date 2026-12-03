@@ -5,7 +5,9 @@
 One world for both players, on the native shared-world base. Tested with two copies of the game on one PC unless a
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
-Next build (not posted yet):
+Posted 2026-12-03 17:31 as 0.1.0-alpha+adc8a614, for game 1.0.0.3850 (checklist pp81: all 32 steps, 1760 checks
+passed, no failures; the on-demand owner rule on and healthy in all 28 steps that reach the world, skipping up to 269
+removals a step; one PC):
 - **Voice chat keeps going after a Steam error**: an exception inside Steam's voice calls pauses voice and tries
   again 10 s later (at most 3 times a session) instead of turning it off until the next start, and the log names the
   exception's code and place (cs158a: the joined player's voice stopped for good 0.8 s after it began).

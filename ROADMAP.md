@@ -149,7 +149,14 @@ Steam join/invite/leave and room code, friends-only vs invite-only, join/leave n
   gimmick event / update 0x2DBEBA0 / 0x2DBE130, the error global 0x71D5CC4; the controller write was already 3732's).
   cs108b (gimmick_event_dedup=probe on both, the joined player's 40 swings in the bandit camp, 5 bandits killed): the
   module runs on 3732, and the joined player's game sent NO CreateProjectileFromGimmickEventReq at all (the host's
-  server got none either): nothing there is doubled that way. cs108c adds docked_gimmicks=probe (the ported hooks).)
+  server got none either): nothing there is doubled that way. cs108c adds docked_gimmicks=probe (the ported hooks).
+  2026-12-03 (3850): THE ON-DEMAND TUG OF WAR, a likely cause of the duplicated tree / flickering objects: each
+  player's game asked the server to unspawn the on-demand world objects (trees, windows, a fishing spot's summoner)
+  the other's game had spawned and the server obeyed, then the first game spawned them again, every ~20 s (cs153q /
+  cs153r: up to 16 rebuilds per object). Native ondemand_owner (host, on by default since adc8a61): the server keeps
+  each object's spawner and skips another client's unspawn of it (cs153t: 0 rebuilds, 92 skipped, both games fine).
+  Left: gates, levers, movable / thrown objects and destructibles seen by both, and the tug of war's step in the
+  checklist.)
 - [x] **T24 — Communication.** Add in-session text chat and ping types (danger, loot, go here) with game-styled display. *Done when:* usable on keyboard and controller.
 - [~] **T25 — Mount edge cases.** Mount summon, despawn, death, mount swapping, and flying-mount landing all stay in sync. Two players on one mount only if feasible. *Done when:* each case is tested. (2026-11-22 cs99: a horse killed under its rider cannot be scripted: the game ignores KillCheatReq on a player's mount (two minutes later both games still showed the joined player riding it). That case goes to the hands-on list: a real death by enemies or a fall.) (2026-11-24, Borque's two-PC session: the
   HOST held the joined player's own horse still on every frame (horse_diag's crude 2976 containment test for user 2's
@@ -712,7 +719,11 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
 - [ ] **B21 — 3-4 player co-op**, only if two-player play stays stable. (2026-12-02 sizing,
   docs/research/b21-three-four-players.md: the native base names ONE joined player in ~4150 places over 167 session2
   files and the tunnel has no player index; first a decomp read of whether the game's server takes a third login at
-  all, after the release; the rewrite after that is the owner's call.)
+  all, after the release; the rewrite after that is the owner's call.) (2026-12-03 step 1 from the native base's own
+  server research: probably yes on the server's side -- the MMO server's users, sessions and field user list take N
+  users, and the field's one-user cap is already passed for user 2 by an insert that works for more; the limit is in
+  the mod. Unproven: a third login never ran, parts of the login are in Denuvo's VM. A cheap proof: a test-only third
+  login on the host's server, no third game. The doc's "Step 1" section.)
 - [ ] **B22 — Release**: package, two-copy regression, the user's OK (GPL native code), GitHub and Discord.
   - [~] **B22a — Save protection and installer (Plitos, required for the release; user 2026-11-08: "add this part to
     our final package by the time you release it").** The installer reuses an existing Ultimate ASI Loader (e.g.

@@ -1262,6 +1262,14 @@ Read / Grep / Glob only; a wanted command goes on the after-the-chain list (see 
 command goes on a list"). If one slips through, write it in PROGRESS with the time so that run's timing is read
 with it in mind.
 
+## A chain's arguments: copy the last pass's whole command (2026-12-03, pp81)
+What happened: pp81 was started as `chain_1202d.sh pp81` with no step list. The script takes the steps after the
+pass name, so it built, tested and packaged, then ran an empty pass and exited at 12:48; I had planned around ~4.5 h
+and only learned it from the end notification. Rule: before starting a pass, read the chain's usage line and copy the
+last pass's full command from PROGRESS (pp80: the 32 steps in order); a pass that ends within minutes is a failed
+start, not a result. Twice the same day a no-op shell call also went out right after a chain started (12:47, 12:50):
+the "no shell while a chain runs" rule starts the moment the background call returns.
+
 ## Glob for a test script's name before writing it: the letters are reused (2026-12-03, cs137d)
 What happened: a new dye probe was written as cs137d.sh (the next free letter in memory after cs137a-c), but
 cs137d.sh already existed: it had run on 2 Dec (the pad A sweep) and its result is in PROGRESS. The Write replaced

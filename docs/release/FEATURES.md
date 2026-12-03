@@ -1,10 +1,10 @@
 # Crimson Desert Seamless Co-op+ (alpha): features of the shared world
 
-Two-player co-op for Crimson Desert on Steam, game version 1.0.0.3840, in ONE shared world: the host's game runs the
+Two-player co-op for Crimson Desert on Steam, game version 1.0.0.3850, in ONE shared world: the host's game runs the
 world and the friend joins it with their own character. Unofficial fan mod, built on Crimson Desert Multiplayer by
 ByJunter (its NativeServer shared world) and its port by nouzert1. The player's guide is the package's README.txt
 (source: `kit/coopplus/README-shared-world.txt`); this page is the short list with what each status rests on.
-Updated 2026-11-22 (build 677c87bb).
+Updated 2026-12-03 (build adc8a614).
 
 **How to read the Status column**
 - **Works:** checked in the game by the release checklist (two copies of the game on one PC, Nvidia). A report from
@@ -35,6 +35,8 @@ Updated 2026-11-22 (build 677c87bb).
 | Doors of a building the friend reached first open for both | Works (new in 677c87bb) |
 | Shared enemies: both hit and kill the same ones; an enemy fights the player who fights it; ~1.5x enemy health with a friend | Works |
 | Items in the world each player can take once (plants, ore, chests, bodies' loot), shares kept at the chest | Works |
+| ... and kept across sessions: a chest or body keeps the other's share after you quit and continue | Works (on by default since dea6fd3b) |
+| World objects (trees, windows, a fishing spot's fish) stay put when both players are near: no removing and rebuilding each other's | Works (fixed in adc8a614, cs153t: 0 rebuilds; was likely the "doubled tree") |
 | Each player's own quests and story in the shared world | Works |
 | Shared quest credit (a step you are both on is done for both) | On by default since 2026-12-02 (the owner's call); shown working (cs93) |
 | Story scenes together: a story scene waits for both, then each game plays it | On by default (2026-12-02): the first scene of a step works and each story person stands once on each screen (cs151g); scenes that start from a talk do not wait yet |
@@ -58,6 +60,7 @@ Updated 2026-11-22 (build 677c87bb).
 | Chat and quick messages with map pins | Works |
 | Group photos (the game's photo mode shows the friend; Co-op+ labels hide) | Works |
 | Partner sounds: swings and footsteps heard | Works (voices being checked) |
+| Voice chat through Steam, push-to-talk or open mic | Off by default; built and tried with a test tone only (needs two players) |
 
 ## Challenges
 
@@ -70,13 +73,14 @@ Updated 2026-11-22 (build 677c87bb).
 | Hunting contest | Works (cs105, shared world: the invite, the round, the host's kills in the kill feed, the same result on both games; the joined player's own kills were not scripted: a tester's check) |
 | Fishing contest | Not in the shared world yet: the joined player's fishing does not work there |
 | Arm wrestling at an inn's table against the townsfolk, for each player (the fee and the prize their own) | Works (cs103, shared world: a loss, Play Again, a win, Back, then the host's match) |
-| Arm wrestling against each other (each at a table, one shared bar; the first waits up to a minute) | Built 2026-12-02, being tested (cs150) |
+| Arm wrestling against each other (the same inn table on each game, one shared bar; the second sits once the first's bar is up, the first waits up to a minute) | Works (the checklist's versus step since pp80: both in a match, one bar, the same winner on both games) |
 | The game's other minigames against each other | Not yet |
 
 ## Not yet / known issues
 
-Mining with the hand drill and fishing as the joined player; the host's armour dye on the friend's screen; a tree the
-friend cuts can show twice for the host; taming a wild horse as the friend (its last step can fail; a new fix is in,
+Mining with the hand drill and fishing as the joined player (far from the host the fish never come: the game starts a
+fishing spot only around the host); the host's armour dye on the friend's screen; a tree the friend cuts showing
+twice for the host (likely fixed with the world objects in adc8a614: testers asked); taming a wild horse as the friend (its last step can fail; a new fix is in,
 untested on a real taming); the friend's trip to the host waits while the host's game is not answering (seen once on
 a host PC); places that exist only in one player's story (the prologue's Abyss island: the joined player cannot follow
 the host there; a trip there takes them back with a note instead of a fall through the world); arm wrestling in solo

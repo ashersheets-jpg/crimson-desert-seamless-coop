@@ -196,6 +196,22 @@ two_player_checks() {  # [round]: "2" = the harness's second round of restarts (
     local e; e=$(unknown_errs $N/$NAME.$r.log | grep -c .)
     [ "${e:-0}" -eq 0 ] && ok "$r: native log: no error line outside the known set" || { bad "$r: native log: $e unknown error line(s):"; unknown_errs $N/$NAME.$r.log | cut -d']' -f3- | cut -c1-170 | sort | uniq -c | head -5 | sed 's/^/          /' >> "$R"; }
   done
+  # 2026-12-03 (cs153q-cs153t): the on-demand tug of war -- each player's client removed (2444) the world objects the
+  # other's client had made (trees, windows, a fishing spot's summoner) and the server obeyed, ~every 20 s once both
+  # were near. Native ondemand_owner=1 (the host, a release default since adc8a61) keeps each object's maker and skips
+  # the other client's removal. The ON line says "NOT checked (its hook refused)" instead of "is skipped" when its key
+  # hook failed. The summary comes every 60 s while there is activity; pp81: in all 28 steps that reach the world.
+  local HN=$N/$NAME.host.log
+  has "$HN" "OnDemandOwner ON \(ondemand_owner=1\).* is skipped" "host: the on-demand owner rule is on (ondemand_owner=1)"
+  hasnot "$HN" "OnDemandOwner.*(not the game build|not the expected one|its hook refused|no owners without)" "host: the on-demand owner rule installed whole"
+  local os; os=$(grep -h "OnDemandOwner summary" "$HN" 2>/dev/null | tail -1)
+  if [ -n "$os" ]; then
+    echo "$os" | grep -qE "calls on another thread 0([^0-9]|$)" && ok "host: on-demand owner: every call on the server's thread" || bad "host: on-demand owner: calls on another thread   [$(echo "$os" | grep -o 'calls on another thread [0-9]*')]"
+    echo "$os" | grep -qE "odd Acks 0 bad 0 cut 0 not a player 0([^0-9]|$)" && ok "host: on-demand owner: every Ack read whole" || bad "host: on-demand owner: odd, unread or cut Acks   [$(echo "$os" | grep -o 'odd Acks.*not a player [0-9]*')]"
+    info "on-demand owner: $(echo "$os" | grep -oE 'unspawn keys [0-9]+.*user 2 [0-9]+\)' | cut -c1-200)"
+  else
+    info "on-demand owner: no summary line (no on-demand activity, or the step ended within its first minute)"
+  fi
   info "screenshots to LOOK AT: $(cd $N/shots && ls $NAME-*.png 2>/dev/null | tr '\n' ' ')"
 }
 

@@ -7,5 +7,7 @@ these, short, at the end of that post. Each answers a roadmap item we cannot che
    OTHER player walk in too, or is it still closed for them until they reload?
 3. (T47 voice chat, once it is in a build) Voice chat uses Steam's own voice: did your friend hear you, and was it
    too loud / too quiet / choppy? Settings: Co-op Settings -> Session -> Voice chat.
+(2026-12-03: 1 goes into the adc8a614 post, with "tell us if you still see a doubled or flickering object, and
+where" for the tug-of-war fix and "tell us if you hear each other" for voice.)
 4. (B18 combat) When one of you sets an enemy on fire, freezes it or knocks it down, does the OTHER player see the
    same thing on that enemy at the same moment? (Knockback and lock-on get a one-PC look in cs161; effects cannot.)

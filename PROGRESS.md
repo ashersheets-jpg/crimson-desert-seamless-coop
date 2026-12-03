@@ -13403,4 +13403,51 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   the world normal (bandits fighting).
 - 12:50 ondemand_owner=1 is a host default now (layer native_mode_text.h + its test); CHANGELOG "next build": the
   fix, and fishing far from the host as known (gimmick_handoff stays off). Built: native 95 run / 14 old failing,
-  layer all passed.
+  layer all passed. Committed adc8a61, pushed. RebootRequired / RebootPending no (12:46).
+- 12:46 started: chain_1202d.sh pp81 (build, unit tests, package = adc8a61's id, the 32-step pass; ~4.5 h; output
+  build/native/chain_1203m.out). Contents vs the posted dea6fd3b: the voice retry, GuestDiag's slow-run detail,
+  ondemand_owner=1 (host), FrameProbe additions (off by default), gimmick_handoff (off by default).
+  SLIP: one no-op shell call (`echo noop`) at ~12:47:0x, during pp81's build phase (no game running yet); the rule
+  is no shell at all once a chain runs.
+- 12:48 chain_1203m ended after the package (adc8a614, 12:48) with NO steps run: chain_1202d.sh takes the step list
+  after the pass name and I passed none (run_pp.sh then ran an empty pass). Build / unit tests / package were fine.
+  12:50 pp81 restarted with run_pp.sh directly on adc8a614 (same package, no rebuild), pp80's 32 steps in order
+  (static real fresh xess fsr latehook display lowsave stall fall chest revive loot crime leave shop armwrest versus
+  door farfight farfight2 newsave solostart mounts mountfight nosave retry stuck mismatch u2revive hostrevive
+  lagrun); output build/native/chain_1203n.out; RebootRequired / RebootPending no, no set-aside world (12:49).
+  Lesson: a chain's usage line lists its arguments; copy the last pass's full command (its step list) from PROGRESS.
+  SLIP: one no-op shell call (`echo placeholder`) at ~12:50:5x, in pp81's first step (static); read static's timing
+  with it in mind.
+- 12:5x-13:1x static during pp81 (Read / Grep / Write / Edit only):
+  * Discord (JS read ~12:55): nothing new since Brycecco's 09:52 (Sunday testing); only #general marked unread.
+  * The post for this build drafted: docs/release/shared-world-playtest/download-adc8a614-draft.txt (CHECKLIST to fill).
+  * The tug of war's checks drafted for two_player_checks (scratchpad odo_checks_draft.txt: the rule on, installed
+    whole, its summary's thread / Ack counters, the skips as info); applied after the post, tried with JUDGE_ONLY on
+    pp81's files first.
+  * Roadmap row a06 corrected: trigger_share was tested (cs153l-m) and stays off; far-from-host places are research.
+  * B21 step 1 answered from the native base's own server research (segunda-sesion.md, opcion-d-campo-compartido.md):
+    probably yes on the server's side (N users / sessions, the field's user list; the one-user cap already passed for
+    user 2 by an insert that works for more). docs/research/b21-three-four-players.md "Step 1"; ROADMAP B21.
+  * T23: the layer's dev script gets "gimmicks [radius]" (dev_script.cpp, not built yet: every loaded world actor in
+    range that is not a person / mount / vehicle, type / key / variant / place), build/native/cs162.sh (both players
+    list them at the chest spot and in Hernand, shots) + gimcmp.py (the two games' lists compared place by place).
+    Built and run after the post (a layer change makes a new package).
+  * After-chain list: scratchpad after_pp81.txt (also the cs153q summoner's two loads, byte-diffed: load2005diff.py).
+- 17:28 pp81 DONE on adc8a614 (build/native/chain_1203n.out, prepost-pp81.txt): 1760 pass, 0 fail, all 32 steps;
+  SAVES OK and user install restored 5/5 on every step (newsave's second game too). The on-demand owner rule
+  (ondemand_owner=1, host): the ON line, no install-failure line, and the last summary "odd Acks 0 bad 0 cut 0 not a
+  player 0 ... calls on another thread 0" in all 28 steps that reach the world (display / mismatch / nosave: no world,
+  no summary). Removals skipped (the tug of war it stops): fresh / xess / fsr / latehook / retry / newsavec 0 (the
+  players stay apart), the rest 2-269 (farfight 269, armwrest 245, hostrevive 198, revive 181, ...). So a dedicated
+  tug-of-war step is not needed: the two-player checks cover it.
+- 17:31 POSTED 0.1.0-alpha+adc8a614 (game 1.0.0.3850) in #download-here (message 1578176911815876668, both zips,
+  sha256 = dist's; Brycecco + Arcticwolf tagged; text docs/release/shared-world-playtest/download-adc8a614.txt, 1753
+  characters: the world-objects fix, the voice retry, still open, the partner-voices question). Discord read first
+  (#general: only a join message since Brycecco's 09:55 "Good to go ... Sunday"); a DM from "Perc 30" (not a known
+  tester) and Noah's DM left unopened. Same method as dea6fd3b (loopback staging page, window.name cleared after,
+  the server stopped). CHANGELOG: the posted section.
+- 17:35 test kit: two_player_checks (tools/prepost.sh) checks the host's on-demand owner rule in every two-player step
+  (the ON line "is skipped", no install-failure line, the last summary's "calls on another thread 0" and "odd Acks 0
+  bad 0 cut 0 not a player 0"; the skips as INFO). JUDGE_ONLY on pp81 fresh / armwrest / newsave(+c) / retry / stuck /
+  lagrun: all PASS (the report restored after); on pp80-fresh (dea6fd3b, no rule): the ON check FAILs as it should.
+  Not a fix of a failed step: it starts counting from the next pass. RELEASE-CHECKLIST.md says so.
