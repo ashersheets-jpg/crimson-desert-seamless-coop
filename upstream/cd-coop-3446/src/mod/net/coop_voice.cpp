@@ -43,7 +43,17 @@ struct SteamVoice {
     bool failed = false;    // an exception in Steam: voice off until the next start
 };
 
-// Every call into Steam goes through these (steam_transport.cpp): an exception in there disables voice instead of
+// The last exception caught around a Steam call (steam_fail logs it). Under g_mu like every Steam call.
+DWORD g_exc_code = 0;
+uintptr_t g_exc_addr = 0;
+int keep_exception(EXCEPTION_POINTERS* ep) {
+    const EXCEPTION_RECORD* r = ep ? ep->ExceptionRecord : nullptr;
+    g_exc_code = r ? r->ExceptionCode : 0;
+    g_exc_addr = r ? reinterpret_cast<uintptr_t>(r->ExceptionAddress) : 0;
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+// Every call into Steam goes through these (steam_transport.cpp): an exception in there pauses voice instead of
 // crashing the game.
 template <class R, class... P, class... A>
 bool call(R& out, R (*fn)(P...), A... args) {
@@ -51,7 +61,7 @@ bool call(R& out, R (*fn)(P...), A... args) {
     __try {
         out = fn(args...);
         return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } __except (keep_exception(GetExceptionInformation())) {
         return false;
     }
 }
@@ -61,7 +71,7 @@ bool call_void(void (*fn)(P...), A... args) {
     __try {
         fn(args...);
         return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } __except (keep_exception(GetExceptionInformation())) {
         return false;
     }
 }
@@ -105,8 +115,32 @@ uint32_t g_last_frame_ms = 0;
 uint32_t g_received = 0, g_played_samples = 0, g_dropped_late = 0, g_dropped_full = 0, g_bad = 0;
 uint32_t g_report_at = 0;
 
+// An exception in Steam: voice pauses and tries again kRetryMs later, at most kMaxRetries times per start (cs158a:
+// one GetAvailableVoice exception 0.8 s after recording began, none in the next launch).
+constexpr uint32_t kRetryMs = 10000;
+constexpr int kMaxRetries = 3;
+uint32_t g_failed_at = 0;
+int g_failures = 0;
+
+void steam_fail(const char* what) {
+    g_steam.failed = true;
+    g_recording = false;
+    g_failed_at = now_ms();
+    ++g_failures;
+    const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleW(L"steam_api64.dll"));
+    log::error("Voice: exception 0x{:08X} in Steam's {} at 0x{:X} (steam_api64 at 0x{:X}){}", static_cast<uint32_t>(g_exc_code),
+               what, g_exc_addr, base,
+               g_failures <= kMaxRetries ? "; voice tries again in 10 s" : "; voice off until the next start");
+}
+
 bool steam_ready() {
     SteamVoice& s = g_steam;
+    if (s.failed && !s.missing && g_failures <= kMaxRetries &&
+        static_cast<int32_t>(now_ms() - g_failed_at) >= static_cast<int32_t>(kRetryMs)) {
+        s.failed = false;
+        s.usr = nullptr;  // asked for again
+        log::info("Voice: trying Steam's voice again ({} of {})", g_failures, kMaxRetries);
+    }
     if (s.failed || s.missing) return false;
     if (!s.resolved) {
         s.resolved = true;
@@ -136,15 +170,13 @@ bool steam_ready() {
     if (!s.usr) {
         int32_t hu = 0;
         if (!call(hu, s.hsteam_user)) {
-            s.failed = true;
-            log::error("Voice: exception in SteamAPI_GetHSteamUser; voice off");
+            steam_fail("GetHSteamUser");
             return false;
         }
         if (hu == 0) return false;  // the game has not started Steam yet
         void* u = nullptr;
         if (!call(u, s.user)) {
-            s.failed = true;
-            log::error("Voice: exception in SteamUser(); voice off");
+            steam_fail("SteamUser()");
             return false;
         }
         if (!u) return false;
@@ -153,11 +185,6 @@ bool steam_ready() {
     return true;
 }
 
-void steam_fail(const char* what) {
-    g_steam.failed = true;
-    g_recording = false;
-    log::error("Voice: exception in Steam's {}; voice off until the next start", what);
-}
 
 // ---------------------------------------------------------------- playback
 bool player_ready() {

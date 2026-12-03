@@ -1,0 +1,18 @@
+**Update: shared world playtest 0.1.0-alpha+dea6fd3b, for game 1.0.0.3850**
+Use this instead of b69a323e; **both players need this build**.
+
+- **Crash fixes**: the joined player's game after the host traveled far; a rare host crash at a shop.
+- **Arm wrestling against each other (new).** Hold R on your friend, pick Arm wrestling, sit at the same table. If your friend is still sitting down, wait for their bar, then press Participate again. One shared bar: whoever mashes faster wins (pad: hold A, mash X).
+- **Story scenes together, now on by default**: a scene waits for both of you; story people no longer show twice.
+- **Shared quest credit, now on by default**: a step you both have counts for both (both can be turned off in Co-op Settings > Saves & Story).
+- **Loot each your own, across sessions**: a chest or body keeps the other's share after you quit and continue.
+- **Shared knowledge (new)**: what one of you learns, the other learns too.
+- **Voice chat (new, off by default)**: Co-op Settings > Session > Voice chat; push-to-talk: `PushToTalk=CapsLock` under [keys] in coopplus.ini. Tested only with a test tone.
+- Still open: church windows and fishing for the joined player; after the dye vendor's screen the joined player may be stuck (**open and close the menu**).
+
+Tested with two copies of the game on one PC (Nvidia): the full checklist on 3850 (pp80: 32 steps, 1758 checks passed; its 2 failures passed on the re-run with the smoke steps). Not tested: two PCs over Steam, AMD / Intel cards, long sessions.
+
+- `...dea6fd3b-shared-world.zip`: the one you want. Run its installer with the game closed.
+- `...-shared-world-mod-manager.zip`: only for manual / Vortex / MO2 installs.
+
+<@816395856902357032> <@535093164910968833> tell us in <#1567319198206525450> how it goes, with the report zip from **both** players (close the game, run **Diagnose Co-op+.cmd**).

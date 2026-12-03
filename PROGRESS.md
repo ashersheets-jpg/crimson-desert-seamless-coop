@@ -13052,3 +13052,67 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
 - 07:44 chain_1203a done. build/ is not in git, so the overwritten cs137d.sh could not be put back: it is now a note
   pointing at cs137d.args / cs137d.out / this file (2 Dec 12:52) and at cs137f.sh. tools/known-warnings.txt: the
   GuestDiag worker line (OPEN, rare). RebootRequired: no. 07:48 pp80b (armwrest farfight on dea6fd3b) started.
+- 08:07 pp80b: armwrest 64 / 0, farfight 61 / 0 (the joined player alive and fighting 103 m from the host this time).
+  Smoke (rule 2: a test-kit-only fix): fresh 57 / 0, solostart 63 / 0; static 11 / 1, the one failure being the
+  uncommitted tools/known-warnings.txt itself: committed (4786209), static re-run as pp80c 12 / 0. SAVES OK and 5/5
+  on every step. My slip at 07:5x: one no-op shell call (echo) while pp80b's game ran (the rule: none at all).
+- 08:30 POSTED 0.1.0-alpha+dea6fd3b (game 1.0.0.3850) in #download-here (message 1578040748253642793, both zips,
+  sha256 = dist's; Brycecco + Arcticwolf tagged; text docs/release/shared-world-playtest/download-dea6fd3b.txt, 1882
+  characters; the draft trimmed to fit). Discord read first: nothing new in #play-testing-feedback since 26 Nov, the
+  server had no unread; Noah's DM unopened. How: the loopback staging page (window.name, cleared after; the server
+  stopped), the composer's file input, a synthetic paste, Enter. CHANGELOG: the posted section.
+- 08:31 applied (not built): the layer's voice retry (coop_voice.cpp: an exception in Steam's voice pauses it, retried
+  10 s later up to 3 times, its code / address logged) and the native's GuestDiag slow-run line naming its slowest
+  tick (guest_diag_worker.cpp; the warning's first 60 characters unchanged). Then chain_1203b.sh on dea6fd3b:
+  cs153h (fishing with the host at the dock), cs161b (B18 host lock-on), cs137f (dye input), cs156e (B07 Knowledge
+  rows + Map).
+- 08:40 cs153h (SAVES OK, 5/5, both alive): the host teleported to the dock at 08:38:02 (arrived 08:38:04). Its client
+  ran 4 frame events on 0xB01003DB and 4 on 0xB01004FE (not cs153f's 0xB01004A8: the dock has several summoners), and
+  the server took 8 summons 2594 from the host's client (08:38:14-08:38:37) plus bites 2304 on 0xB010037x (the dock's
+  NPC fishermen, run by the host's client). THE JOINED PLAYER'S CLIENT RAN THE SAME 8 (08:38:04.872, 2 s after the
+  HOST arrived; 0 runs in the 3 minutes it stood there alone), all stopped by the controller check (controller the
+  host). So the summoner fires on every client when its CONTROLLER's character arrives, and only the controller's
+  client gets past the check: with the controller changed to the joined player, its own arrival should summon. Its
+  cast: NO BLUE in 27 steps, but for a test reason: the aim mark stayed on the dock's planks 2-3 m in front (a19, a25)
+  while a fish swam ~10 m out (visible in a07 / a19 / a25). Fix written (native, unbuilt): the GIMMICK RULE in
+  ai_handoff ([session2] gimmick_handoff = 0 | probe | 1, host; ai_handoff.h): a world gimmick (type 7, no owner) with
+  the host > 60 m away and the joined player <= 50 m goes to the joined player (server +0x90 and the private 2660
+  notice to both games; no AI steps, never the game's own 2660), back with the host <= 30 m and the joined player
+  > 60 m, and every one it moved goes back at the joined player's leave / load. FrameProbe's server line now gives a
+  summon's place (the 2594's float3). cs153i.sh (written): the rule on, the host far, the joined player camp -> dock
+  -> camp -> dock (an arrival with control), rodaim with 8 pitch steps.
+- 08:49 cs161b (B18, the HOST's side; SAVES OK, 5/5, both alive at the end): the host's lock-on (D-pad Down at
+  08:47:57) put its marker on a bandit (h1b: the reticle on the "Bleed Bandit", the joined player's "Guest" tag apart
+  from it, 1 m from the host), never on the friend; the host's kill feed took down 2 enemies (08:48:12), the joined
+  player's 5 after its own lock-on (08:48:22). The host was downed at 08:48:28 among the woken bandits (the joined
+  player's g1: "Host: Badly hurt"). With cs161 (the joined player's side: its marker on a bandit, knockdown, Bleed,
+  Assassinate), B18's lock-on and knockback are seen for both players; status effects stay a tester question.
+- 08:52 an independent read-only review of the gimmick rule (LESSONS: a server-thread control change gets one before
+  its first build) found 2 real gaps and 7 smaller ones; applied (native, unbuilt): (1) tell() now returns whether the
+  joined player's notice was queued (server_push_extra refuses over half the queue's budget); the rule tells the
+  joined player first and UNDOES the server write when it was not queued (no gimmick run by nobody / by both);
+  (2) never a gimmick within 4 m of the joined player (docked to its character: rod, grapple; the default
+  docked_gimmicks=0 leaves them the host's), nor one that moved > 0.5 m between its two checks (docked to an NPC /
+  cart); (3) the hand-back at 50 m too (at 30 m the host would already be inside the summoner's area: the same bug on
+  the host's side); (4) the sweep keeps entries whose write failed (re-armed, at most 5 failing sweeps), drops only
+  those the server no longer lists with that controller, and the 20000 clear became a prune to the entries still with
+  the joined player; (5) the candidates (with their first position) are cleared when the rules stop, as the NPC
+  rule's; (6) the NPC departure sweep runs only with an NPC rule on; (7) the client writes the controller even before
+  it knows its own user; the summary names candidates / undone / with the joined player now; FrameProbe's server
+  lines have a budget per kind and sender. Left as is: the extra scan over the server's actor list once a second (a
+  few ms in dense places; to merge into scan() if the checklist's timing warnings show it).
+- 08:59 cs137f (the dye vendor, the HOST, keyboard and pad; SAVES OK, 5/5, both alive): after cs137's sweep (R at 12
+  headings, "nothing taken by the server") the host faces the dye seller with "R Dye" on screen (cs137f-ha). R held
+  3.5 s opened nothing (hr); a neutral pad report switched the glyphs (hp), and the prompt then reads "(A) Dye"
+  (cs137f-hy): the dye's pad button is A, which neither cs137f (Y / X, tapped and held: held walked the character off
+  the stall, hyh / hxh) nor cs137d (the joined player's sweep, which ended on the table's "X Buy" item, not on the
+  seller) pressed while facing the seller. UiPause shows only the Esc menu. cs137g.sh (new, in chain c): the same
+  sweep, then pad A tapped / held 1.5 s facing the seller, Esc twice, W held (can the host move after it?). If A opens
+  the screen the next run gives the joined player the same steps (Borque's input loss after the dye screen).
+  Slip: one `echo` shell call at 09:01 while cs156e ran (harmless, but the rule is no shell at all during a test).
+- 09:08 cs156e (B07, the Knowledge page row by row; SAVES OK, 5/5, both alive) and chain b done. The rows, a shot per
+  D-pad Down: People, Factions, ..., Mounts, Adventure (k07), Collectibles, Crafting Manuals (k11: Dyes 1/50), Quests,
+  then MEMORY FRAGMENTS at 13 Downs (k13: Hernand 8/65, Delesyia 1/30, BOSSES 4/71), a "???" row last. So the
+  guides' path is real: Journal > Knowledge > Memory Fragments > Bosses. The map shots missed (the 2nd LB landed on
+  Inventory). cs156f.sh (new, in chain c): the same path, Right x2 to Bosses, A, a shot after each of 6 Downs (the
+  names, which are beaten, where each fragment lies), A on the first, B x5. Then a rematch in co-op at the nearest.

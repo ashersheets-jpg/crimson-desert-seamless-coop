@@ -6,6 +6,18 @@ One world for both players, on the native shared-world base. Tested with two cop
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
 Next build (not posted yet):
+- **Voice chat keeps going after a Steam error**: an exception inside Steam's voice calls pauses voice and tries
+  again 10 s later (at most 3 times a session) instead of turning it off until the next start, and the log names the
+  exception's code and place (cs158a: the joined player's voice stopped for good 0.8 s after it began).
+- (In testing, off until cs153i passes) **Fishing far from the host**: the dock's fish are summoned by world objects
+  that run only on their controller's game when that player arrives, and every world object is the host's (cs153h:
+  the joined player's game reached the dock's summoners only when the host arrived, and stopped them). A world object
+  near the joined player with the host more than 60 m away now runs on the joined player's game (native
+  `gimmick_handoff`), and goes back to the host's game when the host returns or the friend leaves.
+
+Posted 2026-12-03 08:30 as 0.1.0-alpha+dea6fd3b, for game 1.0.0.3850 (checklist pp80: all 32 steps, 1758 checks
+passed; its 2 failures -- a new kind of diagnostics warning, now listed in tools/known-warnings.txt, and the friend
+dying before its kill in farfight -- passed on the re-run pp80b with the smoke steps, 257 / 0; one PC):
 - **The joined player's crash a few seconds after the host traveled far, second form** (3850, exe+0x473158, cs150a):
   the same mesh update list, at its grow (a garbage entry copied into the new slot); a guard nulls that slot and lets
   the game go on, both roles (native b1e4a1a). b69a323e has this crash path.
