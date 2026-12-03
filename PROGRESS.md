@@ -13156,12 +13156,12 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   check), and red-hooded bandits fought the host from 09:28:2x (AntiGrief tallies: NPC>host 27 blows from the host's
   client, 4 from the joined player's, from 0xB0100349 / 0391 / 0395 / 0396 / 00D2 / 0390 / 0397) until it was down at
   09:30:08; the joined player stood at 300 / 300 on the rock with NO ROD in hand (a18: the bow on its back), so no
-  cast. Corrections to the morning's reading: the "bites 2304 / 2526" were those bandits' InteractionDoStep (the same
-  keys as the blows), and the summons at the dock are most likely the bandit reinforcements, not fish: the fish theory
-  for the summoners is withdrawn. What still stands: far from the host nobody evaluates the place's triggers (cs153i:
-  0 summoner runs on either game with the gimmicks handed over), which is a world-events gap of its own (ambushes,
-  reinforcements) and may or may not be fishing's. Next for fishing: a control away from the bandits (the joined
-  player's mark over water with the host beside it, then far), not more runs at this dock.
+  cast. Correction to the morning's reading: the "bites 2304 / 2526" were those bandits' InteractionDoStep (the same
+  keys as the blows), not bites. (10:05 second look: the summons' place (-10225.2, 535.5, -4002.0) is IN THE WATER, y
+  535.5 the water's level with the bank at 537, and cs153h saw a fish swim after the same kind of summons: so they are
+  most likely the fish after all; the bandits are the camp's own blockade (2026-11-05: "the bandits blockade it in the
+  test save"), which wakes on the host's arrival (cs161 / cs161b too).) Far from the host nobody evaluates the place's
+  triggers (cs153i: 0 summoner runs on either game with the gimmicks handed over).
   Slip: a third no-op shell call (~09:23, `echo x`) during cs153j's start.
 - 09:41 cs137g (the dye vendor, the HOST, pad A; SAVES OK, 5/5, both alive): the prompt reads "(A) Dye" (hp), but A
   tapped (ha / hA: the shot names collide on Windows, one file), tapped again (hA2: the sword drawn, the character a
@@ -13199,3 +13199,40 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   the level 'SplitHorn_Boss_Ibano_Start_Child2_Gimmick' (Kailok) loads in sector (-41, -17), the Hernand Farmhouse's
   (cs137g). Next for B07: the World Map's stars (cs156e's map shots missed) to place a fragment, then the host lights
   the lantern there with the joined player beside it: a reproducible boss fight for a10 (boss mechanics for two).
+- 09:53 built (next_batch_build: native 0 errors, 94 unit tests with only the 14 baseline names failing, layer tests
+  all pass), committed native b43998e, native-base synced (b5bff4a), outer 3ed9c16, pushed. RebootRequired /
+  RebootPending no. 09:54 chain_1203d started (package = 3ed9c16's id): cs153l (trigger_share alone, host far),
+  cs153k (+ the gimmick rule), cs156g (B07: the World Map).
+- 09:55 Discord: #general, Brycecco (09:52, tagged me): he and Arcticwolf will test on SUNDAY (6 Dec), still moving
+  in. Replied in #general tagging him (message 1578061773754597567): the newest build in #download-here when they
+  start (dea6fd3b now; a newer one posted there if it lands first), feedback and zips in #play-testing-feedback.
+  So the next post should be up before Sunday if the fishing / trigger work passes the full checklist.
+- 10:03 cs153l (trigger_share=1 ALONE, host 145 m away; SAVES OK, 5/5, both alive): TriggerShare WORKS AS A COPY:
+  the host's ChangeGamePlayTriggerStateAck 2544 (340 bytes, 67 triggers) and its 2794 (9 bytes) were replayed to the
+  joined player's character at each of its 4 entries (camp / dock teleports count as entries), 0 refused, 0 odd heads;
+  and THE JOINED PLAYER'S CLIENT NOW REPORTS TRIGGERS: FrameProbe's server count "trigger enter 2960 host's client 3
+  user 2 4" (0 from user 2 in every run before). But no summoner ran on either game (FrameProbe [guest] 0 runs, 0
+  summons) and the aim stayed a red X over open water in all 32 steps (a07: the rod out, "release LT at the designated
+  spot", the X on the water 8 m out): with the gimmicks still the host's (no gimmick rule here) nothing fires. 2026-11-05
+  (solo, the same river bank (-10217, -3986)): the mark turned BLUE there and a Bass was landed, so the spot is
+  fishable; the blue needs the summoned fish. cs153k (running: trigger_share + the gimmick rule) is the pair.
+- 10:12 cs153k (trigger_share=1 + gimmick_handoff=1, host far; SAVES OK, 5/5, both alive): STILL NO FISH. Both
+  mechanisms worked as mechanisms: the 2544 (67 triggers) + 2794 replayed at each of the 4 entries, 0 refused; the
+  gimmick rule handed 174 world gimmicks to the joined player's game (0 failed, 0 undone, 0 back); user 2 again sent
+  4 trigger enters 2960 (the host's client 3). But 0 frame-event runs on either game, 0 summons, rodaim 32 steps no
+  blue. So neither the trigger states of the host's load nor the gimmicks' control make the dock's summoners fire
+  for the joined player. The same 4 / 3 counts as cs153l (camp and dock alike) suggest the 2960s are not the dock's.
+  Opcodes checked against build/port3850/troc_3840_3850.csv: 3010 = GimmickExecuteSummonCharacterFrameEventReq, 2526 =
+  InteractionDoStepReq on 3850 (2594 / 2304 are other packets there, so only the old labels were wrong, the filter
+  was right). Native (unbuilt): FrameProbe's server line now names each 2960's actor, trigger and enter / leave (the
+  first 16 per sender); TriggerShare logs the trigger keys + states of the host's first 2544s. cs153m.sh (new): the
+  joined player alone at the dock ~45 s, then the host beside it (its 2960s and the summoners at its arrival), then
+  the joined player's rod with the host near: which trigger key the dock's arrival is, and whether the joined
+  player's client ever reports it.
+- 10:21 cs156g (B07, the host's World Map; SAVES OK, 5/5, both alive; chain d done): Start + LB opens the Map
+  (m0/m1, centred on the host at Hernand); its filter tabs are All / Quests / Environment / Factions / Trade (LT / RT
+  move between them: m2 = Environment, small icons only, m3 = Factions); NO fragment / lantern star at this zoom on any
+  tab, and B closed it cleanly (z). The other leads: the map's "Filters/Search" (bottom left), or Kailok's arena: his
+  level 'SplitHorn_Boss_Ibano_Start_Child2_Gimmick' loaded at 09:38:34 in cs137g with the host at (-10403, 531,
+  -4070), the dye vendor's street in Hernand, so his start area streams in there (within a few hundred m). B07 parked
+  behind fishing.
