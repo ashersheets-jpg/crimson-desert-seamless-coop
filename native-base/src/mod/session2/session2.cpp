@@ -65,6 +65,7 @@
 #include "mod/session2/npc_probe_client.h"
 #include "mod/session2/door_trace.h"
 #include "mod/session2/scene_level_share.h"
+#include "mod/session2/ondemand_owner.h"
 #include "mod/session2/enemy_damage_probe.h"
 #include "mod/session2/npc_action_probe.h"
 #include "mod/session2/observer_stage.h"
@@ -1496,6 +1497,14 @@ bool install(const Options& opt) {
             log::warn("Session2: scene_level_share needs create_session=1; off");
         } else {
             scene_level_share_start(lc.s2_scene_level_share, lc.s2_guest);
+        }
+    }
+    // Co-op+ 2026-12-03 (ondemand_owner.h): an on-demand gimmick is unspawned only by the client that spawned it.
+    if (key_on(lc.s2_ondemand_owner)) {
+        if (!opt.create_session) {
+            log::warn("Session2: ondemand_owner needs create_session=1; off");
+        } else {
+            ondemand_owner_start(lc.s2_ondemand_owner, lc.s2_guest);
         }
     }
     // S46 phases 1 and 2 (research/s25/s46-tenderos.md): the probes of the trade chain, U2-c and R0 (the host's server).

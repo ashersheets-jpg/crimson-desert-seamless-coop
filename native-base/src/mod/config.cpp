@@ -405,6 +405,7 @@ Config load_config(const std::wstring& ini_path) {
     c.s2_npc_category_share = read_uint(ini_path, L"session2", L"npc_category_share", 1) != 0;
     c.s2_guest_condition_subject_host = read_uint(ini_path, L"session2", L"guest_condition_subject_host", 0) != 0;
     c.s2_scene_level_share = narrow(read_string(ini_path, L"session2", L"scene_level_share", "0"));
+    c.s2_ondemand_owner = narrow(read_string(ini_path, L"session2", L"ondemand_owner", "0"));
     c.s2_user2_road_control = narrow(read_string(ini_path, L"session2", L"user2_road_control", "0"));
     c.s2_user2_road_carts = narrow(read_string(ini_path, L"session2", L"user2_road_carts", "0"));
     // S35 fase A (docs/research/s25/s35-fase-a.md).
