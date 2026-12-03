@@ -689,6 +689,9 @@ struct Config {
     // marks the SceneLevel ready (owner gate 0x283044D); B: a 2834 delete of a level the other user still has loaded is
     // skipped (0x2829E60). 0: nothing installed; probe: measures only.
     std::string s2_scene_level_share = "0";
+    // Co-op+ 2026-12-03 (ondemand_owner.h), HOST: ondemand_owner = 0 | probe | 1. An on-demand gimmick one player's
+    // client spawned (2481) is not unspawned by the other player's client's 2444 (the tug of war of cs153q / cs153s).
+    std::string s2_ondemand_owner = "0";
     // S38 fase C, HOST (docs/research/s25/s38-fase-c.md): user2_road_control = 0 | probe | 1. Los viajeros del
     // AutoSpawnRoadReq 2550 del invitado (raíz y caravana entera, tipos 3/5/6) nacen con el usuario 2 como controlador
     // (1) o sólo se mide (probe). 1 sólo con npc_activation=1, observer_hold=1 y publication_gate=1 (si no, probe). En

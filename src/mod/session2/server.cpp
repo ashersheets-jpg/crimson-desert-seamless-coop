@@ -31,6 +31,7 @@
 #include "mod/session2/frame_probe.h"
 #include "mod/session2/freeze_watchdog.h"
 #include "mod/session2/door_trace.h"
+#include "mod/session2/ondemand_owner.h"
 #include "mod/session2/scene_level_share.h"
 #include "mod/session2/child_hold.h"
 #include "mod/session2/clock_push.h"
@@ -846,6 +847,7 @@ void on_server_recv(safetyhook::Context& ctx) {
         observer_seq_copy_on_server_replaced();             // P8 S1 option A: its ledger and ids start again
         world_anchor_on_server_replaced();                  // the old server's fields are not ours to touch
         scene_level_share_on_server_replaced();             // S43: both users' loaded SceneLevels start again
+        ondemand_owner_on_server_replaced();                // the on-demand gimmicks' owners start again
     }
     // C4: a new guest epoch (server_begin_epoch) gets a session 2 of its own;
     // the old one stays as it is (never freed, never reused).

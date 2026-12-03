@@ -246,6 +246,7 @@ add_library(cdmp_mod SHARED
     src/mod/session2/enemy_damage_probe.cpp
     src/mod/session2/door_trace.cpp
     src/mod/session2/scene_level_share.cpp
+    src/mod/session2/ondemand_owner.cpp
     src/mod/session2/user2_stages.cpp
     src/mod/session2/user2_shops.cpp
     src/mod/session2/story_gate.cpp
@@ -887,6 +888,11 @@ add_executable(cdmp_tests_optd_scene_level_share tests/optd_scene_level_share_te
 cdmp_strict(cdmp_tests_optd_scene_level_share)
 target_link_libraries(cdmp_tests_optd_scene_level_share PRIVATE cdmp_common)
 add_test(NAME optd_scene_level_share COMMAND cdmp_tests_optd_scene_level_share)
+# Co-op+ 2026-12-03: ondemand_owner's pure logic (ondemand_owner_logic.h): the owner table and the unspawn decision.
+add_executable(cdmp_tests_optd_ondemand_owner tests/optd_ondemand_owner_tests.cpp)
+cdmp_strict(cdmp_tests_optd_ondemand_owner)
+target_link_libraries(cdmp_tests_optd_ondemand_owner PRIVATE cdmp_common)
+add_test(NAME optd_ondemand_owner COMMAND cdmp_tests_optd_ondemand_owner)
 # S44 (docs/research/s25/s44-escenas-del-anfitrion.md): guest_seq_foreign's pure logic (guest_seq_foreign_logic.h): the
 # 2661 and the handler's binding vector on captured bytes (rematch, shop, weather, item use, the guest's own), the
 # per-binding decision (only the owner, only another player, never an NPC nor this client's own), modes 0 / probe / 1,
