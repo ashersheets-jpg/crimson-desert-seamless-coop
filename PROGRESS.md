@@ -13368,3 +13368,24 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
     asked for it (an accepted 2481, or one refused because it already stands); a 2444 from one user drops only its
     own claim and the unspawn runs only when no other claim is left. Needs the 2444 handler's RE (actor key -> the
     object id) and an independent review before its first build (server thread).
+- 12:00-12:20 THE TUG OF WAR, RE and the fix (native, not built yet; an independent review runs first):
+  * Timing (cs153q / cs153r, the joined player first): a burst every ~20 s once both stand at the dock (277, 298,
+    319, 340 s), each burst a few flips per id; cs153s (the host first): two bursts at the two arrivals, then quiet.
+  * The client's UpdateOnDemandGimmickAck 2372 handler (TrocTrUpdateOnDemandGimmickAck vtable 0x5BAA6C0 slot 2 =
+    0xD36D30) reads u8 | u32 character key | u8 flag | n x 16-byte ids, finds the character and hands (flag, ids) to
+    the client's on-demand manager 0x89DF30, which jumps into protected code (.sxdata): why a client unspawns the
+    other's objects is not readable. It applies every Ack (its own and the other player's) the same way.
+  * The server's 2444 worker 0x2C06740 (only caller: the handler at 0x2DE89CA): per u32 key, the actor
+    (0x2EBAD50), type 7, its 16-byte id at [[actor+0x68]+0x30]+0x20, the on-demand object by id (0x1A94B00); the id
+    is queued for the Ack; groups (object+0x170, 12 bytes): the id leaves the group's in-use set [r13+0x238] and the
+    actor is removed only when the set is empty (then the group's other ids too, the loop at 0x2C067F2); any key
+    not found / not type 7 aborts the whole request with an error (the handler's Nak). After the loops ONE Ack
+    (flag 0, the queued ids) through the writer 0x2DC1C50, whose only other caller is the 2481 worker (flag 1).
+  * The fix, native ondemand_owner = 0 (default) | probe | 1, HOST (src/mod/session2/ondemand_owner.*, logic in
+    ondemand_owner_logic.h, tests optd_ondemand_owner): R = a mid hook at the Ack writer's entry (flag 1: each id's
+    owner = the requester's character key [rcx+0x60]; flag 0: forgotten); S = a mid hook in the key loop right
+    after the id lookup (0x2C06939, nop + cmp): when the OTHER player's client spawned that id, the key leaves
+    through the worker's own "group still in use" exit 0x2C06A56 (the lookup result destroyed, the handle released,
+    next key; r12 := r13+8 as on that path): no unspawn, no Ack for that id. Not found keys keep the game's error
+    path. The table follows user 2 (its ids forgotten when its key changes); no user 2 = every unspawn passes.
+  * Test ready: cs153t (cs153r again with the host's ondemand_owner=1; chain_1203l.sh).
