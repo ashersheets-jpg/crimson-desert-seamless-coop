@@ -343,7 +343,10 @@ void user2_shops_prepared(uintptr_t mgr, uint64_t seq_id, bool funcnpc, bool nam
     }
     p::Event e;
     e.v[0] = seq_id;
-    e.v[1] = funcnpc ? 1 : name_known ? 0 : 2;
+    // Co-op+ 2026-12-02 (pp79-lowsave / shop): 3 = a story scene (cd_seq_quest_*) of user 2's own quest manager
+    // (user2_stages_own_quest=1, Q1 / Q2: U-1 is not armed there) or let through by the quest allowance: by
+    // design, logged at INFO.
+    e.v[1] = funcnpc ? 1 : !name_known ? 2 : (quest && (user2_stages_own_quest_on() || user2_stages_quest_allowed())) ? 3 : 0;
     e.v[2] = result;
     e.v[3] = mgr;
     e.v[4] = hash;
@@ -491,6 +494,7 @@ std::string line_of(const p::Event& e) {
                                when, e.tid, v[3], v[0], static_cast<uint32_t>(v[4]),
                                v[1] == 1   ? "a cd_seq_funcnpc_* (its own shop scene: booked)"
                                : v[1] == 2 ? "its name could not be read (not judged)"
+                               : v[1] == 3 ? "a story scene of its own quest (own quest manager; by design)"
                                            : "NOT a shop scene",
                                v[2],
                                v[5] ? std::format(" | the host's manager has this resource alive too (its sequencer "

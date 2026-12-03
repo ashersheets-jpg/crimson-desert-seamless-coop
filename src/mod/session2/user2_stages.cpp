@@ -209,6 +209,10 @@ constexpr uint8_t kP2Bytes[] = {0x48, 0x8B, 0xCE, 0xE8, 0xF1, 0xE8, 0x0C, 0x00};
 std::atomic<int> g_p_said{0};
 std::atomic<bool> g_own_quest{false}, g_q1_on{false}, g_q2_on{false}, g_q3_on{false};
 std::atomic<uint64_t> g_q3_own{0}, g_q3_unreadable{0}, g_q3_host{0}, g_near_sched_skipped{0};
+// Co-op+ 2026-12-03 (pp79-farfight2): story mode's re-preparations by distance (story_reprep): the near-skip count
+// at the last arm, and the drains asked far / near.
+std::atomic<uint64_t> g_skip_at_arm{0}, g_story_far_drains{0}, g_story_near_drains{0};
+constexpr uint32_t kStoryNearCells = 4;  // elem_detour: an armed schedule element is not created under this distance
 constexpr uintptr_t kQ3 = 0x2339AAA;
 thread_local uint64_t t_q3_at = 0;
 constexpr uint8_t kQ3Bytes[] = {0x48, 0x8B, 0xF8, 0x48, 0x8D, 0x50, 0x08};  // mov rdi,rax ; lea rdx,[rax+8]
@@ -234,7 +238,8 @@ enum Req : uint8_t { kReqNone, kReqArm, kReqDrain };
 std::atomic<uint8_t> g_req{kReqNone};
 // Why a drain was asked / run (the lines say it).
 enum Cause : uint8_t {
-    kCauseDistance, kCauseField, kCauseLoad, kCauseLogout, kCauseLeftover, kCauseAbort, kCauseHostPrep, kCauseCount
+    kCauseDistance, kCauseField, kCauseLoad, kCauseLogout, kCauseLeftover, kCauseAbort, kCauseHostPrep,
+    kCauseStoryFar, kCauseStoryNear, kCauseCount
 };
 const char* cause_name(uint64_t c) {
     switch (c) {
@@ -245,6 +250,9 @@ const char* cause_name(uint64_t c) {
         case kCauseLeftover: return "stages left in its manager after a drain";
         case kCauseAbort: return "U-1 aborted";
         case kCauseHostPrep: return "the host's preparation near user 2 (user2_drain_at_host_prepare)";
+        case kCauseStoryFar:
+            return "story mode: far from the host after a preparation that skipped its schedule elements near it";
+        case kCauseStoryNear: return "story mode: back near the host with schedule stages of its own";
         default: return "?";
     }
 }
@@ -1328,6 +1336,9 @@ uintptr_t stage_at(uintptr_t sm, const float (&p)[3], uint32_t data) noexcept {
 // this very stage alive: the same data at the same position (playData +0x38, U-f2). U-f2 skips those before this
 // point; one reaching here while armed (players >= 8 cells apart) is the abort criterion.
 constexpr uint32_t kMaxCreateLines = 300;
+// Co-op+ 2026-12-03: the [element] lines of user 2's manager, ~64 at each preparation (story mode prepares it
+// again by distance): the first 200 a session are written, the rest only counted.
+constexpr uint32_t kMaxElemLines = 200;
 void on_create(safetyhook::Context& ctx) noexcept {
     const uintptr_t sm = ctx.rcx;
     const uint32_t owner = owner_key(sm, u2s::kSm_Actor);
@@ -2753,7 +2764,7 @@ uintptr_t elem_detour(uintptr_t mgr, uintptr_t res, uintptr_t stage, uintptr_t e
         // manager runs the schedules there; only its own story scenes are user 2's).
         if (el == u2s::Element::Schedule && armed && g_own_quest.load(std::memory_order_relaxed)) {
             const uint32_t d = g_dist.load(std::memory_order_relaxed);
-            if (d == UINT32_MAX || d < 4) {
+            if (d == UINT32_MAX || d < kStoryNearCells) {
                 g_near_sched_skipped.fetch_add(1, std::memory_order_relaxed);
                 put_zero(res);
                 return res;
@@ -2831,7 +2842,14 @@ uintptr_t elem_detour(uintptr_t mgr, uintptr_t res, uintptr_t stage, uintptr_t e
         if (t1_line && trade) {
             emit_t1(kEElem, e);  // a trade-list element: its own budget (live phase 1: the class budget ate them)
         } else {
-            emit(kEElem, e, true);
+            // Co-op+ 2026-12-03 (pp79): like the [create] lines, the first kMaxElemLines a session (the summary's
+            // skip counts go on).
+            static std::atomic<uint32_t> s_elem_lines{0};
+            const uint32_t n = s_elem_lines.fetch_add(1, std::memory_order_relaxed);
+            if (n == kMaxElemLines)
+                log::info("User2Stages [element] {} lines written: the rest of this session's are only counted (the "
+                          "summary has the skips)", kMaxElemLines);
+            if (n < kMaxElemLines) emit(kEElem, e, true);
         }
         if (skipped) {
             g_elem_skipped[static_cast<size_t>(el)].fetch_add(1, std::memory_order_relaxed);
@@ -3196,6 +3214,7 @@ void arm_locked(uintptr_t subject, uint16_t op, bool fast) noexcept {
     }
     g_arm_done_us.store(now, std::memory_order_relaxed);
     g_lists_built.store(false);  // U-c2: rebuilt in its first armed evaluation
+    g_skip_at_arm.store(g_near_sched_skipped.load(std::memory_order_relaxed), std::memory_order_relaxed);
     user2_shops_reset("a new arm");  // U2 (review A1): one drain wait per arm
     g_armed.store(true, std::memory_order_release);
     g_ever_armed.store(true, std::memory_order_relaxed);
@@ -5974,6 +5993,62 @@ void ask(Req r, Cause c, uint64_t now) {
     g_req.store(r, std::memory_order_release);
 }
 
+// Co-op+ 2026-12-03 (pp79-farfight2: the "ghost city" of story mode). With user2_stages_own_quest=1 U-1 arms at 0
+// cells and elem_detour does not create an armed schedule element while user 2 is under kStoryNearCells from the
+// host (the host's manager runs those). The preparation after an arm is ONE-SHOT and, with "on" at 0, the hysteresis
+// never drains: a preparation beside the host left user 2 with no schedule stage of its own after the host went away
+// (pp79: "near: schedule elements not created 81", "schedule stage creations (N) user 2 0", no bandit at the guest
+// 484 m off; pp78, before story mode, armed at 6 cells and built 90). Only a load of user 2 re-prepared it. So the
+// distance re-prepares it, as the hysteresis did before story mode: FAR (>= kStoryNearCells for on_dwell) after a
+// preparation that skipped near elements -> drain; U-1 re-arms at once (on at 0) and the new preparation builds them
+// (U-f2 still skips the ones the host has alive). NEAR again (<= off_cells for off_dwell) with schedule stages of its
+// own -> drain; re-prepared near, they are skipped again (no doubles beside the host). Never while user 2 is in a
+// shop (as the distance drain), loading or leaving, before its preparation ran (15 s after the arm), or within 20 s
+// of the last one.
+uint64_t g_story_far_since = 0, g_story_near_since = 0, g_story_last_ask = 0;
+void story_reprep(const Player& u2, bool armed, bool known, u2s::FieldRel rel, uint64_t now,
+                  const std::string& dist_text) {
+    if (!g_own_quest.load(std::memory_order_relaxed)) return;
+    const uint32_t d = g_dist.load(std::memory_order_relaxed);
+    const bool valid = known && rel == u2s::FieldRel::Same && u2.chr && d != UINT32_MAX;
+    // (not "far" / "near": windows.h defines both as empty macros)
+    const bool is_far = valid && d >= kStoryNearCells;
+    const bool is_near = valid && d <= kThresholds.off_cells;
+    if (!is_far) {
+        g_story_far_since = 0;
+    } else if (!g_story_far_since) {
+        g_story_far_since = now;
+    }
+    if (!is_near) {
+        g_story_near_since = 0;
+    } else if (!g_story_near_since) {
+        g_story_near_since = now;
+    }
+    if (!armed || g_req.load() != kReqNone || server_logout_requested() || child_hold_user2_loading()) return;
+    const uint64_t arm_us = g_arm_done_us.load(std::memory_order_relaxed);
+    if (!arm_us || now < arm_us || now - arm_us < 15'000'000) return;  // its preparation runs after the arm
+    if (g_story_last_ask && now - g_story_last_ask < 20'000'000) return;
+    if ((is_far || is_near) && user2_shops_hold_drain(now, d)) return;
+    const uint64_t at_arm = g_skip_at_arm.load(std::memory_order_relaxed);
+    const uint64_t all = g_near_sched_skipped.load(std::memory_order_relaxed);
+    const uint64_t skipped = all > at_arm ? all - at_arm : 0;
+    if (is_far && skipped && now - g_story_far_since >= kThresholds.on_dwell_us) {
+        g_story_last_ask = now;
+        g_story_far_drains.fetch_add(1, std::memory_order_relaxed);
+        ask(kReqDrain, kCauseStoryFar, now);
+        log::info("User2Stages [DRAIN requested] {} | {} | distance {} | {} schedule element(s) skipped near the host "
+                  "since the arm | U-1 re-arms it at once (story mode: on at 0)",
+                  p8_when(now), cause_name(kCauseStoryFar), dist_text, skipped);
+    } else if (is_near && u2.f.sm_count && now - g_story_near_since >= kThresholds.off_dwell_us) {
+        g_story_last_ask = now;
+        g_story_near_drains.fetch_add(1, std::memory_order_relaxed);
+        ask(kReqDrain, kCauseStoryNear, now);
+        log::info("User2Stages [DRAIN requested] {} | {} | distance {} | its schedule stages {} | U-1 re-arms it at "
+                  "once (story mode: on at 0)",
+                  p8_when(now), cause_name(kCauseStoryNear), dist_text, u2.f.sm_count);
+    }
+}
+
 // S37 phase D (module thread): set by fast_check for this sample's control() only.
 bool g_fast_ask = false;
 void control(const Player& host, const Player& u2, bool known, u2s::FieldRel rel, uint64_t now,
@@ -6102,6 +6177,7 @@ void control(const Player& host, const Player& u2, bool known, u2s::FieldRel rel
                       cause_name(kCauseLeftover), u2.f.seq, u2.f.sm_count, u2.f.fm_count);
         }
     }
+    story_reprep(u2, armed, known, rel, now, dist_text);  // Co-op+ 2026-12-03: story mode's re-preparation
     // A request nobody runs (no Req of user 2 for 10 s): said once per request.
     if (g_req.load() != kReqNone && g_req_since_us.load() && now - g_req_since_us.load() >= 10'000'000) {
         log::warn("User2Stages [request waiting] {} | {} asked {:.0f} s ago: no Req of user 2 reached the server since",
@@ -7578,10 +7654,11 @@ std::string user2_stages_own_quest_text() {
     if (!g_own_quest.load()) return {};
     return std::format(" | own quest (Q1 {} Q2 {} Q3 {}): swapped {}, unreadable {}, owner check passed {} | "
                        "stage-event quest steps: user 2's own {}, unreadable {}, the host's {} | near: schedule "
-                       "elements not created {} (arm at {} cells)",
+                       "elements not created {} (arm at {} cells) | re-prepared by distance: far {} near {}",
                        g_q1_on.load() ? "in" : "OUT", g_q2_on.load() ? "in" : "OUT", g_q3_on.load() ? "in" : "OUT",
                        g_q1_swapped.load(), g_q1_unreadable.load(), g_q2_passed.load(), g_q3_own.load(),
-                       g_q3_unreadable.load(), g_q3_host.load(), g_near_sched_skipped.load(), kThresholds.on_cells);
+                       g_q3_unreadable.load(), g_q3_host.load(), g_near_sched_skipped.load(), kThresholds.on_cells,
+                       g_story_far_drains.load(), g_story_near_drains.load());
 }
 
 void user2_stages_set_names_probe(bool on) {

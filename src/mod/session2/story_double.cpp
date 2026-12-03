@@ -48,6 +48,14 @@ std::atomic<uint64_t> c_ticks{0}, c_doubles{0}, c_hidden{0}, c_shown{0}, c_faile
 std::atomic<uint32_t> g_now_hidden{0};
 // The host's notices: sent (queued), not queued.
 std::atomic<uint64_t> c_told_hide{0}, c_told_show{0}, c_told_failed{0};
+// Co-op+ 2026-12-03 (pp79-newsavec: the host's log grew 411 lines a minute against the checklist's 380): the
+// per-NPC hide / show lines, a burst of dozens at the story's start, are capped: the first 40 in a run, then every
+// 50th (a setter fault is always said); the summary's counts go on.
+std::atomic<uint32_t> g_npc_lines{0};
+bool say_npc_line() noexcept {
+    const uint32_t n = g_npc_lines.fetch_add(1, std::memory_order_relaxed);
+    return n < 40 || n % 50 == 0;
+}
 
 // The joined player's game: the scenes its client is handed (deliver_all, the network thread), by sequencer: its own
 // (the 2661 names this client's own character) and other characters', with their bound NPCs (the minute line only).
@@ -138,6 +146,7 @@ void host_pass(uint64_t tick, std::unordered_map<uint32_t, uint32_t>& hidden, st
         const uintptr_t info = g_mode == 2 ? info_of(it->first) : 0;
         const bool ok = info && set_bit(info, false);
         if (ok) c_shown.fetch_add(1, std::memory_order_relaxed);
+        if ((info && !ok) || say_npc_line())
         log::info("StoryDouble: NPC 0x{:08X} {} (its scene of user 2's ended, or its twin 0x{:08X} is gone or > {:.0f} m "
                   "away)", it->first, !info ? "is gone" : ok ? "shown again" : "could not be shown again (the setter FAULTED)",
                   it->second, kApartM);
@@ -189,6 +198,7 @@ void host_pass(uint64_t tick, std::unordered_map<uint32_t, uint32_t>& hidden, st
         rd(info + kHideOffset, after);
         (ok ? c_hidden : c_failed).fetch_add(1, std::memory_order_relaxed);
         const bool told = ok && tell(twin, k, true);
+        if (!ok || say_npc_line())
         log::info("StoryDouble: NPC 0x{:08X} of a scene of user 2's own, {:.2f} m from 0x{:08X}: {} (hide 0x{:X} -> 0x{:X}){}",
                   k, best, twin, ok ? "hidden on the host's game" : "the setter FAULTED", before, after,
                   !ok ? "" : told ? "; the joined player told to hide 0x" + std::format("{:08X}", twin)
@@ -219,6 +229,7 @@ void guest_pass(std::unordered_map<uint32_t, uint32_t>& hidden, std::unordered_s
         const uintptr_t info = info_of(it->first);
         const bool ok = info && set_bit(info, false);
         if (ok) c_shown.fetch_add(1, std::memory_order_relaxed);
+        if ((info && !ok) || say_npc_line())
         log::info("StoryDouble: the host's NPC 0x{:08X} {} ({})", it->first,
                   !info ? "is gone" : ok ? "shown again" : "could not be shown again (the setter FAULTED)",
                   w == wanted.end() ? "the host let it go, or no word from the host for 30 s"
@@ -242,6 +253,7 @@ void guest_pass(std::unordered_map<uint32_t, uint32_t>& hidden, std::unordered_s
         const bool ok = set_bit(info, true);
         rd(info + kHideOffset, after);
         (ok ? c_hidden : c_failed).fetch_add(1, std::memory_order_relaxed);
+        if (!ok || say_npc_line())
         log::info("StoryDouble: the host's NPC 0x{:08X}, beside this player's own 0x{:08X}: {} (hide 0x{:X} -> 0x{:X})", h,
                   w.twin, ok ? "hidden on the joined player's game" : "the setter FAULTED", before, after);
         if (ok) hidden[h] = w.twin;
