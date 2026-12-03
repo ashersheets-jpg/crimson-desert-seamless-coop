@@ -156,7 +156,11 @@ Steam join/invite/leave and room code, friends-only vs invite-only, join/leave n
   cs153r: up to 16 rebuilds per object). Native ondemand_owner (host, on by default since adc8a61): the server keeps
   each object's spawner and skips another client's unspawn of it (cs153t: 0 rebuilds, 92 skipped, both games fine).
   Left: gates, levers, movable / thrown objects and destructibles seen by both, and the tug of war's step in the
-  checklist.)
+  checklist. (The tug of war's checks are in every two-player step since 2026-12-03: pp81 all pass, up to 269
+  removals skipped a step.) 2026-12-03 cs162b (the layer's dev "gimmicks" list): both games have THE SAME server
+  objects with the same keys at the same places (Greymane Shrine 128 within 60 m, the Nas River bank 45; record
+  type 7, in key pairs); cs163 next: the joined player swings around the shrine's stall, both games list before /
+  after.)
 - [x] **T24 — Communication.** Add in-session text chat and ping types (danger, loot, go here) with game-styled display. *Done when:* usable on keyboard and controller.
 - [~] **T25 — Mount edge cases.** Mount summon, despawn, death, mount swapping, and flying-mount landing all stay in sync. Two players on one mount only if feasible. *Done when:* each case is tested. (2026-11-22 cs99: a horse killed under its rider cannot be scripted: the game ignores KillCheatReq on a player's mount (two minutes later both games still showed the joined player riding it). That case goes to the hands-on list: a real death by enemies or a fall.) (2026-11-24, Borque's two-PC session: the
   HOST held the joined player's own horse still on every frame (horse_diag's crude 2976 containment test for user 2's

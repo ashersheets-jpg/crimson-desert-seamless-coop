@@ -202,8 +202,8 @@ static void log_vehicles_near(float radius) {
 // other than 3 / 6; the server's on-demand objects are type 7), nearest first, up to 40 lines; log only. A probe then
 // goes beside each (tpactor <key>) with a screenshot to see what it is. cs162: npcs_near's candidates are the NPC
 // record kinds only (0 objects listed with 114 actors loaded), so this reads the whole announcement table.
-static void log_gimmicks_near(float radius) {
-    const std::optional<proto::Vec3> me = game::actor_world_position(capture_own_player_key());
+static void log_gimmicks_near(float radius, std::optional<proto::Vec3> center) {
+    const std::optional<proto::Vec3> me = center ? center : game::actor_world_position(capture_own_player_key());
     if (!me) {
         log::info("Dev script: gimmicks: our own position is not known");
         return;
@@ -245,8 +245,9 @@ static void log_gimmicks_near(float radius) {
     for (int t = 0; t < 256; ++t) {
         if (per_type[t]) types += std::format("{}type {}: {}", types.empty() ? "" : ", ", t, per_type[t]);
     }
-    log::info("Dev script: gimmicks within {:.0f} m of ({:.1f}, {:.1f}, {:.1f}): {} ({}) of {} loaded world actors ({} announced)",
-              radius, me->x, me->y, me->z, n, types.empty() ? "none" : types, loaded, announced);
+    log::info("Dev script: gimmicks within {:.0f} m of ({:.1f}, {:.1f}, {:.1f}): {} ({}) of {} loaded world actors ({} announced){}",
+              radius, me->x, me->y, me->z, n, types.empty() ? "none" : types, loaded, announced,
+              center ? ", around a fixed point" : "");
 }
 namespace {
 
@@ -258,6 +259,7 @@ struct Step {
     std::vector<uint8_t> payload;
     uint32_t variant = 0;  // tpanimal: only this variant (0 = any wild animal)
     uint32_t wait_ms = 0;
+    std::optional<proto::Vec3> at;  // gimmicks: a fixed center instead of our own position
 };
 
 std::string hex_of(const void* p, size_t n) {
@@ -702,12 +704,14 @@ int dev_script_run(const std::string& path, uint32_t own_player, float x, float 
             steps.push_back(st);
             continue;
         }
-        if (kind == "gimmicks") {  // gimmicks [radius m, default 60]: the loaded world objects near us (log only)
-            st.kind = Step::Npcs;
-            float r = 60.0f;
+        if (kind == "gimmicks") {  // gimmicks [radius m, default 60] [x y z]: the loaded world objects near us, or
+            st.kind = Step::Npcs;  // near a fixed point (cs163b: standing on the shrine stall's floor our own
+            float r = 60.0f;       // position read near the origin), log only
             in >> r;
             st.to[0] = r > 0 ? r : 60.0f;
             st.to[1] = -2.0f;  // log_gimmicks_near
+            proto::Vec3 c;
+            if (in >> c.x >> c.y >> c.z) st.at = c;
             steps.push_back(st);
             continue;
         }
@@ -965,7 +969,7 @@ int dev_script_run(const std::string& path, uint32_t own_player, float x, float 
             } else if (st.kind == Step::LootLast) {
                 loot_last_killed();
             } else if (st.kind == Step::Npcs) {
-                if (st.to[1] < -1.5f) log_gimmicks_near(st.to[0]);
+                if (st.to[1] < -1.5f) log_gimmicks_near(st.to[0], st.at);
                 else if (st.to[1] < 0.0f) log_vehicles_near(st.to[0]);
                 else log_npcs_near(st.to[0], st.to[1]);
             } else if (st.kind == Step::TpActor) {

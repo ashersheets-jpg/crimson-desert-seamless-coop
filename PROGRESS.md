@@ -13461,3 +13461,26 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   the whole announcement table with each key's record type (enemy_announced_world_keys_typed); "gimmicks" lists every
   record type but 3 / 6 with the record type and the actor's info type; gimcmp.py parses the new rows. Built (layer
   tests pass); cs162b next on its package.
+- 18:00 cs162b (package 64274d29, the full announcement table; SAVES OK, 5/5, both alive, both teleports on time):
+  THE SAME OBJECTS ON BOTH GAMES. Greymane Shrine (-10344, -3992): 128 objects within 60 m on each (type 7: 127,
+  type 5: 1; 313 of 320 announced actors loaded on each); Nas River bank (-10403, -4070; not Hernand's street as
+  cs162.sh's comment says): 45 on each (type 7: 44, type 4: 1). Every key in both lists stands at the same place on
+  both games (none >= 0.5 m apart); the "only on one" keys are the 40-row cap's (the players 3 m apart: each game's
+  40 nearest). The objects come in pairs (two keys at one place: 0xB01003C1 / C2, ...). Shots: the shrine's stall
+  (a jug and a pot on its table, a "Warspike Spear: Take"), the river's two wicker cages. Info type = 7 for all, so
+  the list does not say which is a lever / gate / breakable: the next test breaks or moves them. Also from the crime
+  step's notes: the joined player's swings at the bandit camp break NPC-owned things (the game books Vandalism).
+- 18:0x cs163 written (T23 use test): the joined player swings 12 times around the shrine's stall (a quarter turn every
+  three swings); both games list the objects within 12 m before and after; gimcmp.py --change (gone / new / moved on
+  each game, then the two games' changes compared, and any object apart on the two games after).
+- 18:11 cs163 (SAVES OK, 5/5, both alive): the "before" lists ran (11 objects within 12 m on each game, record type 7)
+  but the "after" lists did not: the session ends ~10 s after the last key, and the after-lists were 30 s later.
+  The joined player's swings carried it into the stall (shots: "Iron Cup Candle: Take", "Dragon Head Statue:
+  Examine", pots on the shelves); no crime booked. cs163.sh: the after-lists at t 90, the guest's keys end with a
+  25 s wait and a shot (~t 103). cs163b next.
+- 18:23 cs163b (SAVES OK, 5/5, both alive; both "before" lists: 11 objects within 12 m on each game): the HOST's
+  after-list = its before-list (11 / 11: none gone, new or moved). The joined player's after-list is VOID: its own
+  position read (0.7, 3.0, 2.9) after its swings carried it up onto the stall's raised floor (its last shot: inside
+  the stall, a "Sit" prompt): standing on that floor, the character's position reads near the origin (relative to
+  the stall, it seems). No crime booked (no NPC's property broken). Layer: "gimmicks [radius] [x y z]" takes a fixed
+  center; cs163.sh lists around the stall's center (-10345, 536, -3991) on both games. Built (layer tests pass).
