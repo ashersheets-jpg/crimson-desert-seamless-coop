@@ -13451,3 +13451,13 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   bad 0 cut 0 not a player 0"; the skips as INFO). JUDGE_ONLY on pp81 fresh / armwrest / newsave(+c) / retry / stuck /
   lagrun: all PASS (the report restored after); on pp80-fresh (dea6fd3b, no rule): the ON check FAILs as it should.
   Not a fix of a failed step: it starts counting from the next pass. RELEASE-CHECKLIST.md says so.
+- SLIP: one no-op shell call (`true`) at ~17:36, while cs162's games ran. Nothing touched; cs162's timing read with
+  that in mind. The rule stands: no shell at all while a game runs.
+- 17:38 layer 0ef6506 (the dev script's "gimmicks [radius]") built (native 0 errors, 95 unit tests, the 14 baseline
+  names failing; layer tests pass), pushed, package 0ef65061. 17:45 cs162 (T23 discovery; SAVES OK, 5/5, both alive,
+  both teleported to the chest spot and Hernand on time): both games listed 0 objects at both places ("0 (none) of 114
+  / 95 loaded world actors"). Cause: the dev script's candidates (enemy_any_variants + enemy_announced_world_keys)
+  are the NPC record kinds only (2005 record type 3 / 6), so objects are never candidates. Fix (layer): a reader of
+  the whole announcement table with each key's record type (enemy_announced_world_keys_typed); "gimmicks" lists every
+  record type but 3 / 6 with the record type and the actor's info type; gimcmp.py parses the new rows. Built (layer
+  tests pass); cs162b next on its package.

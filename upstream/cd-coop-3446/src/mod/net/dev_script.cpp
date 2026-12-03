@@ -198,31 +198,55 @@ static void log_vehicles_near(float radius) {
               me->y, me->z, n, loaded);
 }
 // [dev] "gimmicks [radius]" (2026-12-03, T23: levers, gates, movable / thrown objects and breakables seen by both need
-// their places first): every loaded world actor in range that is NOT a person or a mount / vehicle (info type other
-// than 3, 5, 6; the server's on-demand objects are type 7), nearest first, up to 40 lines; log only. A probe then goes
-// beside each (tpactor <key>) with a screenshot to see what it is.
+// their places first): every announced world actor in range whose 2005 record is NOT a person or a mount (record type
+// other than 3 / 6; the server's on-demand objects are type 7), nearest first, up to 40 lines; log only. A probe then
+// goes beside each (tpactor <key>) with a screenshot to see what it is. cs162: npcs_near's candidates are the NPC
+// record kinds only (0 objects listed with 114 actors loaded), so this reads the whole announcement table.
 static void log_gimmicks_near(float radius) {
-    std::optional<proto::Vec3> me;
-    int loaded = 0;
-    const std::vector<NpcRow> rows = npcs_near(radius, 0.0f, me, loaded);
+    const std::optional<proto::Vec3> me = game::actor_world_position(capture_own_player_key());
     if (!me) {
         log::info("Dev script: gimmicks: our own position is not known");
         return;
     }
+    struct Row {
+        float d;
+        uint32_t key;
+        uint8_t rec, info;
+        proto::Vec3 at;
+    };
+    std::vector<Row> rows;
+    int loaded = 0, announced = 0;
+    for (const auto& [key, rec] : enemy_announced_world_keys_typed()) {
+        ++announced;
+        const auto at = game::actor_world_position(key);
+        if (!at) continue;
+        ++loaded;
+        if (rec == 3 || rec == 6) continue;
+        const float dx = at->x - me->x, dy = at->y - me->y, dz = at->z - me->z;
+        const float d = std::sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > radius) continue;
+        Row r{d, key, rec, 0, *at};
+        if (const auto actor = game::find_actor(key)) {
+            if (const auto info = game::read_ptr(*actor + 0x88)) {
+                if (const auto t = game::read<uint8_t>(*info + 1)) r.info = *t;
+            }
+        }
+        rows.push_back(r);
+    }
+    std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.d < b.d; });
     int n = 0, per_type[256] = {};
-    for (const NpcRow& r : rows) {
-        if (r.type == 3 || r.type == 5 || r.type == 6) continue;
-        ++per_type[r.type];
+    for (const Row& r : rows) {
+        ++per_type[r.rec];
         if (n++ >= 40) continue;
-        log::info("Dev script: gimmick 0x{:08X} type {} variant 0x{:08X} | {:.1f} m | hp {:.0f}/{:.0f} | at ({:.1f}, {:.1f}, {:.1f})",
-                  r.key, r.type, r.variant, r.d, r.hp, r.hp_max, r.at.x, r.at.y, r.at.z);
+        log::info("Dev script: gimmick 0x{:08X} type {} info {} | {:.1f} m | at ({:.1f}, {:.1f}, {:.1f})", r.key, r.rec,
+                  r.info, r.d, r.at.x, r.at.y, r.at.z);
     }
     std::string types;
     for (int t = 0; t < 256; ++t) {
         if (per_type[t]) types += std::format("{}type {}: {}", types.empty() ? "" : ", ", t, per_type[t]);
     }
-    log::info("Dev script: gimmicks within {:.0f} m of ({:.1f}, {:.1f}, {:.1f}): {} ({}) of {} loaded world actors", radius,
-              me->x, me->y, me->z, n, types.empty() ? "none" : types, loaded);
+    log::info("Dev script: gimmicks within {:.0f} m of ({:.1f}, {:.1f}, {:.1f}): {} ({}) of {} loaded world actors ({} announced)",
+              radius, me->x, me->y, me->z, n, types.empty() ? "none" : types, loaded, announced);
 }
 namespace {
 

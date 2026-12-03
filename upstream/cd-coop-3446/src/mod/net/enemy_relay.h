@@ -45,6 +45,10 @@ std::vector<std::pair<uint32_t, uint32_t>> enemy_any_variants();
 // enemy_loaded_variants skips: it keeps single-record 2005s only). For the dev script's npcs (cs27d: the guest's list
 // missed the host server's batched records).
 std::vector<uint32_t> enemy_announced_world_keys();
+// The same table with EVERY record kind (enemy_announced_world_keys keeps the NPC kinds 3 / 6 only): each 0xB key with
+// its 2005 record type (3 people, 6 mounts, 7 the server's on-demand objects, ...). For the dev script's "gimmicks"
+// (cs162, 2026-12-03: the NPC-only list showed 0 objects at two places with 114 / 95 actors loaded).
+std::vector<std::pair<uint32_t, uint8_t>> enemy_announced_world_keys_typed();
 uint32_t enemy_copy_of(uint32_t key);
 // The reverse: our enemy behind one of the copies we announced, 0 if none.
 uint32_t enemy_original_of(uint32_t copy);

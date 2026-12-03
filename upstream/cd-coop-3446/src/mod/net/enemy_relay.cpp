@@ -1156,6 +1156,16 @@ std::vector<uint32_t> enemy_announced_world_keys() {
     return out;
 }
 
+std::vector<std::pair<uint32_t, uint8_t>> enemy_announced_world_keys_typed() {
+    std::lock_guard lock(g_mutex);
+    std::vector<std::pair<uint32_t, uint8_t>> out;
+    out.reserve(g_known.size());
+    for (const auto& [key, type] : g_known) {
+        if ((key >> 28) == 0xB) out.emplace_back(key, type);
+    }
+    return out;
+}
+
 uint32_t enemy_copy_of(uint32_t key) {
     std::lock_guard lock(g_mutex);
     auto c = g_sent.find(key);
