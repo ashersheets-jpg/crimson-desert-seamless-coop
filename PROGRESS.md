@@ -13116,3 +13116,86 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   guides' path is real: Journal > Knowledge > Memory Fragments > Bosses. The map shots missed (the 2nd LB landed on
   Inventory). cs156f.sh (new, in chain c): the same path, Right x2 to Bosses, A, a shot after each of 6 Downs (the
   names, which are beaten, where each fragment lies), A on the first, B x5. Then a rematch in co-op at the nearest.
+- 09:11 next_batch_build passed (layer tests all passed; native: only the 3 known old test names). Native 646bd9c (the
+  gimmick rule, default 0; FrameProbe; GuestDiag), native-base synced (8930da2), outer 68adc77, pushed. chain_1203c
+  started 09:11: package 68adc775, then cs153i (rule on, host far), cs153j (host near), cs137g (dye, pad A), cs156f
+  (the Bosses list). Slip: a second no-op shell call (~09:15, "echo no") during cs153i: read its timing with that.
+- 09:1x static during cs153i (native src, unbuilt): the gimmick USE rule ([session2] gimmick_use, default 0, host):
+  the near-host half of the same cause (cs133a: the joined player's church-window climb accepted by the server, then
+  nothing; the window's frame events run on the host's game only). Every accepted interaction of the other player is
+  noted (ai_handoff_note_catch, as the talk rule's); at the next server check a world gimmick among them (find_gimmick:
+  type 7, no owner user; NPC keys dropped) goes from the host's game to the user's at once while the user stays within
+  8 m (4 s grace, 10 min cap), then back to the host's if the host is within 50 m (else kept: the distance rule /
+  departure sweep). Same private notice, same undo for a full queue, entries in g_gim_moved (so the departure sweep
+  covers them). To build after chain c, test on the church windows (cs136's spot) if cs153i shows a handed gimmick
+  works on the joined player's game.
+- 09:21 cs153i (the gimmick rule ON, host far; SAVES OK, 5/5, both alive): THE RULE WORKS MECHANICALLY: from 09:18:53
+  (the joined player's first arrival at the camp, then the dock) 196 world gimmicks went to the joined player's game
+  (0x90100000 -> 0x90100065, host 116-220 m, the joined player 8-50 m), 0 failed, 0 undone for a full queue, 0 back
+  (the host never came near); its client took them ("this client now runs ..."); the camp <-> dock teleports did not
+  count as loads (no gimmick departure sweep). BUT NO FISH: FrameProbe 0 frame-event runs on BOTH games and 0 summons
+  at the server, rodaim no blue in 32 steps. So control alone is not the trigger. cs31a (3663, Fort Windridge): the
+  server sends the place's trigger states (ChangeGamePlayTriggerStateAck) to the HOST's character only and only the
+  host's client reports trigger entries (GamePlayTriggerInfoEnterReq: host 56, joined player 0); cs31c's trigger_share
+  (shelved 11-16) made the joined player's client report 71. Most likely the summoner's "arrival" is that report.
+  Native (unbuilt): trigger_share PORTED to 3850 (src/mod/session2/trigger_share.{h,cpp}; [session2] trigger_share =
+  0 | probe | 1, host; opcodes from build/port3850/troc_3840_3850.csv: 2544 / 2794, GamePlayTriggerInfoEnterReq 2960;
+  only a 3663-shaped head is copied (u8 4 | a character key | 5-byte entries), anything else counted and left);
+  FrameProbe counts 2960 by sender and its labels say 3010 / 2526 (the 3850 summon / do step; "2594 / 2304" were older
+  numbers). cs153k.sh (new): cs153i + trigger_share=1.
+  3850 evidence (cs136b's captures, 1 Dec): the host's client got ONE ChangeGamePlayTriggerStateAck 2544 at its load
+  (len 340 = 04 | 0xA0100001 | 67 x {trigger 0x0F42xx-0x0F43xx, 01}: the 3663 head exactly) and sent 1317
+  GamePlayTriggerInfoEnterReq 2960 (u32 actor | u32 trigger | u8 1 enter / 0 leave), for NPCs, its own character and
+  3 for the JOINED player's character (0xA0100066): the field owner's client evaluates the triggers for every actor it
+  has. The joined player's capture: no 2544, no 2960 at all. So far from the host nobody evaluates a place's triggers.
+  Risk to watch with trigger_share near the host: both clients reporting the same actor's enter / leave.
+- 09:31 cs153j (the host teleported to the dock beside the joined player, no rule; SAVES OK, 5/5, both alive at the
+  end, the host DOWN): NOT a fishing result. The dock is the Bleed Bandits' camp ("Reinforcements at Rodbel Fishing
+  Dock"): the host arrived 09:28:16, the dock's summoners ran on the host's client (0xB0100432 x4, 0xB010054B x4, all
+  at (-10225.2, 535.5, -4002.0), beside the host) and on the joined player's (8 runs, all stopped by the controller
+  check), and red-hooded bandits fought the host from 09:28:2x (AntiGrief tallies: NPC>host 27 blows from the host's
+  client, 4 from the joined player's, from 0xB0100349 / 0391 / 0395 / 0396 / 00D2 / 0390 / 0397) until it was down at
+  09:30:08; the joined player stood at 300 / 300 on the rock with NO ROD in hand (a18: the bow on its back), so no
+  cast. Corrections to the morning's reading: the "bites 2304 / 2526" were those bandits' InteractionDoStep (the same
+  keys as the blows), and the summons at the dock are most likely the bandit reinforcements, not fish: the fish theory
+  for the summoners is withdrawn. What still stands: far from the host nobody evaluates the place's triggers (cs153i:
+  0 summoner runs on either game with the gimmicks handed over), which is a world-events gap of its own (ambushes,
+  reinforcements) and may or may not be fishing's. Next for fishing: a control away from the bandits (the joined
+  player's mark over water with the host beside it, then far), not more runs at this dock.
+  Slip: a third no-op shell call (~09:23, `echo x`) during cs153j's start.
+- 09:41 cs137g (the dye vendor, the HOST, pad A; SAVES OK, 5/5, both alive): the prompt reads "(A) Dye" (hp), but A
+  tapped (ha / hA: the shot names collide on Windows, one file), tapped again (hA2: the sword drawn, the character a
+  step closer) and held 1.5 s (hAh) opened NO screen; Esc x2 and W held: the host moves normally (hw). What the logs
+  show: walking up to the stall starts the vendor's own stage 'cd_seq_funcnpc_dye' (sequencer 0x1D5, owner the host,
+  bound to both stall NPCs; ObserverSeqCopy sent it to the joined player as a non-story scene) at 09:38:34, i.e. on
+  approach, not on A; no shop / UI event after A (UiPause saw only the Esc menu). So by script neither R (cs137f) nor
+  A opens the dye screen on this save: most likely the service needs dyes in the bag (2026-11-21: "no test save can
+  dye"; Knowledge shows Dyes 1 / 50; cs137d's sweep ended on the table's "X Buy" item, maybe the dyes for sale).
+  Borque's bug (3 minutes without input after the dye screen, any menu opened and closed brings it back) stays a
+  tester item; a reading to check when a screen can be opened: the joined player's own funcnpc_dye stage ends with a
+  DeleteSequencerOnceTimer (a deferred delete on a timer) which the User2Shops / timer routes handle for user 2, and
+  its input lock would last until that delete; a menu's open / close resets the client's input context.
+- 09:4x independent read-only review (LESSONS rule) of the gimmick USE rule + trigger_share + FrameProbe's 2960 count:
+  no crash-class bug; applied (native, unbuilt): (1) a gimmick whose use ended with the host far stayed on the joined
+  player's game for good with the distance rule off: now the HOST's own accepted interaction (shop_probe's C point,
+  ai_handoff_note_host_use) brings any gimmick a rule moved back at the next check, and a kept one goes back once the
+  host is within 50 m and its game's player beyond 8 m (every 2 s, with the distance rule off); (2) trigger_share's
+  replay went all at once at the entry (the queue's fullest moment) and lost what was refused: now 1.5 s after the
+  entry, 8 packets a tick, the refused one again at the next tick (at most 40 ticks), packets a newer one covers skipped
+  (2544: every trigger named again later; 2794: the same bytes later), live copies only after the replay (never an
+  older state after a newer one), a refused live copy picked up by the replay; ticks every 250 ms; (3) a use goes out
+  only within 8 m of the gimmick and never one within 4 m of the host's character; (4) no clear of the use notes on a
+  passing state; (5) the age guard (a note newer than the check's clock) and the re-arm's time after its CAS; (6) an
+  undo that fails keeps the bookkeeping (way out: in g_gim_moved for the kept pass; way back: the host's game told);
+  full-queue lines logged; g_gim_use / trigger_share's mode atomic. Noted for tests: the use rule fires on every
+  accepted type-7 interaction (Lootr chests, doors); trigger_share's 2960 reports may start quest / story triggers for
+  the joined player's character (watch story_gate).
+- 09:50 cs156f (B07; SAVES OK, 5/5, both alive) and chain c done: Journal > Knowledge > Memory Fragments > Bosses
+  (Right x2, A) lists "Memory Fragments of Bosses", Hernand 4 / 17: MATTHIAS, KAILOK THE HORNSPLITTER, REED DEVIL,
+  MARNI'S EXCAVATRON (all four marked new), then "???" rows. An entry shows the boss's picture and "A fragment
+  containing the memory of the battle against <boss>", no place and no button (A on a row only collapses the group).
+  Web (2026-12-03): the fragment lies at the boss's own arena; reading it with the lantern lit asks Reminisce (the
+  first encounter's stats) or Resonate (scaled to the character); 1.13 moved some fragments. Our logs give one arena:
+  the level 'SplitHorn_Boss_Ibano_Start_Child2_Gimmick' (Kailok) loads in sector (-41, -17), the Hernand Farmhouse's
+  (cs137g). Next for B07: the World Map's stars (cs156e's map shots missed) to place a fragment, then the host lights
+  the lantern there with the joined player beside it: a reproducible boss fight for a10 (boss mechanics for two).
