@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cstring>
 #include <format>
+#include <iterator>
 #include <span>
 #include <string>
 #include <utility>
@@ -17,6 +18,7 @@
 #include "mod/game/safe_memory.h"
 #include "mod/log.h"
 #include "mod/session2/p8_probes.h"
+#include "mod/session2/server.h"
 
 namespace cdmp::session2 {
 namespace {
@@ -56,6 +58,38 @@ std::atomic<int> g_srv_lines[3][2] = {};  // [op][origin], as g_srv
 // states). Counted; the first 16 of each sender logged with their actor and trigger keys.
 constexpr uint16_t kOpTriggerEnter = 2960;
 constexpr int kMaxSrvLines = 20;
+
+// 2026-12-03 (cs153o, 3850 captures): the fishing spot's summoners are on-demand scene gimmicks, spawned at a client's
+// SceneLevelOnDemandGimmickSpawnReq 2481; the joined player's client got 476 SpawnOnDemandGimmickNak 2934 for its 534.
+// The server's handler (TrocTrSceneLevelOnDemandGimmickSpawnReq vtable 0x60F8C38 slot 2 = 0x2DE7E60) calls its worker
+// 0x2C05D20 at +0x2DE82C7 with rdx = &error ([rbp+0x10B8]), r8 = the requester's user (rbx, kept across the call),
+// r9d = the scene level's name hash ([rbp-0x38]) and a span of 16-byte object ids ([rbp-0x50] ptr, [rbp-0x48] count);
+// the next instruction (+0x2DE82CC, cmp dword [rbp+0x10B8],0; je) sends the Nak when the error is not 0. A mid hook
+// there reads which error refuses which sender. The names are those registered next to each error variable in the
+// worker (pairing by the nearest registration; the value is logged too).
+constexpr uintptr_t kSpawnCheck = 0x2DE82CC;
+constexpr uint8_t kSpawnCheckHead[9] = {0x83, 0xBD, 0xB8, 0x10, 0x00, 0x00, 0x00, 0x74, 0x48};
+constexpr intptr_t kSpawn_Err = 0x10B8, kSpawn_Level = -0x38, kSpawn_Ids = -0x50, kSpawn_Count = -0x48;
+struct ErrVar {
+    uint32_t rva;
+    const char* name;
+};
+constexpr ErrVar kSpawnErrs[] = {{0x735D6AC, "InvalidActorKey"},
+                                 {0x7367808, "SelfPlayerActor"},
+                                 {0x737B334, "NotSpawnableOnDemandGimmick"},
+                                 {0x737B338, "FailSpawnOnDemandGimmick"},
+                                 {0x737B32C, "NotSyncSceneLevel"},
+                                 {0x737B328, "InvalidSceneLevelNameHash"}};
+constexpr size_t kSpawnErrN = std::size(kSpawnErrs);
+SafetyHookMid g_spawn_mid;
+std::atomic<bool> g_spawn_on{false};
+// [origin 0 the host's client / 1 user 2 / 2 neither][0 accepted / 1 refused]
+std::atomic<uint64_t> g_spawn[3][2] = {};
+// [origin][error index; kSpawnErrN = a value none of the six holds]
+std::atomic<uint64_t> g_spawn_err[3][kSpawnErrN + 1] = {};
+std::atomic<int> g_spawn_lines[3][2] = {};
+constexpr int kMaxSpawnRefusedLines = 12, kMaxSpawnAcceptedLines = 4;
+const char* const kOrigin[3] = {"the host's client", "user 2", "neither user"};
 
 Slot* slot_for(uint32_t key) noexcept {
     const size_t h = (static_cast<size_t>(key) * 2654435761u) & (kSlots - 1);
@@ -108,6 +142,66 @@ void runner_mid(safetyhook::Context& ctx) {
     }
 }
 
+// The server thread, after the worker of each 2481. Reads only.
+void spawn_check_mid(safetyhook::Context& ctx) {
+    const uintptr_t rbp = ctx.rbp, requester = ctx.rbx;
+    const uint32_t err = game::fast<uint32_t>(rbp + kSpawn_Err).value_or(0xFFFFFFFFu);
+    uintptr_t host = 0, user2 = 0;
+    int origin = 2;
+    if (requester && server_user2(user2) && user2 == requester) {
+        origin = 1;
+    } else if (requester && server_host_user(host) && host == requester) {
+        origin = 0;
+    }
+    const bool refused = err != 0;
+    g_spawn[origin][refused ? 1 : 0].fetch_add(1, std::memory_order_relaxed);
+    size_t which = kSpawnErrN;
+    const uintptr_t base = g_base.load(std::memory_order_relaxed);
+    if (refused) {
+        for (size_t i = 0; i < kSpawnErrN; ++i) {
+            const auto v = game::fast<uint32_t>(base + kSpawnErrs[i].rva);
+            if (v && *v == err) {
+                which = i;
+                break;
+            }
+        }
+        g_spawn_err[origin][which].fetch_add(1, std::memory_order_relaxed);
+    }
+    const int budget = refused ? kMaxSpawnRefusedLines : kMaxSpawnAcceptedLines;
+    if (g_spawn_lines[origin][refused ? 1 : 0].fetch_add(1, std::memory_order_relaxed) >= budget) return;
+    const uint32_t level = game::fast<uint32_t>(rbp + kSpawn_Level).value_or(0);
+    const uintptr_t ids = game::fast<uintptr_t>(rbp + kSpawn_Ids).value_or(0);
+    const uint32_t count = game::fast<uint32_t>(rbp + kSpawn_Count).value_or(0);  // a dword (+0x2DE8195)
+    uint8_t id[16] = {};
+    std::string first = "unread";
+    if (ids && count && game::safe_read(ids, id, sizeof id)) {
+        first.clear();
+        for (uint8_t b : id) first += std::format("{:02X}", b);
+    }
+    log::info("FrameProbe server: on-demand gimmick spawn 2481 from {}: {} (error 0x{:X}{}{}), scene level 0x{:08X}, {} "
+              "id(s), first {}",
+              kOrigin[origin], refused ? "REFUSED" : "accepted", err, refused ? ", " : "",
+              refused ? (which < kSpawnErrN ? kSpawnErrs[which].name : "not one of the six") : "", level, count, first);
+}
+
+std::string spawn_summary() {
+    if (!g_spawn_on.load()) return {};
+    std::string s = " | spawn 2481 (accepted/refused):";
+    for (int o = 0; o < 3; ++o) {
+        const uint64_t a = g_spawn[o][0].load(), r = g_spawn[o][1].load();
+        if (!a && !r && o == 2) continue;
+        s += std::format(" {} {}/{}", kOrigin[o], a, r);
+        std::string why;
+        for (size_t i = 0; i <= kSpawnErrN; ++i) {
+            if (const uint64_t n = g_spawn_err[o][i].load())
+                why += std::format("{}{} {}", why.empty() ? "" : ", ", i < kSpawnErrN ? kSpawnErrs[i].name : "other", n);
+        }
+        if (!why.empty()) s += " (" + why + ")";
+        if (o < 2) s += ";";
+    }
+    return s;
+}
+
 DWORD WINAPI worker(void*) {
     for (;;) {
         Sleep(30000);
@@ -133,6 +227,7 @@ DWORD WINAPI worker(void*) {
                               "user 2 {}, trigger enter 2960 host's client {} user 2 {}",
                               g_srv[0][0].load(), g_srv[0][1].load(), g_srv[1][0].load(), g_srv[1][1].load(),
                               g_srv[2][0].load(), g_srv[2][1].load());
+            srv += spawn_summary();
         }
         log::info("FrameProbe summary [{}]: frame-event runs {} (would stop {}) on {} gimmicks | unread {} table full {} "
                   "| most (stopped/runs): {}{}",
@@ -162,12 +257,22 @@ void frame_probe_start(uint32_t on, bool guest) {
                         "the client's gimmick frame-event runner 0xA4AF50 (entry)")) {
         return;
     }
-    if (!guest) g_server_on.store(true);
+    if (!guest) {
+        g_server_on.store(true);
+        // The server's on-demand gimmick spawn check (log only; the host's game runs the server).
+        if (p8_install_mid(base, secs, kSpawnCheck, 5, kSpawnCheckHead, &spawn_check_mid, g_spawn_mid, "FrameProbe",
+                           "the server's on-demand gimmick spawn check (2481 handler +0x2DE82CC)")) {
+            g_spawn_on.store(true);
+        }
+    }
     if (HANDLE h = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr)) CloseHandle(h);
     log::info("FrameProbe ON ({}, frame_probe=1, log only): every run of 0xA4AF50 (a gimmick's frame events on this "
               "game) counted per gimmick, with whether its controller check would stop it{}; a summary every 30 s",
               guest ? "guest" : "host",
-              guest ? "" : "; at the server's receive every summon 3010 and do step 2526 by origin");
+              guest ? "" : g_spawn_on.load() ? "; at the server's receive every summon 3010, do step 2526 and trigger "
+                                               "enter 2960 by origin, and each on-demand gimmick spawn 2481's answer"
+                                             : "; at the server's receive every summon 3010, do step 2526 and trigger "
+                                               "enter 2960 by origin (the spawn check is NOT hooked)");
 }
 
 void frame_probe_server_ingress(uint16_t op, uintptr_t packet, uint16_t size, bool from_user2) noexcept {
