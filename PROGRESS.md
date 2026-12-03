@@ -13236,3 +13236,135 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   level 'SplitHorn_Boss_Ibano_Start_Child2_Gimmick' loaded at 09:38:34 in cs137g with the host at (-10403, 531,
   -4070), the dye vendor's street in Hernand, so his start area streams in there (within a few hundred m). B07 parked
   behind fishing.
+- 10:22 built (next_batch_build: native 0 errors, 94 unit tests, only the 14 baseline names failing; layer tests all
+  pass), committed native d80262f (FrameProbe: each 2960's actor / trigger / enter-leave, the first run of each key
+  with the runner's caller; TriggerShare: the trigger keys of the host's first 2544s), native-base df73569, outer
+  caacd05, pushed. RebootRequired absent. 10:23 chain_1203e started: the package, then cs153m.
+- 10:33 cs153m (trigger_share=1, host near; SAVES OK, 5/5, both alive at the end, the host DOWN again): the scripts'
+  clocks differ (the host's script starts ~11 s before the guest's), so the HOST reached the dock first (10:30:27)
+  and the joined player 10:30:38: no "joined player alone" phase. Findings:
+  * WHO RUNS THE SUMMONERS: both games call the frame-event runner 0xA4AF50 from +0xA541AB, inside 0xA54060 =
+    ClientGimmickActorComponent vtable 0x5B57180 slot 96 (3850; no direct caller: virtual): "run frame event
+    <index>" (r8w = the index; if [ctx+0x58] is set it is queued in a ring at [[0x73F0CD0]+0x20]+0xF38 for later,
+    else the runner runs with the local player). Summoner 0xB010041E ran at the host's arrival (10:30:27.55 on the
+    host's game, refused on the joined player's), 0xB01004EF at the JOINED PLAYER's arrival (10:30:38.2, both
+    games, 0.5 s before its "arrived" line) with the host ~5 m away; then 4 summons 3010 from the host's client at
+    (-10225.2, 535.5, -4002.0) (the fish). So with the host near, the joined player's arrival fires a summoner too;
+    far from the host (cs153i / cs153k) no summoner runs at all, whoever controls it: the server most likely runs a
+    place's gimmicks only around the host (the field owner). Far-from-host fishing therefore needs the server to run
+    the joined player's surroundings: research, not a switch.
+  * THE 2960s ARE NOT THE DOCK'S: all 4 are trigger 0x000F429B (in the host's 2544 list of 67, all state 1) for
+    actors 0xB0100002 / 0xB0100067 at the spawn, and with trigger_share BOTH clients report the same two (10:27:38
+    host, 10:27:47 user 2): the duplicate-report risk is real. trigger_share stays default 0.
+  * The near-host rod: void again (the bandits downed the host 10:31-10:33; a04: the joined player beside the host's
+    body with "Hold A to revive Host", no rod, rodaim no blue in 32 steps). The dock is a bad bench (the Bleed
+    Bandits blockade wakes with the host).
+  FISHING STATUS: gimmick_handoff / gimmick_use / trigger_share all work as mechanisms and stay default 0; none makes
+  far-from-host fishing work. Parked as research (the server's per-place gimmick activity around user 2); near-host
+  fishing is untested for want of a bandit-free spot (a tester item: "fish with the host standing near you").
+- 10:46 cs156h (B07: Kailok's entry, A / Y, then the World Map zoomed out; SAVES OK, 5/5, both alive): the menu path
+  drifted (b0: the cursor on the Quests row's 6th tile, one of the 13 Downs lost), so A / Y hit the grid ("Y Mark All
+  Read" there: nothing marked, ka = the grid again). cs156f's list (b1 / b2) shows no "Open Map" in this build's
+  bottom bar (only X Collapse/Expand, B Back). The web (2026-12-03): Kailok is fought at the Goldleaf Merchant Guild
+  house in Hernand ("Cheers Echoing from the Edge"); "select the boss and choose Open Map" (a later patch?); the
+  fragment lies at or near the arena, read by lighting the lantern. B07 PARKED as a hands-on / tester item: the
+  four beaten bosses of the test save are Matthias, Kailok, Reed Devil, Marni's Excavatron.
+  10:47 chain_1203g started: cs153o (the packets that start a summoner, both games recorded).
+- 10:56 cs153o (native_record on both games + frame_probe; SAVES OK, 5/5, both alive): the host again arrived ~11 s
+  first (host tp 10:54:15, the joined player's 10:54:26); the cause (found at 11:16, cs153p): each dev-script "wait" is
+  clamped to 10 s and the host's script starts ~21 s before the joined player's. Findings from the captures:
+  * THE SUMMONERS SPAWN ON DEMAND: the dock's summoners (0xB0100437 at the host's arrival, 0xB01004CF at the joined
+    player's) are on-demand scene gimmicks: a client asks the server with SceneLevelOnDemandGimmickSpawnReq 2481
+    (25 B: u8 4, u32 1, u32 scene level hash, 16-byte object id(s)); the server answers UpdateOnDemandGimmickAck 2372
+    or SpawnOnDemandGimmickNak 2934 (21 B: u8 4, u32 the requester's character key, the 16-byte id); the actor's load
+    (ActorLoadDataAck 2005, sent to both clients) makes each client run its initial frame events (slot 96), and only
+    the controller's client passes the runner's check and sends GimmickBranchStateReq 3068 / GimmickExecuteFrameEventReq
+    3127 (relayed as 2703 / 2099).
+  * THE SERVER REFUSES THE JOINED PLAYER: its client sent 534 2481s and got 476 2934s back; it also unspawns and
+    respawns the host's on-demand gimmicks at its arrival (0x437 removed, 0x4CF spawned).
+  * THE SERVER SIDE (3850 RE, build/decomp private): 2481's handler 0x2DE7E60 (TrocTrSceneLevelOnDemandGimmickSpawnReq
+    vtable 0x60F8C38 slot 2) parses, looks the requester up (0x2D04C50) and calls the worker 0x2C05D20 at +0x2DE82C7
+    (rdx = &error [rbp+0x10B8], r8 = the requester's user = rbx, r9d = the level hash [rbp-0x38], a span of ids
+    [rbp-0x50] / count dword [rbp-0x48]); +0x2DE82CC tests the error and calls the Nak writer 0x2DC11D0 if non-zero; the
+    Ack writer 0x2DC1C50 is called inside the worker (+0x2C0652E). The worker's errors (names by the nearest
+    registration): 0x735D6AC InvalidActorKey, 0x7367808 SelfPlayerActor, 0x737B334 NotSpawnableOnDemandGimmick,
+    0x737B338 FailSpawnOnDemandGimmick, 0x737B32C NotSyncSceneLevel, 0x737B328 InvalidSceneLevelNameHash. Candidate:
+    NotSyncSceneLevel (the server's record of which scene levels user 2 has loaded; S43 scene_level_share tracks
+    each client's).
+  * THE WORKER'S CHECKS IN ORDER (static read of 0x2C05D20; r15 = [[the handler's lookup 0x2D04C50(user)]+0x88],
+    r13 = the user): (1) user vslot 0x178 false -> InvalidActorKey (0x2C05D9E); (2) unless [[user+0x88]+1] == 1, a
+    lookup through [r15+0x210] (0x23E57E0) must give a player -> else SelfPlayerActor (0x2C05E95); (3) the level hash
+    through [r15+0x210] (0x23EC420) must name a level -> else InvalidSceneLevelNameHash (0x2C0667B); (4) that name must
+    be in r15's synced-level table ([r15+0x80], count [r15+0x84]; entry +0x40 set) -> else NotSyncSceneLevel
+    (0x2C065D9); (5) per id, 0x1A94B00(r15, id) must find an object, not flagged +0x183; kept in two lists by +0x188;
+    none kept -> NotSpawnableOnDemandGimmick (0x2C06216); (6) the spawn 0x2C08E40 -> else FailSpawnOnDemandGimmick
+    (0x2C06352); (7) a check through [[r15+0x210]+0x220] (0x2F36580) may return its own error (0x2C06440); else the
+    Ack writer 0x2DC1C50 (+0x2C0652E), error 0. The table r15 belongs to whatever 0x2D04C50 maps the user to (a field
+    / stage object?): if user 2 maps to the host's, the check (4) is on the host's synced levels.
+- 11:04 built (native 0 errors, 94 unit tests, the 14 baseline names failing; layer tests pass), committed native
+  737603c (FrameProbe, host, log only: a mid hook at +0x2DE82CC reads each 2481's error, sender, level hash and first
+  id; per-error counts in the 30 s summary), native-base 93dc4fb. cs153p.sh (new): the joined player alone at the dock
+  ~70 s (host at the spawn: the far case), then the host beside it; the joined player's packets recorded.
+  RebootRequired absent. 11:05 chain_1203h started: the package, then cs153p.
+- 11:16 cs153p (package 93dc4fbf; SAVES OK, 5/5, both alive): VOID for its two questions. (1) The spawn probe was
+  refused at install: safetyhook relocates the whole 7-byte cmp and p8_install_mid accepts only a patch of the given
+  length (5); fixed in native e78f052 (patch 7). (2) The host arrived first AGAIN (11:13:04, the joined player
+  11:13:15): the layer's dev script clamps each "wait" to 10 s (dev_script.cpp: min(wait, 10000)), and twocopy.ps1
+  starts the host's script ~21 s before the joined player's (Ctrl+Shift+F6 then w:20000). So cs153m / cs153o's
+  "wait 45000" was 10 s too, and the "~56 s" script gap above was wrong. Long delays = several "wait 10000" lines.
+  The joined player's capture: 915 2481s, 497 Naks 2934, 918 UpdateOnDemandGimmickAck 2372 (some Acks are the
+  host's spawns broadcast). 11:17 built (clean, 14 baseline), committed native e78f052, native-base 5d318f6.
+  cs153q.sh = cs153p with ten "wait 10000" lines for the host (~79 s after the joined player). 11:18 chain_1203i.
+  SLIP 11:19:5x: one no-op Bash call ("echo skip") during chain i (packaging / game start); nothing else ran.
+- 11:29 cs153q (package 5d318f62; SAVES OK, 5/5, both alive; the joined player at the dock 11:26:53, the host
+  11:28:11 = 78 s alone: the timing works). The spawn probe hooked; its sender test did not (every request "neither
+  user": rbx is not a session's user object; fixed in the next build by the character key). Findings:
+  * THE REFUSALS ARE NOT THE FISHING PROBLEM: 518 refused / 218 accepted in all; the errors are only
+    FailSpawnOnDemandGimmick (374: e.g. the id 8F642495.. of level 0xC9E7A90F, accepted for the host's client at
+    11:23:05, then refused for the joined player every ~5 s: an object spawned once already) and
+    InvalidSceneLevelNameHash (144, all at the spawn area: levels the server does not know, e.g. 0x6AA2E400). At the
+    dock, alone, the joined player's spawns were ACCEPTED (2372 for its character 0xA0100066 with flag 01: 53 of 54
+    with their ActorLoadDataAck 2005).
+  * THE SUMMONER LOADS BUT NEVER RUNS FAR FROM THE HOST: its object id FA797C92 D1107456 3C6A6EAD (level 0xEE9158EB)
+    was requested by the joined player at t 279.105 and loaded as actor 0xB0100432 (2005 + 2372) at 279.124, controller
+    0x90100000 (the host's user, as near the host); the server even sent its GimmickBranchStateAck 2703 + UpdateGimmickAck
+    2099 (279.428). But NO frame event ran on either game (FrameProbe [guest] 0 runs until the host came). At the host's
+    arrival the host's client unspawned it (356.819, RemoveActorAck), the joined player's client asked again (356.978),
+    it loaded as 0xB01005D0 (357.077) and BOTH games ran its frame events within 45 ms (host: ran, 4 runs; joined
+    player: refused by the controller check), then the host's client sent 4 summons 3010. The two loads' 6748-byte
+    payloads differ only in keys, a ms clock and ~30 bytes at +697..+731 (zeros far, values near).
+  * A SPAWN TUG OF WAR near both: the host's client unspawns what the joined player's spawned and the joined player's
+    client respawns it, ~every 0.5 s (id CCFE0184.. at t 393-419: 8 cycles, new actor each time) = object flicker /
+    churn when both are at one place. Noted for the gimmick-class bugs.
+  * Slot 96 0xA54060 (static): [r9+0x58] set -> the event is queued in the ring [[0x73F0CD0]+0x20]+0xF38 and not run;
+    else the local player is looked up and the runner 0xA4AF50 runs. The ring's only direct use is that queueing site.
+  11:34 built (clean), native 4ce8ec3 (slot 96's entry logged on both games: queued or run, its caller; the spawn
+  probe names the requester by [rbx+0x60]), native-base synced. 11:35 chain_1203j: cs153r = cs153q on it.
+- 11:46 cs153r (package 31af5b59; SAVES OK, 5/5, both alive; the joined player alone at the dock 11:43:25, the host
+  11:44:43): the requester test works ([rbx+0x60] = the character key 0xA0100001 / 0xA0100066; rbx's vtable
+  +0x60F2C20, a server player actor). Per sender: the host's client 14 accepted / 0 refused; user 2 refused 395
+  (FailSpawnOnDemandGimmick 272, InvalidSceneLevelNameHash 123) = the cs153q pattern. This time NO frame event and
+  NO slot-96 call on either game for the whole run (slot 96 hooked on both, 0 calls): after the host's arrival its
+  client's requests for the dock's ids were refused (FailSpawn: the joined player's spawns still stood: 85F83D92..
+  of level 0xEE9158EB, 583F7317.. of 0x90B1617D every ~5 s), so the summoner never reloaded. So a summoner's frame
+  events start only at a load that happens with the host near, and an object spawned by the joined player's request
+  blocks the host's own spawn of it.
+  11:47 chain_1203k: cs153s (same build) = the host at the dock FIRST, then the joined player: the slot-96 callers.
+- 11:58 cs153s (SAVES OK, 5/5, both alive; the host at the dock 11:54:51, the joined player 11:55:13):
+  * SLOT 96's CALLER: both games, at each summoner's load (0xB0100426 at the host's arrival, 0xB010052F at the joined
+    player's), events 247, 248, 249, 250 "run now" (never queued), called from +0xDE50146 = a 15-byte thunk at
+    0xDE50120 in the protected section 7 (".sxdata", RWX; rcx = a context, [[r9+0x68]+0x30] = the component, event =
+    [rsp+0x58]); no direct callers, no pointers: the trigger behind it is in protected code. The host's game ran them
+    (controller), the joined player's refused (controller check). FISHING FAR FROM THE HOST: PARKED (the summoner
+    spawns and loads for the joined player alone, but whatever starts its frame events at a load is in protected code
+    and fires only with the host near; even then the controller is the host's).
+  * THE ON-DEMAND TUG OF WAR (new bug class, tugofwar.py on the captures): when the joined player arrives where the
+    host is, its client sends SceneLevelOnDemandGimmickUnspawnReq 2444 for the host's on-demand objects (81 in
+    cs153s) and the server obeys: 54 objects flipped owner (H+ G- H+ ...: destroyed and rebuilt as new actors, the
+    summoner too: 0x426 -> 0x52F); in cs153q (the joined player first) the host's client did the same to the joined
+    player's (CCFE0184.. 15 flips in 26 s). Each client manages the on-demand objects around its own player and the
+    server has one set. Likely part of the world-object bugs with both players near (the duplicated tree, windows,
+    a summoner reset mid-cast). Fix sketch (server, host, a new default-off switch first): per object, the users that
+    asked for it (an accepted 2481, or one refused because it already stands); a 2444 from one user drops only its
+    own claim and the unspawn runs only when no other claim is left. Needs the 2444 handler's RE (actor key -> the
+    object id) and an independent review before its first build (server thread).
