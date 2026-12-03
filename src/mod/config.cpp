@@ -377,6 +377,8 @@ Config load_config(const std::wstring& ini_path) {
     c.s2_ai_handoff = narrow(read_string(ini_path, L"session2", L"ai_handoff", "0"));
     c.s2_ai_handoff_fight = read_uint(ini_path, L"session2", L"ai_handoff_fight", c.s2_ai_handoff_fight ? 1 : 0) != 0;
     c.s2_gimmick_handoff = narrow(read_string(ini_path, L"session2", L"gimmick_handoff", "0"));
+    c.s2_gimmick_use = read_uint(ini_path, L"session2", L"gimmick_use", 0) != 0;
+    c.s2_trigger_share = narrow(read_string(ini_path, L"session2", L"trigger_share", "0"));
     c.s2_ai_handoff_catch = read_uint(ini_path, L"session2", L"ai_handoff_catch", c.s2_ai_handoff_catch ? 1 : 0) != 0;
     c.s2_ai_handoff_talk = read_uint(ini_path, L"session2", L"ai_handoff_talk", c.s2_ai_handoff_talk ? 1 : 0) != 0;
     c.s2_ai_handoff_minigame =

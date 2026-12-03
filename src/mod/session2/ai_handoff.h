@@ -107,6 +107,23 @@ void ai_handoff_set_minigame(bool on) noexcept;
 // queue over half its budget), the server's write is undone and the gimmick waits for a later check. probe: "would"
 // lines, nothing written (so no hand-back is ever seen in probe).
 void ai_handoff_set_gimmicks(std::string_view mode) noexcept;
+// The gimmick USE rule (2026-12-03; [session2] gimmick_use, default 0; HOST): the same cause BESIDE the host (cs133a:
+// the joined player's climb through a church window, interaction 0x2BA1 on gimmick 0xB04022F6, accepted by the server,
+// then nothing for its character: the window's frame events run on the host's game only). shop_probe's C point notes
+// every interaction of the other player the server accepts (ai_handoff_note_catch); a world gimmick among them goes to
+// that player's game at the next server check (within a second; no two-check wait, the use is under way) while the
+// player stays within 8 m of it (after a 4 s grace; at most 10 minutes), then back to the host's game if the host is
+// within 50 m (else it stays, and the distance rule above or the departure sweep takes it back). Only from the host's
+// game; the same private notice, the same undo for a full queue, the same departure sweep. A first use may still do
+// nothing (its frame event already refused on the user's game); the next one runs there.
+// 2026-12-03 review: only a use within 8 m of the gimmick goes out, never one within 4 m of the host's character; a kept
+// one (its use ended with the host far) goes back once the host is within 50 m and its game's player beyond 8 m (with the
+// distance rule off; checked every 2 s), and at once when the host uses it (ai_handoff_note_host_use).
+void ai_handoff_set_gimmick_use(bool on) noexcept;
+// The host's own accepted interaction (shop_probe's C point, result 0): with a gimmick rule on, a world gimmick a rule
+// gave to the other player's game goes back to the host's at the next server check (else the host's own frame-event
+// runner refuses the host's use). Host role only, any thread.
+void ai_handoff_note_host_use(uint32_t key) noexcept;
 std::string ai_handoff_describe();
 
 }  // namespace cdmp::session2

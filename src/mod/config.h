@@ -574,6 +574,12 @@ struct Config {
     // Co-op+ 2026-12-03 (P1 fishing, ai_handoff.h's gimmick rule): gimmick_handoff = 0 | probe | 1, HOST. A world gimmick
     // near the other player with the host far away runs on the other player's game (its frame events: the dock's fish).
     std::string s2_gimmick_handoff = "0";
+    // Co-op+ 2026-12-03 (the church windows, fishing beside the host; ai_handoff.h's gimmick USE rule): gimmick_use = 0 |
+    // 1, HOST. A world gimmick the other player uses runs on its game while it stays beside it.
+    bool s2_gimmick_use = false;
+    // Co-op+ 2026-12-03 (session2/trigger_share.h, ported from the 11-16 shelf): trigger_share = 0 | probe | 1, HOST. The
+    // host character's game play trigger states go to the joined player's character too.
+    std::string s2_trigger_share = "0";
     // Co-op+ 2026-11-11 (session2/damage_range.h): a hit counts when the victim is in range of ANY player's
     // character, not only the host's (the game zeroes damage 80 m or more from the field owner's character).
     bool s2_damage_range_players = true;
