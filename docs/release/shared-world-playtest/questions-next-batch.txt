@@ -11,3 +11,6 @@ these, short, at the end of that post. Each answers a roadmap item we cannot che
 where" for the tug-of-war fix and "tell us if you hear each other" for voice.)
 4. (B18 combat) When one of you sets an enemy on fire, freezes it or knocks it down, does the OTHER player see the
    same thing on that enemy at the same moment? (Knockback and lock-on get a one-PC look in cs161; effects cannot.)
+5. (T23 objects, 2026-12-03) When one of you breaks something (a fence, a crate, a barrel) or pulls a lever / opens a
+   gate, does the OTHER player see it broken / moved too? (cs162b-cs164: the server's objects match on both games;
+   most breakables have no server key, so they may be each game's own.)

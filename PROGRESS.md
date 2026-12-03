@@ -13484,3 +13484,25 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   the stall, a "Sit" prompt): standing on that floor, the character's position reads near the origin (relative to
   the stall, it seems). No crime booked (no NPC's property broken). Layer: "gimmicks [radius] [x y z]" takes a fixed
   center; cs163.sh lists around the stall's center (-10345, 536, -3991) on both games. Built (layer tests pass).
+- 18:35 cs163c (package fa53f1ae, the lists around the stall's center on both games; SAVES OK, 5/5, both alive):
+  BOTH GAMES AGREE. Before: 11 objects within 12 m on each; after the joined player's 12 swings: 14 on each, the
+  same 3 new (0xB0100516 / 520 / 521, ~9 m west of the stall, the same places on both), none gone, none moved, none
+  apart between the two games. No crime booked: the swings broke nothing (the stall's jugs / candle / statue are
+  take / examine objects, not breakables). The host saw the joined player at the stall the whole time (shots).
+  Side note: standing on the stall's raised floor, the joined player's own position (game::actor_world_position,
+  the transform sync's position + sector) reads near the origin; the layer's own distance users of it (guest_hits,
+  loot_twin, enemy_relay) would be wrong while standing on such a floor (an edge; the friend's view is not affected).
+- 18:47 cs164 (cs163 at Rodbel Fishing Dock, the lists around (-10243, 546, -3955); the host 100 m away at the
+  shrine; SAVES OK, 5/5, both alive): the joined player's swings woke the bandits and it fought (16 hits booked as
+  type 5 on bandits 0xB01000D7 / D8, all "skipped" by AntiGrief as they should be; a bandit's body in its last shot).
+  Lists: the bandits' two pack horses (0xB01000D5 / D6, record type 5) have the same keys and places on both games.
+  At D6's spot each game had its OWN type-7 object (host 0xB010091C, joined player 0xB010094A: the horse's on-demand
+  attachment, spawned by each client; each game lists only its own, so one per screen, no double); after the fight
+  both were gone, the host listed a new one 1.4 m away (0xB0100A46), and 0xB0100AE0 appeared on BOTH games with the
+  same key at the same place (by the body: the fight's drop, it seems). Still no breakable seen broken: the swings
+  went to the bandits. T23 so far: the same objects on both games (cs162b), a drop seen by both (cs164), nothing
+  moved apart (cs163c / cs164); levers, gates, movable objects and breakables need their objects found first.
+- 18:50 Discord: #play-testing-feedback nothing new; #general: Crusader (23:35 UTC) "how does my friend access his
+  inventory?" -> replied tagging them (msg 1578196675946877029): the same as solo, I on the keyboard (cs104b opened
+  the joined player's inventory with I); if nothing opens, the build and both report zips in #bug-reports; the newest
+  build adc8a614 is in #download-here. DMs (Perc 30, Noah) left unopened.

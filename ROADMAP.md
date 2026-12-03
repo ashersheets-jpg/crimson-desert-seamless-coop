@@ -159,8 +159,15 @@ Steam join/invite/leave and room code, friends-only vs invite-only, join/leave n
   checklist. (The tug of war's checks are in every two-player step since 2026-12-03: pp81 all pass, up to 269
   removals skipped a step.) 2026-12-03 cs162b (the layer's dev "gimmicks" list): both games have THE SAME server
   objects with the same keys at the same places (Greymane Shrine 128 within 60 m, the Nas River bank 45; record
-  type 7, in key pairs); cs163 next: the joined player swings around the shrine's stall, both games list before /
-  after.)
+  type 7, in key pairs); cs163c: the joined player's 12 swings at the shrine's stall: the same 3 objects appeared on
+  both games, none gone or moved, none apart (the stall's jugs / candle / statue are take / examine objects, not
+  breakables); cs164 at Rodbel dock (a fight): the fight's drop (0xB0100AE0) on both games, same key and place; each
+  game keeps its OWN copy of a pack horse's on-demand attachment (different keys, one per screen: no double).
+  Breakables: the checklist's property crimes (type 1, "vandalism") from pp75-pp81 are 46 by the joined player and
+  45 by the host on objects with NO server key (0x0) and only 2 on server objects (0xB..., owner 0x90100000): most
+  breakables (fences, crates) are likely each game's own, so one player's break may not show for the other. One PC
+  cannot point both cameras at one fence: the testers' question 5 in questions-next-batch.txt. Levers and gates:
+  none found near the test spots yet.)
 - [x] **T24 — Communication.** Add in-session text chat and ping types (danger, loot, go here) with game-styled display. *Done when:* usable on keyboard and controller.
 - [~] **T25 — Mount edge cases.** Mount summon, despawn, death, mount swapping, and flying-mount landing all stay in sync. Two players on one mount only if feasible. *Done when:* each case is tested. (2026-11-22 cs99: a horse killed under its rider cannot be scripted: the game ignores KillCheatReq on a player's mount (two minutes later both games still showed the joined player riding it). That case goes to the hands-on list: a real death by enemies or a fall.) (2026-11-24, Borque's two-PC session: the
   HOST held the joined player's own horse still on every frame (horse_diag's crude 2976 containment test for user 2's
