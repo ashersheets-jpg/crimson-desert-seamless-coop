@@ -242,6 +242,9 @@ account in the browser pane: asked.)
 - [ ] **T47 — Voice chat.** Steam voice integration (low priority, friends usually use Discord). (2026-12-02: the
   plan, docs/research/t47-voice-chat.md: Steam's own voice through the flat API the layer already loads, its own
   channel, XAudio2 playback with distance falloff, push to talk, off by default; after the shared-world release.)
+  (2026-12-02 evening: the code is written (net/coop_voice.cpp, a "Voice chat (Steam)" row and a volume row under
+  Co-op Settings -> Session, a PushToTalk key unbound by default, "talking" on the party frame), staged for chain h
+  with cs158a, the one-PC test: the host's [dev] test tone must be played by the joined player. Then two PCs: testers.)
 - [ ] **T48 — 3-4 player support.** Only if the architecture allows it without destabilizing 2-player play. (As B21:
   sized 2026-12-02, docs/research/b21-three-four-players.md.)
 
@@ -326,6 +329,10 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   each mechanic off both screens with the JOINED player landing the final blow, because with each player's own quest
   progress on (QuestRoute) that kill may credit only the joined player's quest and not move the host's story step;
   also whether the AI hand-over's fight rule should leave bosses alone. Needs a save at a boss: asked.)
+  (2026-12-02: the owner has no boss save. Lead: patch 1.05 lets beaten bosses be fought again from the Journal.
+  cs156b (the host's simulated pad on a copy of the owner's save): Journal -> Knowledge -> Bosses ("4/77") -> Hernand
+  "Mighty Foes 3/16" lists Marni's Excavatron, Reed Devil, Kailok the Hornsplitter, names only, no rematch entry.
+  cs156c (chain h): A on two entries, then the Journal's Challenges tab. If no rematch exists, B07 stays on testers.)
 - [-] **B08 — Join mid-fight, boss, cutscene or loading screen.** DROPPED (user 2026-11-07: "Being able to join
   mid-game is not a priority ... people can only join parties from the main menu screen"). Joining is from the title
   screen only (B01's join flow).
@@ -385,6 +392,24 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   too)"), but the gate is the host's story place and the joined player was left in the locked room. Plan: a guest-side
   level mirror (the host names its story levels, the joined player's game loads them through its own client loader,
   in the shape of ByJunter's guest_sched_load); first the client's load-by-name in the decomp.)
+  (2026-12-02 decomp answer, 3576, private notes build/decomp/notes_level_mirror.md: there is NO load-by-name. The
+  client streams every level that is in range AND flagged loadable; story levels are switched by that flag, which only
+  the GameLevel-state routine flips (the client's ChangeGameLevelStateAck handler stores the state, applies its on /
+  off level lists, and replays every stored state at each field entry). So the game's own path for "the host's story
+  place" is the GameLevel state, and forwarding the host's ChangeGameLevelStateAck under the joined player's key is
+  exactly native level_state_share, on by default since 26 Nov (cs135b: copies arrive). What is still unproven: a
+  story step that CHANGES a state while both play (none of our saves has one). Next evidence: a tester session's
+  host log "LevelStateShare ... COPIED to user 2" around the gate / the island, and whether the joined player's game
+  then shows the place. If the copies arrive and the place still is not there, the place is not a GameLevel state
+  (a protected path): then the direct entry (the 3576 routine 0xAAC8A0, to be found on 3850) on the joined player's
+  game thread is the fallback.)
+  (2026-12-02 late, a read-only agent on the 3576 decomp, private notes notes_level_mirror.md: a ONE-PC way to make a
+  state change mid-session may exist: ChangeGameLevelStateByCheatReq (3576 opcode 2571) carries the Ack's own 9-byte
+  entries {level key, state hash, u8}; whether the server applies it for a client was not recoverable (the decompiler
+  dropped that block). Cheats work from the HOST's client only (cs105e: user 2's KillCheatReq ignored). Real pairs are in
+  our logs (pp78 farfight2: 0xF4284=0xA19E44B1, 0xF42AB=0x66BE15A8, ...). Plan after pp79 (cs160): find its 3850
+  opcode, then the host's dev script `c2s` one entry changing a level to another seen state and back, inside
+  coopworld.sh backup / restore; must show a 1-entry Ack on the host and "COPIED to user 2".)
   **Design (user 2026-11-08, after a Discord poll):** option 3 as the base -- each player keeps and plays their OWN
   quests and story in the shared world (start / finish individually, fight together); option 2 as an optional "do it
   together" bonus -- when both are on the SAME step of the same quest, one completing it checks it off for both
@@ -447,6 +472,10 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   capture: the grip's echo, no ReleaseActionPoint / push action). Not the host's copy of the table (twin_extra_only=1
   changed nothing). Players are now told the order (the layer's "sitting down" signal and banners; 19:4x build); a
   real fix needs either a second table per match or the second Participate held until the first one's bar is up.
+  cs150m (19:51) passed in cs150e's order with the banners; the versus step joined the checklist (pp79). Written for
+  after pp79 (scratchpad seat_hold/, test cs150n): [coop] minigame_seat_hold=1, the second player's controls wait
+  (the game's whole input, keyboard and every pad) while the first one sits down at the same table (within 12 m, at
+  most 25 s); cs150n replays cs150j's hanging order with a second press.
 - [x] **B14 — The empty arm-wrestling table** (T21). (2026-11-16 cs33a: on native both games list the same 15
   people at the Hernand inn table and both screens show them; left: the guest's own "Try arm wrestling" there.)
   (2026-11-21: the table is the host's scene 'cd_minigame_armwrest_base' with no twin, so the joined player's prompt

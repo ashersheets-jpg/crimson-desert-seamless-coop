@@ -1,0 +1,9 @@
+Questions for the testers, for the NEXT batch's post (2026-12-02; the pp79 post is at the 1900 cap). Keep 1-2 of
+these, short, at the end of that post. Each answers a roadmap item we cannot check on one PC.
+
+1. (B20 partner audio) When your friend swings, jumps or gets hit near you, do you hear THEIR grunts and shouts, or
+   only the sword sounds? (Footsteps and swings are known to play; voices are unknown.)
+2. (B10 story areas) If one of you does a story step that opens a new place (a gate, a bridge, a closed area), can the
+   OTHER player walk in too, or is it still closed for them until they reload?
+3. (T47 voice chat, once it is in a build) Voice chat uses Steam's own voice: did your friend hear you, and was it
+   too loud / too quiet / choppy? Settings: Co-op Settings -> Session -> Voice chat.

@@ -89,6 +89,10 @@ topic BEFORE testing or guessing about it.
   capped diagnostic, counting a probe's own lines). When a check fails, read the line it matched before the code.
 - The tally of blows (AntiGrief line) is right for the guest's blows and for blows on players; the HOST's own blows
   never show under "host>NPC". Do not read the host's hits from it.
+- A "cancel" between the angles of a sweep is an action too. On the pad, B is a dodge step: cs157a pressed it after
+  every angle and the joined player drifted away from the spot, so its later angles looked at other stalls and never
+  at the pot (2026-12-02, T35). cs157b, without B, found the pot's Focus menu. A sweep keeps the player still (log the
+  position after it) and closes a menu with a press that does not move the character, or with none.
 
 ## Harness and tools
 
@@ -767,6 +771,9 @@ result; to name an error code, find the global its name's hash goes into, then w
 The first draft of the 527e283a post was 2362 characters; Discord would have refused it or cut it after the files
 were attached. The staging script prints the length (json.dump of the text): keep the post under ~1900 (mentions grow
 when Discord renders them). Long explanations go to the feedback reply, which has its own 2000.
+Again 2026-12-02: the next-build draft grew a bullet at a time over the day to ~2300 before its fills. When a bullet
+goes into the draft, trim another (one short sentence per feature; the toggles named once) so the draft stays near
+1700 without its fills; fill_post.py says the filled length.
 
 ## Guide key names are not this build's: look at the first shot before scripting a whole sequence (2026-11-24, cs116a)
 The web guides said "hold F2, the mouse wheel to the rod". cs116a scripted the whole fishing sequence on that and ran
@@ -1202,3 +1209,13 @@ point is the ORDER or the GAP between the two players' actions, any edit to an e
 the later one before the run (sum the waits), and the result first checks the gap from both logs ("a match" lines)
 before reading anything else. Also: a dev kick timed 3 s after a state change raced the game's own start (3.0-3.7 s
 there, from older runs): time such a kick from the slowest normal case measured in earlier logs, with room to spare.
+
+## Before a decomp hunt, grep our own trees and logs for the packet it ends at (2026-12-02, B10)
+What happened: B10's plan said "first the client's load-by-name in the decomp". A read-only agent spent ~12 minutes
+and found there is no load-by-name: story levels load through the GameLevel state, set by ChangeGameLevelStateAck.
+Native level_state_share, which forwards exactly that Ack to the joined player, had been on by default since
+26 Nov, and pp78's logs show its copies. The decomp result was still useful (it says why the copy is the right path
+and what to try if it is not enough), but the plan should have started from the module. Rule: before sending anyone
+into the decomp for a mechanism, grep upstream/cdmp-native/src and the last pass's logs for the message or the
+function names the mechanism must end at; brief the research with what the module already does, so it answers what
+is still open.

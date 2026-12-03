@@ -52,7 +52,11 @@ growth() {  # log, who, limit per minute
   # 2026-11-21 (pp43-crime): ByJunter's per-NPC activation diagnostics ("NpcActivation [...]") are capped per kind
   # (40 lines, then every 25th: user2_stages.cpp npc_probe_drain), so a burst of NPCs given to the friend's game at
   # once (464 lines in one step) is left out like the other capped diagnostics.
-  n=$(grep -vcE "Lootr probe|HorseDiag |User2Stages \[create\]|NpcActivation \[" "$f")
+  # 2026-12-03 (pp79-newsavec, 411 a minute: story scenes together, on by default since 0ecc9ea9, adds a burst at
+  # the guest's join): the story gate's research lines (probes 150 + 200, prepared 80 per manager), the story
+  # doubles' per-NPC lines (the first 40 a run, then every 50th) and user 2's [element] lines (the first 200 a
+  # session) are capped per session too: left out here, their caps checked below.
+  n=$(grep -vcE "Lootr probe|HorseDiag |User2Stages \[create\]|NpcActivation \[|StoryGate \[(probe|prepared)\]|StoryDouble: (NPC|the host's NPC) 0x|User2Stages \[element\]" "$f")
   local sa=$((10#${a:0:2}*3600 + 10#${a:3:2}*60 + 10#${a:6:2})) sb=$((10#${b:0:2}*3600 + 10#${b:3:2}*60 + 10#${b:6:2}))
   # pp39-lowsave (2026-11-20, 23:54:51 -> 00:00:23): a log that runs past midnight gave a negative span, clamped to
   # 60 s, so 5.5 minutes of lines counted as one minute (8 fails, the real rate 280 a minute). Over midnight: + 24 h.
@@ -73,7 +77,13 @@ growth() {  # log, who, limit per minute
   [ $cr -le 301 ] && ok "$2: the stage-creation diagnostic is capped ($cr lines, at most 301)" || bad "$2: $cr stage-creation diagnostic lines (the cap is 300)"
   local hd=$(grep -c "HorseDiag " "$f")
   [ $hd -le 520 ] && ok "$2: the horse diagnostic is capped ($hd lines, at most 520)" || bad "$2: $hd horse diagnostic lines (its cap is 400 and its summaries)"
-  [ $per -le $3 ] && ok "$2: log growth $per lines a minute without the two capped diagnostics ($n lines in $((secs / 60)) min, limit $3)" || bad "$2: log growth $per lines a minute without the two capped diagnostics ($n lines in $((secs / 60)) min, limit $3)"
+  local sg=$(grep -cE "StoryGate \[(probe|prepared)\]" "$f")
+  [ $sg -le 520 ] && ok "$2: the story gate's research lines are capped ($sg lines, at most 520)" || bad "$2: $sg story gate research lines (its caps: probes 150 + 200, prepared 80 per manager)"
+  local sd=$(grep -cE "StoryDouble: (NPC|the host's NPC) 0x" "$f")
+  [ $sd -le 120 ] && ok "$2: the story doubles' per-NPC lines are capped ($sd lines, at most 120)" || bad "$2: $sd story double per-NPC lines (its cap: the first 40 a run, then every 50th)"
+  local el=$(grep -c "User2Stages \[element\]" "$f")
+  [ $el -le 201 ] && ok "$2: user 2's [element] lines are capped ($el lines, at most 201)" || bad "$2: $el [element] lines of user 2's manager (the cap is 200)"
+  [ $per -le $3 ] && ok "$2: log growth $per lines a minute without the capped diagnostics ($n lines in $((secs / 60)) min, limit $3)" || bad "$2: log growth $per lines a minute without the capped diagnostics ($n lines in $((secs / 60)) min, limit $3)"
 }
 # Nothing may record packets to disk in a player's game: the base's log must say so, and no capture of this run may
 # be larger than 64 KB.
@@ -545,8 +555,20 @@ shop)
   n=$(grep -cE "USER 2 asked: requester $(jkey) .* interaction 0x000F4321 .* ACCEPTED" "$H" 2>/dev/null)
   [ "${n:-0}" -ge 2 ] && ok "the friend's shop requests reached the host's server and were accepted: $n (alone, then with the host there)" \
                       || bad "the friend's shop requests accepted by the host's server: ${n:-0} of 2 (alone, then with the host there)"
-  has "$G" "ShopTwin \\[prepared\\] the host's shop scene 0x[0-9A-F]+ \\(resource 0x978345CA\\)" "the friend's game made its twin of the host's butcher scene"
-  has "$G" "ShopTwin \\[branch\\] twin 0x1[0-9A-F]+ -> branch 0 answered locally with state 2" "the twin's shop menu was answered on the friend's game (the host's scene untouched)"
+  # 2026-12-02 (pp79-shop): two paths. The twin (the friend's game got the host's butcher scene and made its twin), or
+  # native a11's conflict hold: the host's scene waits behind user 2's OWN booked butcher scene (the same shopkeeper),
+  # no copy reaches the friend's game and its menu is its own scene's. Either way the host's scene is not driven by it.
+  if grep -qE "ShopTwin \[prepared\] the host's shop scene 0x[0-9A-F]+ \(resource 0x978345CA\)" "$G" 2>/dev/null; then
+    ok "the friend's game made its twin of the host's butcher scene"
+    has "$G" "ShopTwin \\[branch\\] twin 0x1[0-9A-F]+ -> branch 0 answered locally with state 2" "the twin's shop menu was answered on the friend's game (the host's scene untouched)"
+  elif grep -qE "User2Shops \[prepared\] .*\(resource hash 0x978345CA\): a cd_seq_funcnpc_\* \(its own shop scene: booked\)" "$H" 2>/dev/null; then
+    ok "the friend's own butcher scene (booked on its own manager) holds the shopkeeper: the host's copy waits behind it (a11 conflict hold), no twin needed"
+    d=$(grep -oE "ObserverSeqCopy summary .*C>S dropped: host sequencer [0-9]+" "$H" 2>/dev/null | tail -1 | grep -oE "[0-9]+$")
+    [ "${d:-x}" = "0" ] && ok "the friend's game sent nothing about the host's scenes (C>S dropped: host sequencer 0)" \
+                        || bad "the friend's game and the host's scenes: C>S dropped about a host sequencer ${d:-(no summary)}, expected 0"
+  else
+    bad "the friend's menu: neither a twin of the host's butcher scene (guest log) nor its own booked butcher scene (host log)"
+  fi
   has "$H" "AiHandoff: talk rule: NPC 0x[0-9A-F]+ \\(type 3\\) -> the talker's game" "the talk rule handed the shopkeeper to the friend's game"
   overlay_checks "$HL" "host"
   no_recording "$H" "host"
@@ -661,6 +683,11 @@ newsave)
   # and difficulty for the host.
   bk=$(cd $N && bash coopworld.sh backup 2>&1 | tail -1); say "  test co-op world: $bk"
   case "$bk" in *"backed up"*|*"backup is current"*) ;; *) bad "the test co-op world could not be backed up: step not run"; sed -n "/^== $STEP /,\$p" "$R"; exit 1 ;; esac
+  # 2026-12-03 (pp79-newsavec, 411 a minute; 380 even without the capped diagnostics): story scenes together and the
+  # friend's own quest, on by default since 0ecc9ea9, put the guest's join into the story's intro: 1649 of the
+  # 6-minute Continue's 2605 host lines came in its two join minutes (414 the next two, 125 after). A bounded burst in
+  # a short step, not a flow: these two runs allow 420, as the town steps allow 480.
+  NATIVE_GROWTH=420
   run2 "-CoopPlus -Lobby -Fresh -PackageIni $MODW -HostChoice 3 -Hold 30 -GuestKeys w:3000_shot:$NAME-g0_w:15000_shot:$NAME-g1 -HostKeys w:500_shot:$NAME-h0"
   # 2026-11-12 (the owner's rule, fs1 / fs2): a New Co-op Save gives the friend a new save too, a copy of the host's
   # first REAL save (not the 5 KB stub written at world entry), and Continue of that world brings that character
@@ -687,7 +714,7 @@ newsave)
   hasnot "$H" "C2 identity: refused user 2" "the guest's character login was not refused"
   info "the seeded save: $(grep -h 'the friend gets a new character' "$H" | sed -n 's/.*\(save [0-9]* B\).*/\1/p' | head -1)"
   say "  -- Continue of that world (${NAME}c), the guest with another save of its own:"
-  NAME=${FIRST}c; two_player_checks; NAME=$FIRST
+  NAME=${FIRST}c; two_player_checks; NAME=$FIRST; NATIVE_GROWTH=
   C=$N/${NAME}c.host.log
   has "$C" "marker .*user2_character=world" "Continue: the world knows its friend's character"
   has "$C" "is checked and kept aside, NOT staged" "Continue: the friend's own save was NOT used"

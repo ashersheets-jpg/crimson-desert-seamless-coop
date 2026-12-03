@@ -12767,3 +12767,187 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   won (2; Host's match ended first)"; the friend's twin 7 -> 9 -> 10 and the unspawn: "we finished arm wrestling (the
   opponent's unspawn)". The order lines now name the contest (the challenge's stage), rebuilt 19:5x. The versus step
   is in the checklist (32 steps, after armwrest). Next: commit, then chain g (the four probes and the full pass).
+- 19:54 committed and pushed (0ecc9ea); chain g started (cs153d / cs155b / cs156b / cs157b, then the build, the package
+  and pp79 = the 32 steps). Phone roadmap updated (status v43, c01-pvp 72 %, c02-arm).
+- Static during chain g (Read / Grep / Write only): (1) the dye: native 6f9d261 already copies the host client's
+  DyeItemListByEquipSlotAck to user 2 (the native base's research: a dye never travels in OtherEquipItemAck, only the
+  item key); untested because no script opens the dye screen (cs137a-d): stays with the testers. (2) The prologue tag:
+  the extended "Overlay diag" (off-centre terms, view eye) is in this build, so pp79-newsave's host log answers it.
+  (3) B13's real fix, written for after the package (scratchpad seat_hold/apply_seat_hold.py, test build/native/
+  cs150n.sh): [coop] minigame_seat_hold=1: in an accepted arm-wrestling challenge, while the other player sits down
+  at the same table (their kVersus live 2, within 12 m) and we are not in a match, the game's own input waits (a third
+  reason in game_input_block: the focus answers, the "inactive" notices, the idle XInput pad; keyboard and every pad,
+  where a key mask could only reach XInput), at most 25 s per sitting-down, with the banner "X is sitting down at this
+  table - wait for their bar". cs150n = cs150j's hanging order with a second host press 22 s later: the first must be
+  swallowed, the second must start the host's match after the friend's bar, no hang. The capture (cs150k): the friend's
+  0x837487D4 is its ordinary standing action (seen from 68 s on), so the chair conflict is read from the twin states
+  and the missing push, not from that action alone.
+- ~19:5x Discord (navigate + the accessibility tree only, the games kept in front): the "Seamless co-op Crimson Desert"
+  server shows no unread messages; Noah's DM left unopened.
+- 20:04 chain g's cs153d (the joined player fishing from the Rodbel dock bank; SAVES OK, 5/5, both alive): the wheel
+  pick WORKS ("Equipped Fishing Rod" on the bow slot, s01-k2) and LT drew and aimed the rod (s02-k2), but the aim's
+  mark was a red X on the dock's planks ~5 m ahead, so the release cast nothing: summon 2594 / bite 2304 0 at the
+  host's server, frame-event runs 0. Its later shots show the sword drawn. cs153e.sh (new): the same, with the aim
+  raised by the right stick while LT stays held (two heights), then 20 s for a bite and RT. After the pass.
+- 20:13 chain g's cs155b (the tree, pass b, from the GTP start; SAVES OK, 5/5, both alive): the joined player stood
+  1.3 m from the big trunk (shot at-tree) and swung three rounds, but with no axe: the wheel's Weapons ring has no axe
+  (gauntlets, rapier, sword, lantern, dagger, bow, spear, two faded slots), and the give this time logged "giver
+  0xA0100066 receiver 0xA0100066" with no Lootr copy line (cs155a's give had one). No 2779 / 2250 on either side
+  (GimmickEventDedup 0 everywhere): no chop happened, so the duplicate is not reproduced. Next try (after the pass):
+  the axe given by the host's character (giver 0xA0100001), then the wheel's RB tab (Armor -> the tools page) with a
+  shot per tab, the same way the rod was found on the bow slot. Low priority (a tester report, not a crash).
+- 20:2x static: (1) B10's decomp question answered (a read-only agent, private notes build/decomp/notes_level_mirror.md):
+  no load-by-name exists; levels stream when in range AND flagged loadable, and only the GameLevel-state routine flips
+  the flag (the ChangeGameLevelStateAck handler stores the state; each field entry replays them). That is the path
+  native level_state_share already forwards (on by default; pp78's farfight2 / shop / u2revive / hostrevive host logs
+  show "COPIED to user 2"). What is left is evidence from a story step that changes a state (testers). ROADMAP B10
+  updated. (2) T47 voice chat written for after the pass (scratchpad voice/: coop_voice.h/.cpp and apply_voice.py;
+  build/native/cs158a.sh, the one-PC test with a test tone); docs/research/t47-voice-chat.md updated. Mistake: one
+  placeholder Bash call ran during the chain (an echo); no harm seen, not repeated.
+- ~20:3x chain g's cs156b (the boss rematch menu, the host's simulated pad): Journal -> Knowledge's categories, top to
+  bottom: People, Factions, Territories, Creatures, Bosses ("4/77"), Mounts, Adventure (Regions, Hidden Spaces,
+  Caves, Spires, Shadow Sanctums, Witch Hideouts, Greymane Shrines, The Abyss, The Joy of Adventure), Gatherables,
+  Collectibles (Paintings, Ornaments, Containers, Small Tools 11/20), more below.
+  Bosses -> Hernand "Threats of Hernand / Mighty Foes 3/16": Marni's Excavatron, Reed Devil, Kailok the Hornsplitter
+  (the rest "???"); Pailune 1/13. The list is knowledge: opening it showed names only, no rematch or map entry. Not
+  "Memory Fragments" (no such category up to Adventure). Next (pass c): A on "Reed Devil" (what an entry offers),
+  then the categories below Adventure. B07 still needs a save at a boss or a rematch the game offers.
+- 20:2x static: build/native/cs156c.sh (pass c: the Hernand bosses list, D-pad per row, A on Reed Devil and Kailok;
+  then the Journal's Challenges tab, where the "Memory Fragments" rematch may be; phone roadmap a10-boss v6)
+  and build/native/chain_1202h.sh (after pp79 is read and posted: applies the seat hold and voice scripts, builds,
+  then cs150n / cs158a / cs153e / cs156c with the posted package's ini). The seat hold now also holds when the
+  friend's position is unknown (in a minigame the snapshot can go away), still capped at 25 s.
+- 20:32 chain g's cs157b (T35, the joined player's Focus sweep at the butcher spot, no B; SAVES OK, 5/5, both alive;
+  the player stayed at (-10681.9, -3898.8)): the COOKING POT IS FOUND, the black pot on an iron tripod beside the
+  butcher's building. At camera yaw +74 its Focus menu showed, dimmed: "Wait / Bonfire / Turn off" (cs157b-f08-a); at
+  +37 the pot stood just left of and below the camera's centre with no menu (f07-a: the camera looked 3 m out at the
+  house). The other angles faced the town wall and the alley. Static: build/native/focuspick.py (the camera turned and
+  pitched down onto the pot, then rounds of LB held + one button: Up / A / Down / Right, shots before, during and
+  after) and cs157c.sh (then both games' HUD clocks: which button picks Wait, and whether a Wait moves one clock or
+  both). For chain h. docs/release/shared-world-playtest/questions-next-batch.txt: tester questions (B20 voices, B10
+  story areas, T47) for the next batch's post. ROADMAP B07: cs156b's result and cs156c. Voice code re-read once more
+  (the Steam flat signatures, the XAudio2 buffer lifetimes, shutdown on the worker thread, not under the loader lock):
+  no change.
+- 20:35 chain d inside chain g: build OK (native unit tests: only the 14 old failures; layer tests all pass), package
+  0ecc9ea9 (layer 0ecc9ea, native 1a583ab), pp79 started (32 steps, until ~01:45): static 12 / 0, real 14 / 0.
+- ~20:4x Discord (JS read of the server list only, no click): "Seamless co-op Crimson Desert" has nothing unread;
+  Noah's DM left unopened.
+- ~20:4x static: a read-only research agent (no shell; the 3576 decomp, private notes) on whether a client may send
+  ChangeGameLevelStateByCheatReq (B10: a level state changing mid-session, on one PC) and SpawnCharacterCheatReq
+  (B07: a boss beside both players without a boss save; its gate check was never read), plus boss character keys.
+  build/scratch-keep/after_pp79.sh: the reads for after the pass (fails by step, the summary, the prologue tag diag,
+  GuestSeqRestore in the town steps, the restart flag).
+- ~21:0x the agent's answer (private notes notes_level_mirror.md / notes_spawn_cheat.md): (1) ChangeGameLevelStateByCheatReq
+  (3576 opcode 2571, handler 0x2C4A620) carries the Ack's 9-byte entries {level key, state hash, u8}; its permission
+  gate and apply block were dropped by the decompiler: unknown whether a client's request acts. Real pairs are in pp78
+  farfight2's host log (0xF4284=0xA19E44B1 ...). B10 plan (ROADMAP): cs160 after pp79, from the HOST's client (user 2's
+  cheats are ignored, cs105e). (2) SpawnCharacterCheatReq: the vfunc(0x140) gate is the per-requester permission
+  check Kill / VaryStat also pass; a second check skips the spawn silently when the C struct's validity byte is 0, and
+  E = 0 names no actor: why mc1 / sp1 spawned nothing. (3) No boss character keys in the exe (the only "Boss_" string is
+  a lighting preset); keys come from a runtime table: a live dump would list them. B07 by spawning stays far off.
+  (4) the gimmick-preset spawn cheat has no permission gate seen; the quest-complete cheat's gate was dropped too.
+  Seat hold re-read: its release runs every frame, linked or not; partner signal gone 1.5 s / challenge over / 25 s
+  all release it. The browser pane's own "wait" action now spaces my checks during runs (no click, no shell).
+- ~21:05 pp79: static 12/0, real 14/0, fresh 44/1, xess 45/1, fsr 45/1; each FAIL are only the new-warning-kinds check (the
+  three notices this batch turned on: KnowledgeGrant ON, StoryGate story_gate=hold, User2Stages own_quest=1). Their
+  known-warnings lines are written (scratchpad known_warnings_add.txt), added after the chain with the re-check of
+  every step and the smoke re-run (static, fresh, solostart).
+- ~21:05 B10 cs160 written (build/native/cs160.sh, appended to chain h): the 3850 opcode of
+  ChangeGameLevelStateByCheatReq is 2763 (troc_3840_3850.csv; that CSV's ids are the wire opcodes: the Ack's 2189 and
+  SetFieldTimeReq's 2704 match the code). The host's dev script re-sets ONE level to the state its own Ack already gave
+  (0xF42CF = 0x1F51E0E2, the 8-entry Ack of every pp79 host log), so the test world does not change. The Req's head
+  is not certain (02C.c: a 1-byte typed read and two more before the entries), so three sends: the Ack's 10-byte head
+  with the entry's u8 0, then u8 1, then a 9-byte head (a wrong head only fails the server's size check). Must show a
+  new 1-entry "LevelStateShare [2669] ... COPIED to user 2" line on the host.
+- 21:19 pp79 latehook 60/1, display 7/0, lowsave 49/1. lowsave's warning check had a FOURTH new kind:
+  "User2Shops [prepared] ... NOT a shop scene": the 1-mission guest walked into its own carrier-pigeon quest scene,
+  which own_quest=1 prepares on user 2's own manager (StoryGate: "not a step's main scene: it goes on"); by design,
+  but the line is a WARNING from before quest routing. Staged (scratchpad prep_quest/apply_prep_quest.py, native,
+  after the pass): a cd_seq_quest_* scene of user 2's own quest manager (own_quest_on(); the quest allowance is
+  off here, user2_stages_elements 'schedule+funcnpc') logs at INFO; a non-shop non-quest scene and the M6 duplicate
+  stay warnings. Every such line in pp79 so far is a quest scene (imp_banquet, safezone, spawnmainroad, pigeon). For 0ecc9ea9 the kind goes into known-warnings as TEMPORARY.
+  build/scratch-keep/recheck_wrn.sh: re-runs the new-kinds check over every step's logs after the list changes.
+- 22:36 pp79 stall 55/1, fall 52/1, chest 48/1, revive 50/1, loot 49/1, crime 52/1, leave 26/1 (each FAIL the new
+  kinds only), shop 22/3: besides the kinds, the two TWIN checks ("the friend's game made its twin of the host's
+  butcher scene", "the twin's menu answered locally") while the friend's shop WORKED (both requests accepted; a2 shows
+  Buy / Sell / Leave with the host 3 m away). Cause: native a11 (1a583ab) tracks every NPC user 2's own live scenes
+  bind, and the copier's conflict hold (own_blocks, "behind user 2's own scene's 2292") keeps the host's butcher scene
+  0x36B (and its 5 other shop scenes) behind user 2's OWN booked butcher scene 0x1C9 (same shopkeeper 0xB0100571):
+  the friend's game gets no copy, so no twin is made or needed, its menu is its own scene's ("C>S dropped: host
+  sequencer 0"). In pp78 the host's copy went 2 s after its prepare and the twin was made. Test-kit fix staged
+  (scratchpad shop_check/apply_shop_check.py, after the pass): the step accepts either path. Cosmetic side: while the
+  friend's own shop scene lives, the friend's game does not show the host's shop scene on that shopkeeper.
+- 23:28 pp79 armwrest 51/1, versus 56/1, door 48/1, farfight 48/1 (the new kinds only), farfight2 45/3: besides the
+  kinds, "hits 484 m from the host counted" and "the hook's own numbers" FAILED. A REAL REGRESSION OF 0ecc9ea9 (not
+  the dice): the "ghost city" class. In pp78 the host left at 13:28:11, U-1 armed user 2's manager at 6 cells ("U on
+  at >= 4") and its ONE-SHOT preparation created 90 schedule stages around the guest (0x87766C6 = the bandit group
+  0xB0100780.., which fought it: 16 blows). In pp79 story mode is on by default (user2_stages_own_quest=1, the owner's
+  call): user2_stages_set_own_quest sets on_cells = 0, so U-1 armed at 0 cells at 23:22:32 beside the host, and the
+  story-mode rule (user2_stages.cpp ~2752: an armed schedule element is not created while < 4 cells from the host)
+  skipped ALL of them ("near: schedule elements not created 81", then 99). The preparation is one-shot; with on at 0
+  the hysteresis never drains / re-arms, so when the host left (23:25:14) nothing rebuilt them: "schedule stage
+  creations (N) user 2 0", the guest's npcs dumps 2 actors (pp78: 7-13), no enemy on its minimap (g0/g1), no blow
+  either way. Only a load of USER 2 re-prepares it (pp79-door 23:05:55 "DRAINED now ... its load", re-armed at 5
+  cells, 56 stages). So in 0ecc9ea9, when the host fast-travels away from a joined player who stays, the joined
+  player's area has no schedule NPCs (bandits, villagers) until the joined player loads. (The guest also starts these
+  steps at 1 hp / 300: the test world's saved guest; it regenerates, which is what "65 samples below full" counted.)
+  0ecc9ea9 is NOT to be posted. Fix (native, after the pass, next batch): in story mode, when user 2's last
+  preparation skipped schedule elements near the host and the distance has been >= 4 cells for 3 s (same field, no
+  load / goodbye / pending request), drain user 2's manager and let U-1 re-arm it at once (on 0): the preparation runs
+  again far away and builds them (U-f2 still skips the ones the host has alive). Mirror: user 2's schedule stages
+  built far, the host back at <= 2 cells for 5 s: drain + re-arm (re-prepared near, they are skipped again).
+  Mistake: two stray no-op shell calls during newsave (~23:3x), against the no-shell-during-a-test rule: newsave's
+  focus results to be read with that in mind.
+  Fix staged: scratchpad story_reprep/apply_story_reprep.py (user2_stages.cpp: story_reprep() called from control(),
+  causes kCauseStoryFar / kCauseStoryNear, the near-skip count kept at each arm, counts in the own-quest summary).
+- 23:55 pp79 newsave 100/4, solostart 50/1. newsave: the four known new kinds plus three save-sync notices new to
+  the list: host "Session2 save redirect: cap of 200 lines reached" and "Session2 guest save link: the guest could
+  not store gen257 (SAVE_RESULT_ACK busy ...): sent again" (stored on attempt 2, 0.3 s later), guest "Session2
+  guest save: gen257 arrived while the previous one is still being written". This run the host's game autosaved
+  user 2 four times in the new world (pp78-newsave: none): more save lines, one busy retry. Benign notices: to
+  known-warnings with that reason (test kit). The 4th FAIL: newsavec (the Continue) "host native: log growth 411
+  lines a minute (limit 380)": 2605 lines against pp78's 2152; StoryGate / StoryDouble 168 (pp78: 0: off then),
+  User2Stages / User2Shops +104, ~180 more to sort after the pass. Partly by design (story scenes together and own
+  quest on by default). Staged native cap: scratchpad story_double_cap/apply_story_double_cap.py (StoryDouble's
+  per-NPC hide / show lines: the first 40 a run, then every 50th; faults always). Not enough alone: the rest after
+  the pass (the StoryGate probe is capped at 150 + 200 a run; it may join the growth check's capped diagnostics).
+- 00:25 pp79 mounts 52/1, mountfight 48/1, nosave 7/0, retry 48/1 (each FAIL only the known new notice kinds).
+  newsavec's growth sorted (Grep only, no shell): the log runs 23:40:38-23:46:43 (365 s); 1649 of its 2605 lines are
+  the guest's join (23:42-23:43), 414 the next two minutes, 125 after: a bounded burst in a 6-minute step, not a
+  steady flow. In it, capped per session: StoryGate [probe] 44 + [prepared] 32 (caps 150 + 200 and 80 per manager),
+  StoryDouble per-NPC 53 (cap staged), and "User2Stages [element]" 65: ~64 at EVERY preparation of user 2's manager
+  (64 in every pp79 step with one arm, 129-150 with a re-arm), only rate-limited, never capped, and the staged story
+  re-preparation would prepare more often. Staged (after the pass): scratchpad elem_cap/apply_elem_cap.py (the first
+  200 [element] lines a session, like the [create] lines' 300; the summary's skip counts go on) and
+  growth_check/apply_growth_check.py (prepost.sh, test kit: those three capped kinds left out of the growth count like
+  the horse / create / loot-probe / activation lines, their caps checked). newsavec without them: 2310 lines = 379 a
+  minute (limit 380, not raised): a thin margin, to watch in the next pass. chain_1202h.sh now applies prep_quest,
+  story_reprep, story_double_cap and elem_cap before its build (each refuses on an anchor mismatch).
+- 00:41 pp79 stuck 52/1 (known notices), mismatch 9/0. The prologue tag, answered by pp79-newsave's host diag: in the
+  prologue "view eye a 20624 m" (normal play 0.00), "b 10318" (b is just the block's distance from the origin: always
+  ~10.3-11.3 km), off-centre 0, forward vs view axis 5.28 deg, our chest at x 1085-1136 where the game draws ~790:
+  mirrored about 960. The same signature in other special cameras: armwrest / versus 22.6 km, chest 22.0 km,
+  farfight2 21.9 km (a few diag lines each). Eye a = twice the block's distance in the view's (right, third) plane =
+  the view matrix's right and third axes negated with its translation untouched; right points left there, so every
+  tag is mirrored left-right. apply_tag_eye.py (the eye 0.3-30 m away) is the WRONG fix: dropped. Staged instead
+  (layer): scratchpad tag_flip/apply_tag_flip.py: when eye a is > 50 m off, negate right and third back and compute
+  the eye again; only if it is then within 1 m of the block position (the reading proven on that frame) are right and
+  the depth axis taken from it; else nothing changes (normal play never gets there). The diag line gains "view flipped
+  yes / no (its eye then X m off)", so the next newsave run proves or refutes it. Added to chain h.
+- 01:14 pp79 ENDED: 1397 pass, 34 fail, 32 steps; SAVES OK and 5/5 on every step; RebootRequired no. u2revive 52/1,
+  hostrevive 52/1, lagrun 49/1 (each only the known notices). The 34 FAILs: the new notice kinds (29 steps), shop's
+  twin x2 (the a11 conflict hold), farfight2 x2 (the ghost city), newsavec's growth. 0ecc9ea9 is NOT posted.
+  u2revive confirms the ghost-city reading: its first arm beside the host skipped 82-100 schedule elements, and only
+  the revive's reload (a drain, then an arm at 5 cells) built them: user 2's schedule stages 0 -> 79. story_reprep
+  does that without a reload. newsave's host screenshot (39-host-view) shows the mirror: the game draws the host at
+  x ~790 (half-size 395), our projection 1060, the friend's tag on the opposite side.
+  After the pass: known-warnings + 7 kinds (recheck_wrn.sh: every step clean but mismatch, whose kinds are its own
+  allowed build-mismatch lines; it passed 9/0). prepost.sh (test kit): apply_shop_check.py (the twin or the a11 hold),
+  apply_growth_check.py (the story gate / story double / [element] capped lines out of the growth count, caps
+  checked), and the newsave runs' own limit 420 (as the town steps' 480: newsavec without the capped lines is exactly
+  380; its join burst is 1649 lines in two minutes). Re-judged on copies of pp79's files (JUDGE_ONLY, tag rj79, removed
+  after): shop and newsave pass. The T-pose lead: GuestSeqRestore substitutes with a seq_bodyanim hash armwrest 19,
+  versus 18, newsave 19, shop 2 (the others 0), all "SUBSTITUTED (idle wait)": nothing new.
+- 01:16 chain h started (bash chain_1202h.sh 0ecc9ea9): seat hold, voice chat, prep_quest, story_reprep,
+  story_double_cap, elem_cap, tag_flip all applied (each "ok"); the build, then cs150n, cs158a, cs153e, cs156c,
+  cs157c, cs157d, cs160.

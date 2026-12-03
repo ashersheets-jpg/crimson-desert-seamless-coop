@@ -1,16 +1,16 @@
 **Update: shared world playtest 0.1.0-alpha+PKGID, for game 1.0.0.3850**
 Use this instead of b69a323e; **both players need this build**.
 
-- **Fixes a crash of the joined player's game** a few seconds after the host traveled far: a second form of the one b69a323e guarded (the same list inside the game, another spot). Also guarded: a rare crash of the host's game while loading near a shop.
-- **Arm wrestling against each other (new, first version: tell us how it goes).** Hold R on your friend, pick Arm wrestling, and each of you starts a match at a table (any inn's table). At one table, **sit down one at a time**: the second one starts once the first one's bar shows (a banner says when; both at once can hang the first one's match). The first one waits for the other (up to a minute); then one shared bar: whoever mashes faster wins on both screens. On a controller: hold A to Participate, mash X. ARMWRESTTESTED
-- **Story scenes together is now on by default**: a story scene waits until both of you are there and both press, and each story person now stands once on each screen (before, some showed twice). Co-op Settings > Saves & Story to turn it off.
-- **Shared quest credit is now on by default**: a quest step you both have counts for both when one of you finishes it (Co-op Settings > Saves & Story to turn it off).
-- **Loot each your own, now across sessions**: a chest or body one of you looted still holds the other's share after you both quit and continue later (kept next to the host's co-op save).
-- **Shared knowledge (new)**: what one of you learns (a book, a talk, a discovery) is learned by the other too.
-- Group photos: the game's Photo Mode shows both of you where you stand, with none of Co-op+'s labels in the shot.
-- Still open: the church windows and fishing for the joined player; the joined player stuck after the dye vendor's screen (**open and close the menu** to move again).
+- **Crash fixes**: the joined player's game soon after the host traveled far, and a rare host crash while loading near a shop.
+- **Arm wrestling against each other (new).** Hold R on your friend, pick Arm wrestling, then sit down at a table **one at a time**: the second once the first one's bar shows (a banner tells you). One shared bar: whoever mashes faster wins on both screens. Pad: hold A to Participate, mash X. ARMWRESTTESTED
+- **Story scenes together, now on by default**: a story scene waits for both of you, and story people no longer show twice.
+- **Shared quest credit, now on by default**: a step you both have counts for both when one of you finishes it. Both can be turned off in Co-op Settings > Saves & Story.
+- **Loot each your own, across sessions**: a looted chest or body keeps the other's share after you quit and continue.
+- **Shared knowledge (new)**: what one of you learns, the other learns too.
+- Photo Mode shows both of you, with no Co-op+ labels in the shot.
+- Still open: church windows and fishing for the joined player; after the dye vendor's screen the joined player may be stuck (**open and close the menu**).
 
-Tested with two copies of the game on one PC (Nvidia): the full checklist on 3850 (CHECKLIST). Not covered: two PCs over Steam, real internet, AMD / Intel cards, long sessions.
+Tested with two copies of the game on one PC (Nvidia): the full checklist on 3850 (CHECKLIST). Not tested: two PCs over Steam, AMD / Intel cards, long sessions.
 
 - `...PKGID-shared-world.zip`: the one you want. Run its installer with the game closed.
 - `...-shared-world-mod-manager.zip`: only for manual / Vortex / MO2 installs.
