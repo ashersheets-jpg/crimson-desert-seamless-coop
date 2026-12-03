@@ -48,8 +48,8 @@ constexpr int kMaxLines = 30;
 SafetyHookMid g_mid;
 std::atomic<bool> g_on{false}, g_server_on{false}, g_guest{false};
 std::atomic<uint64_t> g_srv[2][2] = {};  // [op 0 summon / 1 bite][0 host's client / 1 user 2]
-std::atomic<int> g_srv_lines{0};
-constexpr int kMaxSrvLines = 40;
+std::atomic<int> g_srv_lines[2][2] = {};  // [op][origin], as g_srv
+constexpr int kMaxSrvLines = 20;
 
 Slot* slot_for(uint32_t key) noexcept {
     const size_t h = (static_cast<size_t>(key) * 2654435761u) & (kSlots - 1);
@@ -158,13 +158,22 @@ void frame_probe_server_ingress(uint16_t op, uintptr_t packet, uint16_t size, bo
     if (!g_server_on.load(std::memory_order_relaxed) || (op != kOpSummon && op != kOpDoStep)) return;
     const int which = op == kOpSummon ? 0 : 1;
     g_srv[which][from_user2 ? 1 : 0].fetch_add(1, std::memory_order_relaxed);
-    if (g_srv_lines.fetch_add(1, std::memory_order_relaxed) >= kMaxSrvLines) return;
+    // A budget per kind and sender (2026-12-03 review: the host's own summons used to spend it all before the joined
+    // player's cast).
+    if (g_srv_lines[which][from_user2 ? 1 : 0].fetch_add(1, std::memory_order_relaxed) >= kMaxSrvLines) return;
     uint32_t key = 0;
     if (packet && size >= kHeader + 4) {
         if (const auto k = game::fast<uint32_t>(packet + kHeader)) key = *k;
     }
-    log::info("FrameProbe server: {} from {} for actor 0x{:08X} ({} bytes)", which == 0 ? "summon 2594" : "bite 2304",
-              from_user2 ? "user 2" : "the host's client", key, size);
+    // The summon's place (2026-12-03, cs153h: the joined player's aim never reached a fish; the next test aims at it):
+    // the 2594 payload is u32 gimmick key | u16 event index | u32 | u16 | float3 (notes_gimmick_handoff.md 3.3).
+    std::string at;
+    if (which == 0 && packet && size >= kHeader + 24) {
+        float f[3] = {};
+        if (game::safe_read(packet + kHeader + 12, f, sizeof f)) at = std::format(" at ({:.1f}, {:.1f}, {:.1f})", f[0], f[1], f[2]);
+    }
+    log::info("FrameProbe server: {} from {} for actor 0x{:08X} ({} bytes){}", which == 0 ? "summon 2594" : "bite 2304",
+              from_user2 ? "user 2" : "the host's client", key, size, at);
 }
 
 }  // namespace cdmp::session2

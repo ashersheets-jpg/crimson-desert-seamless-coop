@@ -571,6 +571,9 @@ struct Config {
     // sim_lag_spike_per_mille hold what this end's tunnel receives (one-PC runs that look like two PCs). All 0 = off.
     uint32_t s2_sim_lag_delay_ms = 0, s2_sim_lag_jitter_ms = 0, s2_sim_lag_spike_ms = 0, s2_sim_lag_spike_pm = 0;
     bool s2_ai_handoff_fight = true;  // on since 2026-11-16 (cs40f: 9 hand-overs, cs40h: out and back, 0 failed)
+    // Co-op+ 2026-12-03 (P1 fishing, ai_handoff.h's gimmick rule): gimmick_handoff = 0 | probe | 1, HOST. A world gimmick
+    // near the other player with the host far away runs on the other player's game (its frame events: the dock's fish).
+    std::string s2_gimmick_handoff = "0";
     // Co-op+ 2026-11-11 (session2/damage_range.h): a hit counts when the victim is in range of ANY player's
     // character, not only the host's (the game zeroes damage 80 m or more from the field owner's character).
     bool s2_damage_range_players = true;
