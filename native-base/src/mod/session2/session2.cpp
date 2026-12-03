@@ -2,6 +2,7 @@
 #include "mod/session2/shop_twin.h"
 #include "mod/session2/fog_share.h"
 #include "mod/session2/level_state_share.h"
+#include "mod/session2/trigger_share.h"
 #include "mod/session2/knowledge_grant.h"
 #include "mod/session2/ai_handoff.h"
 #include "mod/session2/damage_range.h"
@@ -208,6 +209,7 @@ DWORD WINAPI probe_thread(LPVOID) {
         log::info("Session2 probe (minute {}): {}", minute, scene_req_guard_describe());
         if (const std::string k = knowledge_grant_describe(); !k.empty()) log::info("Session2 probe (minute {}): {}", minute, k);
         if (const std::string k = level_state_share_describe(); !k.empty()) log::info("Session2 probe (minute {}): {}", minute, k);
+        if (const std::string k = trigger_share_describe(); !k.empty()) log::info("Session2 probe (minute {}): {}", minute, k);
         if (identity_probe_active()) log::info("Session2 probe (minute {}): {}", minute, identity_probe_describe());
         if (identity_fix_wanted()) log::info("Session2 probe (minute {}): {}", minute, identity_fix_describe());
         if (guest_save_mode() != gsv::Mode::Off) {
@@ -258,6 +260,7 @@ void sniffer_fanout(const uint8_t* packet, size_t size, uint64_t t_us, bool serv
     fog_share_host_sniffed(packet, size, server_to_client);
     dye_share_host_sniffed(packet, size, server_to_client);  // Co-op+ 2026-11-17: the host's dye
     level_state_share_host_sniffed(packet, size, server_to_client);  // Co-op+ 2026-11-26 B10: game level states
+    trigger_share_host_sniffed(packet, size, server_to_client);  // Co-op+ 2026-12-03: trigger states (fishing, B07)
     lootr_host_sniffed(packet, size, server_to_client);      // Co-op+ 2026-11-10 Lootr probe
     anti_grief_host_sniffed(packet, size, server_to_client);  // Co-op+ 2026-11-09 B19: the NPCs the host talks to       // Co-op+ 2026-11-09 B04: the host's map fog
     door_trace_packet(server_to_client ? DoorTraceStage::HostClientAck : DoorTraceStage::HostClientReq,
@@ -1730,6 +1733,7 @@ void tunnel_tick(troc::TrocLink& link, uint32_t now_ms) {
         }
     }
     ai_handoff_tick();  // Co-op+: asks for the server-thread check once a second (nothing when off / the guest)
+    trigger_share_tick();  // Co-op+ 2026-12-03: the host's trigger states replayed at the joined player's entry
     {  // Co-op+ Lootr: the guest's copy of an item the host took, added on the server thread as its own request.
         std::vector<std::vector<uint8_t>> reqs;
         lootr_tick(reqs);

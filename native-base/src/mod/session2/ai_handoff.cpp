@@ -108,6 +108,25 @@ size_t talk_slot(uint32_t npc_key) noexcept {
     }
     return kRides;
 }
+// The gimmick USE rule (ai_handoff.h, 2026-12-03, [session2] gimmick_use): a world gimmick the other player's
+// interaction was accepted on runs on that player's game while it stays beside it. A table as the talk rule's (the
+// same notes, ai_handoff_note_catch): (key << 32) | the user's character key, and when it was noted (ms); the server
+// check drops the keys that are not world gimmicks (the NPC talks). Lock-free, any thread.
+std::atomic<bool> g_gim_use{false};
+constexpr uint64_t kGimUseGraceMs = 4000, kGimUseMaxMs = 600000;
+constexpr float kGimUseEndM = 8.0f;  // the player this far from the gimmick (after the grace): the use is over
+std::array<std::atomic<uint64_t>, kRides> g_guse{}, g_guse_ms{};
+std::atomic<uint64_t> c_guse_noted{0}, c_guse_out{0}, c_guse_back{0}, c_guse_ended{0}, c_guse_full{0}, c_guse_kept{0},
+    c_guse_far{0};
+// The HOST's own accepted interactions (2026-12-03 review of the use rule): a world gimmick one of the rules gave to the
+// other player's game goes back to the host's at the next check when the host uses it (else the host's own frame-event
+// runner refuses the host's use: the same bug on the host's side). Gimmick keys, 0 = free; any thread.
+std::array<std::atomic<uint32_t>, kRides> g_huse{};
+std::atomic<uint64_t> c_huse_noted{0}, c_huse_back{0}, c_huse_full{0}, c_kept_back{0};
+bool gim_rules_on() noexcept { return g_gim != Mode::Off || g_gim_use.load(std::memory_order_relaxed); }
+void guse_clear() noexcept {
+    for (auto& s : g_guse) s.store(0, std::memory_order_relaxed);
+}
 // The minigame rule's table (ai_handoff_note_minigame): (opponent key << 32) | player key, 0 = free.
 std::array<std::atomic<uint64_t>, kRides> g_games{};
 // 2026-11-22 (pp45 armwrest: the HOST's game crashed, exe+0x8257C6 reading 0x116, 0.5 s after the hand-over): the
@@ -561,6 +580,38 @@ int scan_gimmicks_not_host(uint32_t host_user, Gim* out, int cap) noexcept {
     }
     return n;
 }
+// The use rule's lookup: the world gimmick (type 7, no owner user) with this key on the host's server, with where it is.
+// False: none (an NPC's key, or gone). Plain data only (SEH).
+bool find_gimmick(uint32_t want, Gim& g) noexcept {
+    const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+    __try {
+        const uintptr_t slot = *reinterpret_cast<uintptr_t*>(base + kServerActorMgrSlot);
+        const uintptr_t sam = slot ? *reinterpret_cast<uintptr_t*>(slot) : 0;
+        if (!sam) return false;
+        const uint32_t cnt = *reinterpret_cast<uint32_t*>(sam + 0x9C);
+        const uintptr_t arr = *reinterpret_cast<uintptr_t*>(sam + 0xB0);
+        if (!arr || cnt > 200000) return false;
+        for (uint32_t i = 0; i < cnt; ++i) {
+            const uintptr_t e = *reinterpret_cast<uintptr_t*>(arr + 8ull * i);
+            const uintptr_t actor = e ? *reinterpret_cast<uintptr_t*>(e + 8) : 0;
+            if (!actor || *reinterpret_cast<uint32_t*>(actor + 0x60) != want) continue;
+            if (*reinterpret_cast<uintptr_t*>(actor + 0xA0)) return false;
+            const uintptr_t info = *reinterpret_cast<uintptr_t*>(actor + 0x88);
+            if (!info || *reinterpret_cast<uint8_t*>(info + 1) != 7) return false;
+            float x = 0, z = 0;
+            if (!actor_xz(base, actor, x, z)) return false;
+            g.actor = actor;
+            g.key = want;
+            g.ctrl = *reinterpret_cast<uint32_t*>(actor + 0x90);
+            g.x = x;
+            g.z = z;
+            return g.ctrl != 0;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+    return false;
+}
 // A gimmick's hand-over on the server: the controller key only (notes_gimmick_handoff.md section 1.2: the AI restart
 // steps read components a gimmick may lack, and its client part does nothing for type 7).
 bool hand_gimmick(uintptr_t actor, uint32_t key, uint32_t from, uint32_t to) noexcept {
@@ -684,7 +735,7 @@ void ai_handoff_start(std::string_view mode, bool guest, bool fight) {
 }
 
 void ai_handoff_tick() noexcept {
-    if ((g_mode == Mode::Off && !damage_range_on() && !g_fight && g_gim == Mode::Off) || g_guest) return;
+    if ((g_mode == Mode::Off && !damage_range_on() && !g_fight && !gim_rules_on()) || g_guest) return;
     try {
         static uint64_t next = 0, next_state = 0, next_watch = 0, watch_until = 0;
         static bool in = false, was_present = false, was_loading = false, host_in = false, departed = false,
@@ -708,7 +759,7 @@ void ai_handoff_tick() noexcept {
             host_in = server_host_user(host) && host;
             if (in || (!was_present && present)) departed = false;  // in the world again, or a new session
             if (in) in_since = true;
-            const bool rules = g_mode != Mode::Off || g_fight || g_gim == Mode::On;  // the hand-overs, and so the sweep
+            const bool rules = g_mode != Mode::Off || g_fight || g_gim == Mode::On || g_gim_use;  // hand-overs: the sweep
             if (rules && !departed && !in && ((was_present && !present) || leaving)) {
                 departed = true;
                 in_since = false;
@@ -754,7 +805,7 @@ void ai_handoff_tick() noexcept {
 }
 
 void ai_handoff_server_tick() noexcept {
-    if ((g_mode == Mode::Off && !damage_range_on() && !g_fight && g_gim == Mode::Off) || g_guest) return;
+    if ((g_mode == Mode::Off && !damage_range_on() && !g_fight && !gim_rules_on()) || g_guest) return;
     try {
         static std::unordered_map<uint32_t, std::pair<uint32_t, int>> pending;  // actor key -> (to, checks in a row)
         static std::unordered_map<uint32_t, uint32_t> born;                     // actor key -> its first controller
@@ -775,7 +826,7 @@ void ai_handoff_server_tick() noexcept {
             }
             damage_range_players(xyz, n_players);
         }
-        if (g_mode == Mode::Off && !g_fight && g_gim == Mode::Off) return;
+        if (g_mode == Mode::Off && !g_fight && !gim_rules_on()) return;
         c_ticks.fetch_add(1);
         c_npcs.store(static_cast<uint64_t>(n_npcs));
         c_orphans.store(static_cast<uint64_t>(n_orphans));
@@ -885,6 +936,8 @@ void ai_handoff_server_tick() noexcept {
                               gfail ? std::format(" ({} writes failed, kept)", gfail) : std::string());
             }
         }
+        // (The use rule's notes are NOT cleared here (2026-12-03 review): a passing state would drop the entry of a
+        // gimmick already on the other player's game; the use loop's own "over" path drops them after a leave.)
         if (!user2_in) {  // the rules below only while the other player is in the world (as before the sweep)
             pending.clear();
             g_gim_pend.clear();
@@ -1189,6 +1242,218 @@ void ai_handoff_server_tick() noexcept {
                               hm ? now - hm : 0, gm ? now - gm : 0);
             }
         }
+        // The gimmick USE rule (ai_handoff.h, 2026-12-03): a world gimmick the other player uses runs on its game while
+        // it stays beside it; then back to the host's if the host is within kGimBackM (else the distance rule's).
+        // A gimmick one of the rules gave to another game, back to the host's (the host-use and kept passes below): the
+        // other player's notice first, the server's write undone if it cannot be queued, as the rules' own hand-overs.
+        auto give_back = [&](const Gim& g, const char* why) -> bool {
+            if (!hand_gimmick(g.actor, g.key, g.ctrl, host_user)) {
+                const uint64_t f = c_gim_failed.fetch_add(1) + 1;
+                if (f <= 10) log::warn("AiHandoff: gimmick 0x{:08X}: the way back ({}) did not go through", g.key, why);
+                return false;
+            }
+            uint8_t priv[12];
+            std::memcpy(priv, &kPrivateMagic, 4);
+            std::memcpy(priv + 4, &g.key, 4);
+            std::memcpy(priv + 8, &host_user, 4);
+            bool told = true;
+            for (int k = 0; k < n_players; ++k) {
+                if (pl[k].user != host_user && !tell(pl[k].user, host_user, priv)) told = false;
+            }
+            if (!told && hand_gimmick(g.actor, g.key, host_user, g.ctrl)) {
+                const uint64_t q = c_gim_queue_full.fetch_add(1) + 1;
+                if (q <= 10 || q % 100 == 0)
+                    log::info("AiHandoff: gimmick 0x{:08X}: the way back ({}): the other player's queue is full; undone, "
+                              "tried again later ({} so far)", g.key, why, q);
+                return false;
+            }
+            // (An undo that did not go through leaves the server's controller the host's: the host's game is told so,
+            // as after a way back that went through.)
+            tell(host_user, host_user, priv);
+            g_gim_moved.erase(g.key);
+            return true;
+        };
+        if (gim_rules_on()) {
+            int hdone = 0;
+            for (auto& slot : g_huse) {
+                const uint32_t key = slot.exchange(0, std::memory_order_acq_rel);
+                if (!key) continue;
+                const auto it = g_gim_moved.find(key);
+                if (it == g_gim_moved.end()) continue;  // not one a rule moved (an NPC talk, or the host's own gimmick)
+                Gim g;
+                if (!find_gimmick(key, g) || g.ctrl != it->second) continue;
+                if (hdone >= kGimMaxPerTick) {
+                    slot.store(key, std::memory_order_release);  // the next check
+                    continue;
+                }
+                const uint32_t had = g.ctrl;
+                if (!give_back(g, "the host used it")) continue;  // a full queue: the host's next use tries again
+                ++hdone;
+                for (auto& u : g_guse) {  // a use of the other player's that was still noted ends here
+                    uint64_t v = u.load(std::memory_order_acquire);
+                    if (v && static_cast<uint32_t>(v >> 32) == key) u.compare_exchange_strong(v, 0);
+                }
+                const uint64_t h = c_huse_back.fetch_add(1) + 1;
+                if (h <= 60 || h % 200 == 0)
+                    log::info("AiHandoff: gimmick 0x{:08X} -> back to the host's game: the host used it (it ran on "
+                              "0x{:08X}'s game; {} so far)", key, had, h);
+            }
+        }
+        if (g_gim_use.load(std::memory_order_relaxed)) {
+            const uint64_t now = GetTickCount64();
+            int udone = 0;
+            for (size_t s = 0; s < kRides && udone < kGimMaxPerTick; ++s) {
+                uint64_t v = g_guse[s].load(std::memory_order_acquire);
+                if (!v) continue;
+                const uint32_t key = static_cast<uint32_t>(v >> 32), user_char = static_cast<uint32_t>(v);
+                Gim g;
+                if (!find_gimmick(key, g)) {  // not a world gimmick (an NPC's talk), or gone from the server
+                    g_guse[s].compare_exchange_strong(v, 0);
+                    continue;
+                }
+                const uint64_t noted = g_guse_ms[s].load(std::memory_order_relaxed);
+                const uint64_t age = noted > now ? 0 : now - noted;  // a note newer than this check's clock
+                uint32_t user = 0;
+                float d = 1e9f, d_host = 1e9f;
+                for (int k = 0; k < n_players; ++k) {
+                    const float dk = std::sqrt((g.x - pl[k].x) * (g.x - pl[k].x) + (g.z - pl[k].z) * (g.z - pl[k].z));
+                    if (pl[k].key == user_char) {
+                        user = pl[k].user;
+                        d = dk;
+                    }
+                    if (pl[k].key == kHostCharacter) d_host = dk;
+                }
+                const bool over = !user || user == host_user || age >= kGimUseMaxMs || (age >= kGimUseGraceMs && d > kGimUseEndM);
+                uint32_t to = 0;
+                if (over) {
+                    if (!g_guse[s].compare_exchange_strong(v, 0)) continue;
+                    c_guse_ended.fetch_add(1);
+                    const auto it = g_gim_moved.find(key);
+                    const bool ours = user && g.ctrl == user && it != g_gim_moved.end() && it->second == user;
+                    if (!ours || d_host > kGimBackM) {
+                        if (ours) {
+                            const uint64_t kc = c_guse_kept.fetch_add(1) + 1;
+                            if (kc <= 20)
+                                log::info("AiHandoff: gimmick use rule: the use of gimmick 0x{:08X} is over; it stays on the "
+                                          "other player's game (the host {:.0f} m away; back when the host uses it or comes "
+                                          "within {:.0f} m, or at the other player's leave / load)", key, d_host, kGimBackM);
+                        }
+                        continue;
+                    }
+                    to = host_user;
+                } else {
+                    if (g.ctrl == user) continue;       // its game has it already
+                    if (g.ctrl != host_user) continue;  // only from the host's game
+                    // Only a use at hand (2026-12-03 review): the user within kGimUseEndM of the gimmick, and never one at
+                    // the host's character (docked to it: the host's rod or grapple, as the distance rule's kGimDockM).
+                    if (d > kGimUseEndM || d_host < kGimDockM) {
+                        c_guse_far.fetch_add(1);
+                        continue;
+                    }
+                    to = user;
+                }
+                if (!hand_gimmick(g.actor, key, g.ctrl, to)) {
+                    const uint64_t f = c_gim_failed.fetch_add(1) + 1;
+                    if (f <= 10) log::warn("AiHandoff: gimmick use rule: gimmick 0x{:08X}: the hand-over did not go through", key);
+                    continue;
+                }
+                uint8_t priv[12];
+                std::memcpy(priv, &kPrivateMagic, 4);
+                std::memcpy(priv + 4, &key, 4);
+                std::memcpy(priv + 8, &to, 4);
+                bool told = true;  // the other player's game first; undone if its notice cannot be queued (as below)
+                for (int k = 0; k < n_players; ++k) {
+                    if (pl[k].user != host_user && !tell(pl[k].user, host_user, priv)) told = false;
+                }
+                if (!told) {
+                    if (!hand_gimmick(g.actor, key, to, g.ctrl)) {
+                        // The undo did not go through (most unlikely: this thread wrote it a moment ago). The server keeps
+                        // `to`: on the way back the host's game is told (it agrees with the server again); on the way out
+                        // the entry is kept so the kept pass / the sweeps bring it back.
+                        log::warn("AiHandoff: gimmick use rule: gimmick 0x{:08X}: the other player's queue was full and the "
+                                  "undo did not go through (the server keeps 0x{:08X})", key, to);
+                        if (to == host_user) {
+                            tell(host_user, host_user, priv);
+                            g_gim_moved.erase(key);
+                        } else {
+                            g_gim_moved[key] = to;
+                        }
+                        continue;
+                    }
+                    const uint64_t q = c_gim_queue_full.fetch_add(1) + 1;
+                    if (q <= 10 || q % 100 == 0)
+                        log::info("AiHandoff: gimmick use rule: gimmick 0x{:08X}: the other player's queue is full; undone "
+                                  "({}; {} so far)", key, to == host_user ? "the way back, tried again at the next check"
+                                                                          : "the way out, at the next check", q);
+                    if (to == host_user) {  // the way back: keep the entry (as over), tried again at the next check
+                        uint64_t zero = 0;
+                        if (g_guse[s].compare_exchange_strong(zero, v))  // (0 on a PC up less than the cap: still past the grace)
+                            g_guse_ms[s].store(now > kGimUseMaxMs ? now - kGimUseMaxMs : 0, std::memory_order_relaxed);
+                    }
+                    continue;
+                }
+                tell(host_user, host_user, priv);
+                ++udone;
+                const bool back = to == host_user;
+                if (back) {
+                    g_gim_moved.erase(key);
+                } else {
+                    g_gim_moved[key] = to;
+                }
+                const uint64_t h = (back ? c_guse_back : c_guse_out).fetch_add(1) + 1;
+                if (h <= 60 || h % 200 == 0)
+                    log::info("AiHandoff: gimmick use rule: gimmick 0x{:08X} -> {} (0x{:08X} -> 0x{:08X}; the user {:.1f} m "
+                              "from it, the host {:.0f} m; {} so far)", key,
+                              back ? "back to the host's game (the use is over)" : "the user's game", g.ctrl, to, d, d_host, h);
+            }
+            // Kept gimmicks (2026-12-03 review): with the distance rule off nothing else brings back one whose use ended
+            // with the host far. Every 2 s, one no noted use holds goes back once the host is within kGimBackM and the
+            // game running it is farther than kGimUseEndM from it (the host's own use brings it back at once, above).
+            static uint64_t next_kept = 0;
+            if (g_gim == Mode::Off && !g_gim_moved.empty() && now >= next_kept) {
+                next_kept = now + 2000;
+                std::vector<uint32_t> keys;
+                keys.reserve(g_gim_moved.size());
+                for (const auto& kv : g_gim_moved) keys.push_back(kv.first);
+                int looked = 0;
+                for (const uint32_t key : keys) {
+                    if (looked >= 16 || udone >= kGimMaxPerTick) break;
+                    bool in_use = false;
+                    for (const auto& u : g_guse) {
+                        const uint64_t v = u.load(std::memory_order_acquire);
+                        in_use = in_use || (v && static_cast<uint32_t>(v >> 32) == key);
+                    }
+                    if (in_use) continue;
+                    ++looked;
+                    const auto it = g_gim_moved.find(key);
+                    if (it == g_gim_moved.end()) continue;
+                    Gim g;
+                    if (!find_gimmick(key, g)) continue;  // not on the server now: the sweeps' business
+                    if (g.ctrl != it->second) {           // no longer where the rule put it
+                        g_gim_moved.erase(it);
+                        continue;
+                    }
+                    float d_host = 1e9f, d_user = 1e9f;
+                    for (int k = 0; k < n_players; ++k) {
+                        const float dk = std::sqrt((g.x - pl[k].x) * (g.x - pl[k].x) + (g.z - pl[k].z) * (g.z - pl[k].z));
+                        if (pl[k].key == kHostCharacter) {
+                            d_host = dk;
+                        } else if (pl[k].user == g.ctrl) {
+                            d_user = dk;
+                        }
+                    }
+                    if (d_host > kGimBackM || d_user <= kGimUseEndM) continue;
+                    const uint32_t had = g.ctrl;
+                    if (!give_back(g, "kept, the host near")) continue;
+                    ++udone;
+                    const uint64_t h = c_kept_back.fetch_add(1) + 1;
+                    if (h <= 60 || h % 200 == 0)
+                        log::info("AiHandoff: gimmick use rule: kept gimmick 0x{:08X} -> back to the host's game (it ran on "
+                                  "0x{:08X}'s game; the host {:.0f} m, that player {:.0f} m; {} so far)", key, had, d_host,
+                                  d_user, h);
+                }
+            }
+        }
         // The gimmick rule (ai_handoff.h, 2026-12-03): a world gimmick runs on the game of the player beside it when the
         // host is far, and back on the host's when the host is beside it and the other player far.
         if (g_gim != Mode::Off) {
@@ -1348,12 +1613,61 @@ void ai_handoff_set_gimmicks(std::string_view mode) noexcept {
                   g_gim == Mode::On ? "ON" : "probe", mode, kGimFarM, kGimNearM, kGimBackM, kGimFarM);
 }
 
+void ai_handoff_set_gimmick_use(bool on) noexcept {
+    if (g_guest) return;  // the host's server decides; the guest only applies the private notice
+    g_gim_use.store(on);
+    if (!on) guse_clear();
+    if (on)
+        log::info("AiHandoff: gimmick use rule ON (gimmick_use=1): a world gimmick the other player's interaction was "
+                  "accepted on (within {:.0f} m of it) runs on its game while it stays within {:.0f} m of it (at most {} "
+                  "min); then back to the host's game if the host is within {:.0f} m, else when the host comes within "
+                  "{:.0f} m or uses it", kGimUseEndM, kGimUseEndM, kGimUseMaxMs / 60000, kGimBackM, kGimBackM);
+}
+
+void ai_handoff_note_host_use(uint32_t key) noexcept {
+    if (g_guest || !key || (key >> 28) != 0xB || !gim_rules_on()) return;
+    for (auto& s : g_huse) {  // the same key twice: one entry
+        if (s.load(std::memory_order_relaxed) == key) return;
+    }
+    for (auto& s : g_huse) {
+        uint32_t zero = 0;
+        if (s.compare_exchange_strong(zero, key, std::memory_order_acq_rel)) {
+            c_huse_noted.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
+    }
+    c_huse_full.fetch_add(1, std::memory_order_relaxed);
+}
+
 void ai_handoff_note_catch(uint32_t catcher_key, uint32_t npc_key, uint32_t interaction) noexcept {
     if (g_guest || !npc_key || (npc_key >> 28) != 0xB) return;
     if ((catcher_key >> 28) != 0xA || catcher_key == kHostCharacter) return;  // the other player's character only
     bool is_catch = false;
     for (uint32_t c : kCatchInteractions) is_catch = is_catch || c == interaction;
     if (is_catch && !g_catch_on.load(std::memory_order_relaxed)) return;
+    if (!is_catch && g_gim_use) {
+        // The gimmick use rule (ai_handoff.h): every such interaction is noted; the server check keeps the world gimmicks.
+        const uint64_t t = GetTickCount64();
+        const uint64_t want = (static_cast<uint64_t>(npc_key) << 32) | catcher_key;
+        size_t slot = kRides;
+        for (size_t i = 0; i < kRides && slot == kRides; ++i) {
+            if (static_cast<uint32_t>(g_guse[i].load(std::memory_order_acquire) >> 32) == npc_key) slot = i;
+        }
+        if (slot == kRides) {
+            for (size_t i = 0; i < kRides && slot == kRides; ++i) {
+                uint64_t v = g_guse[i].load(std::memory_order_relaxed);
+                if (v && t - g_guse_ms[i].load(std::memory_order_relaxed) < kGimUseMaxMs + 60000) continue;
+                if (g_guse[i].compare_exchange_strong(v, 0)) slot = i;
+            }
+        }
+        if (slot == kRides) {
+            c_guse_full.fetch_add(1);
+        } else {
+            g_guse_ms[slot].store(t, std::memory_order_relaxed);
+            g_guse[slot].store(want, std::memory_order_release);
+            c_guse_noted.fetch_add(1);
+        }
+    }
     if (!is_catch) {
         // The talk rule (ai_handoff.h): the same NPC again refreshes its time; else a free or stale slot.
         if (!g_talk_on.load(std::memory_order_relaxed)) return;
@@ -1507,19 +1821,29 @@ void ai_handoff_note_passenger(uint32_t rider_key, uint32_t vehicle_key, bool on
 }
 
 std::string ai_handoff_describe() {
-    if (g_mode == Mode::Off && !g_fight && g_gim == Mode::Off && !c_client_took.load() && !c_client_gave.load() &&
+    if (g_mode == Mode::Off && !g_fight && !gim_rules_on() && !c_client_took.load() && !c_client_gave.load() &&
         !c_client_unknown.load())
         return {};
-    // The gimmick rule's counts, before the NPC rules' line (empty when the rule is off).
+    // The gimmick rules' counts, before the NPC rules' line (empty when both are off).
     const std::string gim =
-        g_gim == Mode::Off
-            ? std::string()
-            : std::format("AiHandoff gimmick rule {}: candidates (last check) {} | to the other player {} back to the host "
-                          "{} would {} failed {} undone for a full queue {} swept back at a leave / load {} | with the other "
-                          "player's game now {} || ",
-                          g_gim == Mode::On ? "on" : "probe", c_gim_seen.load(), c_gim_out.load(), c_gim_back.load(),
-                          c_gim_would.load(), c_gim_failed.load(), c_gim_queue_full.load(), c_gim_swept.load(),
-                          c_gim_moved_n.load());
+        (g_gim == Mode::Off
+             ? std::string()
+             : std::format("AiHandoff gimmick rule {}: candidates (last check) {} | to the other player {} back to the host "
+                           "{} would {} failed {} undone for a full queue {} swept back at a leave / load {} | with the other "
+                           "player's game now {} || ",
+                           g_gim == Mode::On ? "on" : "probe", c_gim_seen.load(), c_gim_out.load(), c_gim_back.load(),
+                           c_gim_would.load(), c_gim_failed.load(), c_gim_queue_full.load(), c_gim_swept.load(),
+                           c_gim_moved_n.load())) +
+        (!g_gim_use ? std::string()
+                    : std::format("AiHandoff gimmick use rule: uses noted {} | to the user's game {} back to the host {} | "
+                                  "over {} (kept by the user's game {}, kept ones back later {}) | not at hand {} | table "
+                                  "full {} || ",
+                                  c_guse_noted.load(), c_guse_out.load(), c_guse_back.load(), c_guse_ended.load(),
+                                  c_guse_kept.load(), c_kept_back.load(), c_guse_far.load(), c_guse_full.load())) +
+        (c_huse_noted.load() == 0 ? std::string()
+                                  : std::format("AiHandoff host uses: noted {} | moved gimmicks back to the host by its use "
+                                                "{} | table full {} || ",
+                                                c_huse_noted.load(), c_huse_back.load(), c_huse_full.load()));
 
     if (g_mode == Mode::Off && g_fight)
         return gim + std::format("AiHandoff: fight rule on | server checks {} | fought NPCs looked at {} | to the other player {} "

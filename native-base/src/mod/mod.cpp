@@ -78,6 +78,7 @@
 #include "mod/session2/quest_route.h"
 #include "mod/session2/fog_share.h"
 #include "mod/session2/level_state_share.h"
+#include "mod/session2/trigger_share.h"
 #include "mod/session2/knowledge_grant.h"
 #include "mod/session2/ai_handoff.h"
 #include "mod/session2/damage_range.h"
@@ -1300,6 +1301,7 @@ DWORD WINAPI worker(LPVOID) {
             session2::ai_handoff_set_talk(cfg.s2_ai_handoff_talk);
             session2::ai_handoff_set_minigame(cfg.s2_ai_handoff_minigame);
             session2::ai_handoff_set_gimmicks(cfg.s2_gimmick_handoff);  // host only (2026-12-03, fishing), default 0
+            session2::ai_handoff_set_gimmick_use(cfg.s2_gimmick_use);   // host only (2026-12-03, windows), default 0
             session2::damage_range_start(cfg.s2_damage_range_players, cfg.s2_guest);
             if (!cfg.s2_guest && cfg.s2_guest_x_research) session2::guest_x_interaction_host_probe_start();  // research
             session2::lootr_set_chests(cfg.s2_lootr_chests);
@@ -1310,6 +1312,7 @@ DWORD WINAPI worker(LPVOID) {
             session2::handle_guard_start();  // both roles (tcB342)
             session2::fog_share_start(cfg.s2_fog_share, cfg.s2_guest);
             session2::level_state_share_start(cfg.s2_level_state_share, cfg.s2_guest);  // B10 (Co-op+ 11-26)
+            session2::trigger_share_start(cfg.s2_trigger_share, cfg.s2_guest);  // fishing / B07 (Co-op+ 12-03), default 0
             session2::knowledge_grant_start(cfg.s2_knowledge_grant, cfg.s2_guest, cfg.s2_knowledge_grant_test);
             session2::quest_route_start(cfg.s2_quest_own_progress, cfg.s2_quest_shared_credit, cfg.s2_guest);
             session2::merchant_unhide_set_mirror(cfg.s2_hide_mirror != 0);

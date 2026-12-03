@@ -47,8 +47,13 @@ std::atomic<int> g_lines{0};
 constexpr int kMaxLines = 30;
 SafetyHookMid g_mid;
 std::atomic<bool> g_on{false}, g_server_on{false}, g_guest{false};
-std::atomic<uint64_t> g_srv[2][2] = {};  // [op 0 summon / 1 bite][0 host's client / 1 user 2]
-std::atomic<int> g_srv_lines[2][2] = {};  // [op][origin], as g_srv
+// [op 0 summon / 1 bite / 2 trigger enter][0 host's client / 1 user 2]
+std::atomic<uint64_t> g_srv[3][2] = {};
+std::atomic<int> g_srv_lines[3][2] = {};  // [op][origin], as g_srv
+// 2026-12-03 (3850, build/port3850/troc_3840_3850.csv): GamePlayTriggerInfoEnterReq, a client's report that a
+// character entered a game play trigger (trigger_share.h: the joined player's client sent none without the trigger
+// states). Counted only (its layout is not read).
+constexpr uint16_t kOpTriggerEnter = 2960;
 constexpr int kMaxSrvLines = 20;
 
 Slot* slot_for(uint32_t key) noexcept {
@@ -115,9 +120,10 @@ DWORD WINAPI worker(void*) {
         }
         std::string srv;
         if (g_server_on.load()) {
-            srv = std::format(" | server receive: summon 2594 host's client {} user 2 {}, bite 2304 host's client {} "
-                              "user 2 {}",
-                              g_srv[0][0].load(), g_srv[0][1].load(), g_srv[1][0].load(), g_srv[1][1].load());
+            srv = std::format(" | server receive: summon 3010 host's client {} user 2 {}, do step 2526 host's client {} "
+                              "user 2 {}, trigger enter 2960 host's client {} user 2 {}",
+                              g_srv[0][0].load(), g_srv[0][1].load(), g_srv[1][0].load(), g_srv[1][1].load(),
+                              g_srv[2][0].load(), g_srv[2][1].load());
         }
         log::info("FrameProbe summary [{}]: frame-event runs {} (would stop {}) on {} gimmicks | unread {} table full {} "
                   "| most (stopped/runs): {}{}",
@@ -151,13 +157,20 @@ void frame_probe_start(uint32_t on, bool guest) {
     log::info("FrameProbe ON ({}, frame_probe=1, log only): every run of 0xA4AF50 (a gimmick's frame events on this "
               "game) counted per gimmick, with whether its controller check would stop it{}; a summary every 30 s",
               guest ? "guest" : "host",
-              guest ? "" : "; at the server's receive every summon 2594 and bite 2304 by origin");
+              guest ? "" : "; at the server's receive every summon 3010 and do step 2526 by origin");
 }
 
 void frame_probe_server_ingress(uint16_t op, uintptr_t packet, uint16_t size, bool from_user2) noexcept {
-    if (!g_server_on.load(std::memory_order_relaxed) || (op != kOpSummon && op != kOpDoStep)) return;
-    const int which = op == kOpSummon ? 0 : 1;
+    if (!g_server_on.load(std::memory_order_relaxed) || (op != kOpSummon && op != kOpDoStep && op != kOpTriggerEnter))
+        return;
+    const int which = op == kOpSummon ? 0 : op == kOpDoStep ? 1 : 2;
     g_srv[which][from_user2 ? 1 : 0].fetch_add(1, std::memory_order_relaxed);
+    if (which == 2) {  // counted; the first few of each sender named
+        if (g_srv_lines[2][from_user2 ? 1 : 0].fetch_add(1, std::memory_order_relaxed) < 6)
+            log::info("FrameProbe server: trigger enter 2960 from {} ({} bytes)", from_user2 ? "user 2" : "the host's client",
+                      size);
+        return;
+    }
     // A budget per kind and sender (2026-12-03 review: the host's own summons used to spend it all before the joined
     // player's cast).
     if (g_srv_lines[which][from_user2 ? 1 : 0].fetch_add(1, std::memory_order_relaxed) >= kMaxSrvLines) return;
@@ -166,13 +179,13 @@ void frame_probe_server_ingress(uint16_t op, uintptr_t packet, uint16_t size, bo
         if (const auto k = game::fast<uint32_t>(packet + kHeader)) key = *k;
     }
     // The summon's place (2026-12-03, cs153h: the joined player's aim never reached a fish; the next test aims at it):
-    // the 2594 payload is u32 gimmick key | u16 event index | u32 | u16 | float3 (notes_gimmick_handoff.md 3.3).
+    // the summon's payload (3010 on 3850; 2594 in the notes' older build) is u32 gimmick key | u16 event index | u32 | u16 | float3 (notes_gimmick_handoff.md 3.3).
     std::string at;
     if (which == 0 && packet && size >= kHeader + 24) {
         float f[3] = {};
         if (game::safe_read(packet + kHeader + 12, f, sizeof f)) at = std::format(" at ({:.1f}, {:.1f}, {:.1f})", f[0], f[1], f[2]);
     }
-    log::info("FrameProbe server: {} from {} for actor 0x{:08X} ({} bytes){}", which == 0 ? "summon 2594" : "bite 2304",
+    log::info("FrameProbe server: {} from {} for actor 0x{:08X} ({} bytes){}", which == 0 ? "summon 3010" : "do step 2526",
               from_user2 ? "user 2" : "the host's client", key, size, at);
 }
 
