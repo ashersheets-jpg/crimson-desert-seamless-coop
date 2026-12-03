@@ -260,7 +260,8 @@ void frame_probe_start(uint32_t on, bool guest) {
     if (!guest) {
         g_server_on.store(true);
         // The server's on-demand gimmick spawn check (log only; the host's game runs the server).
-        if (p8_install_mid(base, secs, kSpawnCheck, 5, kSpawnCheckHead, &spawn_check_mid, g_spawn_mid, "FrameProbe",
+        // 7: the whole cmp (safetyhook relocates whole instructions; cs153p refused a 5).
+        if (p8_install_mid(base, secs, kSpawnCheck, 7, kSpawnCheckHead, &spawn_check_mid, g_spawn_mid, "FrameProbe",
                            "the server's on-demand gimmick spawn check (2481 handler +0x2DE82CC)")) {
             g_spawn_on.store(true);
         }
