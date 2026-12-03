@@ -22,7 +22,13 @@ Next build (not posted yet):
 - **Arm wrestling against each other (B13, the owner's pick: each player at a table, one shared bar)**: challenge
   your friend to arm wrestling (the interaction menu) and each of you starts a match at a table; the first one waits
   (the bar held at 50) up to 60 s for the other, then whoever mashes faster wins on both screens. Only presses made
-  while the game is in front count. (To be proven: cs150.)
+  while the game is in front count. cs150h (12-02): the joined player's match first, the host's 24 s later; the
+  host mashed and won, and the friend's game ended its own match as a loss 12 ms after (its table's loss state).
+  Also: after a match at a table the joined player's prompt on the friend came back (3850 ends its match with the
+  opponent's unspawn, which the layer missed). At ONE table the two sit down one at a time: a second player who sits
+  while the first one's match is still starting takes the table's one chair on the first one's game and that match
+  hangs (cs150j-l), so the second player is told "X is sitting down - start your match once their bar shows", then
+  "X's bar is up - start your match now". A match whose bar the game never starts gets it started at 50.
 - Group photo: checked on 3850 (cs149a): both players where they stand, no Co-op+ UI in the shot.
 - **Items kept across sessions (B19, Lootr's last part)**: a chest or body share the other player has not taken yet
   is written with the host's save (cdmp_lootr\slotN.txt beside the co-op world) and waits at its place in the next

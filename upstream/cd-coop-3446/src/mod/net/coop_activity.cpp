@@ -55,6 +55,7 @@ constexpr uint16_t kOpActivateMiniGameReq = 3042;  // u16 minigame id | u32 our 
 constexpr uint16_t kOpLeaveMiniGameReq = 3087;     // u8 4 | u32 actor | 14 x 0 | u32 stage key
 constexpr uint16_t kOpSpawnMiniGameCharacterReq = 2863;  // every match: the NPC opponent is spawned
 constexpr uint16_t kOpJoinMiniGameReq = 2423;     // u8 4 | u16 minigame id | u32 actor (us, then the NPC opponent)
+constexpr uint16_t kOpUnspawnMiniGameCharacterReq = 2553;  // u8 4 | u64 scene | u16 minigame | ... (3850; native shop_twin)
 constexpr uint16_t kOpStartActionReq = 2221;      // our client also sends the NPC opponent's actions
 constexpr float kNearM = 100.0f;                   // the user's rule: cutscenes are shared within 100 m
 constexpr uint32_t kSkipTestDelayMs = 6000;
@@ -95,6 +96,7 @@ constexpr uint32_t kVersusSendMs = 100;
 std::atomic<uint32_t> g_e_presses{0};     // E key-downs (the hook counts them; not ours)
 std::atomic<bool> g_match_on{false};      // between SpawnMiniGameCharacterReq and LeaveMiniGameReq
 std::atomic<uint32_t> g_match_stage{0};   // the match's minigame stage key (0 = unknown)
+std::atomic<uint64_t> g_match_seq{0};     // the match's SpawnMiniGameCharacterReq u64 (its scene), for its Unspawn
 
 // The other player in the NPC opponent's seat (F9, user 2026-11-03: "we also need to see my friend sitting in the
 // NPC's seat during arm wrestling"). Our client runs the match against an NPC it spawns at the table; the other
@@ -122,7 +124,7 @@ bool is_gauge_game(uint32_t stage) {
 }
 std::atomic<bool> g_seat_test{false};     // [dev] seat_test (coop_activity.h)
 std::atomic<bool> g_mg_probe{false};      // [dev] minigame_probe (coop_activity.h; B14 research)
-std::atomic<bool> g_vs_own{false};        // [dev] versus_own_holder (coop_activity.h; B13)
+std::atomic<bool> g_gauge_start{true};    // [coop] minigame_gauge_start (coop_activity.h; B13, cs150i)
 std::atomic<int> g_versus_test_rate{0};   // [dev] versus_test: a simulated other player pushing this many times/s
 struct Versus {
     bool live = false;          // our match is running (gauge readable, no cutscene)
@@ -138,6 +140,23 @@ struct Versus {
     bool announced = false;
     float last_ours = 50.0f;    // our side of the gauge at the last versus tick
     bool waiting = false;       // B13: our match is on, the other player's not yet (the gauge held at 50)
+    // B13 (cs150e, 2026-12-02): the host's game ended its match at 100 and the joined player's bar stayed at 2 with its
+    // match still on (no "over" line): the game ends a match at the gauge's very end (0 / 100), and the last value the
+    // joined player had was 98's mirror. Now a player whose match ends sends a last kVersus (live 0, its final gauge)
+    // at once, and the other game ends its own match with the same result.
+    bool partner_over = false;  // their match ended after the versus started (their last kVersus said live 0)
+    float partner_final = 50.0f;  // the gauge in that last kVersus (the sender's own side)
+    uint32_t over_since = 0;    // when we started ending our match from it
+    // B13 (cs150j / cs150k, 2026-12-02): both players sit in the same chair of the inn's one table (each game plays its
+    // own copy of the table). A second player who sits down while the first one's match is still starting (its intro,
+    // before its grip) takes the chair on the first one's game: the first one's grip comes but its push never starts
+    // and its match hangs at the table. Once the first one's bar is up (its grip released the chair) the second one
+    // sits down safely (cs150e / cs150h). So each player tells the other when it is sitting down (kVersus live 2), and
+    // the one not yet in a match is told to wait for the bar.
+    uint32_t partner_intro_seen = 0;  // their last kVersus "in a match, bar not up yet" (live 2)
+    uint32_t last_intro_send = 0;
+    int told = 0;               // the order banner last logged: 0 none, 1 "wait", 2 "start now"
+    bool last_match_on = false;
 } g_vs;
 // B13 (2026-12-01): inside an accepted wrestling challenge the first player at a table waits this long for the other
 // one's match (the gauge held at 50; the NPC would win in ~3 s otherwise); after it, a match against the NPC as normal.
@@ -232,7 +251,7 @@ std::string how_to_play(uint32_t stage) {
         case kGameRace: return "The host's map waypoint is the finish: first within 12 m wins!";
         case kGameHide: return "You count first, your friend hides. Then swap: first to 2 rounds.";
         case kGameFish: return "Six minutes to catch the most fish: river 1, sea 2, legendary 5.";
-        default: return "Both sit at the table and start a match, then mash {Mash}!";
+        default: return "Sit at the table one at a time (the second once the first one's bar shows), then mash {Mash}!";
     }
 }
 
@@ -418,11 +437,9 @@ void activity_set_minigame_probe(bool on) {
         log::info("MiniGameProbe on ([dev] minigame_probe=1, research): the game's minigame holder and gauge twice a "
                   "second while one exists");
 }
-void activity_set_versus_own_holder(bool on) {
-    g_vs_own = on;
-    if (on)
-        log::info("Versus: [dev] versus_own_holder=1: the gauge of our own match when the minigame root reaches more "
-                  "than one holder (B13 test)");
+void activity_set_gauge_start(bool on) {
+    g_gauge_start = on;
+    if (!on) log::info("Activity: [coop] minigame_gauge_start=0: a match's bar that never starts is left as it is");
 }
 bool activity_partner_in_menu() { return g_partner_menu.load(); }
 void activity_set_seat_test(bool on) { g_seat_test = on; }
@@ -456,19 +473,10 @@ void seat_tick(bool want) {
 
 // Versus arm wrestling (see kPushGain): every tick of the network loop.
 void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const std::string& who, uint32_t now) {
-    uintptr_t ga = 0;
-    if (g_vs_own.load(std::memory_order_relaxed)) {
-        // B13 (cs150d): on the joined player's game the root's holder may be its copy of the HOST's match.
-        static std::string last_pick;
-        std::string pick;
-        ga = game::minigame_gauge_address_own(host ? 0xA0100001u : 0u, host ? 0u : 0xA0100001u, &pick);
-        if (pick != last_pick) {
-            log::info("Versus: the gauge of our match: {} (gauge at 0x{:X})", pick, ga);
-            last_pick = pick;
-        }
-    } else {
-        ga = game::minigame_gauge_address();
-    }
+    // B13 (cs150e / cs150f, 2026-12-02): the game has ONE holder per game (the same object from the title on, no
+    // character key in it); a pick among other holder-like objects (the removed [dev] versus_own_holder) wrote into
+    // objects that only looked like one.
+    const uintptr_t ga = game::minigame_gauge_address();
     float g = 0.0f;
     if (ga) g = *reinterpret_cast<volatile float*>(ga);
     if (g_mg_probe.load(std::memory_order_relaxed)) {  // [dev] minigame_probe (B14 research)
@@ -527,6 +535,50 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
                       on ? "on" : "off", g_match_stage.load(), cut ? "on" : "off", ga, g,
                       game::minigame_root_survey());
         }
+        // B13 (cs150g): the joined player's gauge stayed NaN through its whole match when the host's match started
+        // during its intro. Does the game touch the holder at all? A snapshot of the holder (ga - 0xD30, 0xD40 bytes)
+        // when our match comes on, then the u32 words changed since the last look: every 5 s, and the moment the gauge
+        // becomes or stops being a number (on the host's game that is its push starting: the words to compare).
+        static std::vector<uint32_t> snap;
+        static uintptr_t snap_at = 0;
+        static uint32_t last_diff = 0, diffs = 0;
+        static bool last_num = false;
+        const bool num = ga && g > 0.0f && g <= 100.0f;
+        if (on && !last_on && ga) {
+            snap.assign(0xD40 / 4, 0);
+            snap_at = game::safe_read(ga - 0xD30, snap.data(), snap.size() * 4) ? ga : 0;
+            last_diff = now;
+            log::info("MiniGameProbe: holder 0x{:X} snapshot at our match's start ({})", ga - 0xD30,
+                      snap_at ? "read" : "unreadable");
+        } else if (on && snap_at && (now - last_diff >= 5000 || num != last_num) && diffs < 200) {
+            ++diffs;
+            std::vector<uint32_t> cur(snap.size());
+            if (snap_at != ga || !game::safe_read(ga - 0xD30, cur.data(), cur.size() * 4)) {
+                log::info("MiniGameProbe: holder diff: the holder moved or is unreadable (was 0x{:X}, now 0x{:X})",
+                          snap_at - 0xD30, ga ? ga - 0xD30 : 0);
+                snap_at = 0;
+            } else {
+                std::string s;
+                int n = 0, total = 0;
+                for (size_t i = 0; i < cur.size(); ++i) {
+                    if (cur[i] == snap[i]) continue;
+                    ++total;
+                    if (n >= 40) continue;
+                    float fo = 0.0f, fn = 0.0f;
+                    std::memcpy(&fo, &snap[i], 4);
+                    std::memcpy(&fn, &cur[i], 4);
+                    s += std::format(" +0x{:X}:{:08X}->{:08X}({:.4g}->{:.4g})", i * 4, snap[i], cur[i], fo, fn);
+                    ++n;
+                }
+                log::info("MiniGameProbe: holder diff {} ms ({}; gauge {:.2f}, cutscene flag {}): {} words changed{}",
+                          now - last_diff, num != last_num ? "the gauge changed kind" : "5 s", g, cut ? "on" : "off",
+                          total, s);
+                snap.swap(cur);
+            }
+            last_diff = now;
+        }
+        if (!on) snap_at = 0;
+        last_num = num;
         last_on = on;
     }
     const int test_rate = g_versus_test_rate.load();
@@ -537,6 +589,39 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
     // saw the table scene's prepare (stage 0), a match inside an accepted wrestling challenge is that challenge's game.
     uint32_t stage = g_match_stage.load();
     if (!stage && g_match_on.load() && g_ch.state == kChOn && game_of(g_ch.stage) == kGameWrestle) stage = g_ch.stage;
+    if (g_gauge_start.load(std::memory_order_relaxed)) {
+        // B13 (cs150g / cs150i, 2026-12-02): a gauge match of ours whose bar never starts. When the other player's match
+        // at the same table began during our intro (cs150d / cs150g, the host's), our game never set the bar's start
+        // value: it read NaN all through the match, so it could not move or end (the NaN does not reach 0 / 100), with a
+        // challenge or without one. The game's push runs underneath all the same (cs150i: 50 written into it, the game's
+        // own pull moved it and the game ended the match at 0 itself). The game sets it 3.0-3.7 s after the intro ends
+        // (cs150e / cs150h: 13.1-13.7 s after the match came on), so 8 s with no number means it will not: 50, once a
+        // match. [coop] minigame_gauge_start=0 turns it off (research).
+        static uint32_t on_since = 0, clear_since = 0;
+        static bool done = false;
+        const bool on = g_match_on.load();
+        const bool num = ga && g > 0.0f && g <= 100.0f;
+        if (!on) {
+            on_since = clear_since = 0;
+            done = false;
+        } else {
+            if (!on_since) on_since = now ? now : 1;
+            if (cut || num) clear_since = 0;
+            else if (!clear_since) clear_since = now ? now : 1;
+            const bool past_cut = clear_since && now - clear_since >= 8000;
+            const bool long_on = !cut && now - on_since >= 40000;
+            if (!done && ga && !num && is_gauge_game(stage) && (past_cut || long_on)) {
+                done = true;
+                write_gauge(ga, 50.0f);
+                log::info("Activity: our {} match's bar never started ({} ms on, {} ms past the intro, {}): started "
+                          "it at 50", activity_minigame_name(stage), now - on_since,
+                          clear_since ? now - clear_since : 0, challenged ? "a challenge" : "against the table's NPC");
+                g = 50.0f;
+            } else if (!done && num) {
+                done = true;  // the game started the bar itself: nothing to do this match
+            }
+        }
+    }
     const bool live = g_match_on.load() && is_gauge_game(stage) && !cut && ga && g > 0.0f && g <= 100.0f;
     const std::string game = activity_minigame_name(stage);
     // The seat swap (the other player's copy in the NPC's chair) is the two-worlds versus; the shared world keeps each
@@ -550,6 +635,13 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
         v.started = false;
         v.announced = false;
         v.waiting = false;
+        v.partner_over = false;
+        v.over_since = 0;
+        // B13 (review, 2026-12-02): the last match's end stayed in v.gauge, and the host sends v.gauge while it waits
+        // and on its first versus tick: a rematch's first packet said 100 (or 0), so the joined player's game wrote
+        // 0 (or 100) and its match ended at once.
+        v.gauge = 50.0f;
+        v.last_ours = 50.0f;
     }
     v.live = live;
     const uint32_t mine = live ? g_e_presses.load() - v.base : 0;
@@ -563,7 +655,10 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
     } else if (!connected || GetTickCount() - v.partner_seen > 1500) {
         v.partner_live = false;
     }
-    if ((connected || test_rate > 0) && now - v.last_send >= kVersusSendMs && (live || v.started)) {
+    // B13 (cs150e): the tick our match ends inside a versus sends at once (live 0 and our final gauge), so the other
+    // game ends its match with the same result; before, the 100 ms rate could skip it and the next tick sent nothing.
+    const bool ending = !live && v.started;
+    if ((connected || test_rate > 0) && (live || v.started) && (now - v.last_send >= kVersusSendMs || ending)) {
         v.last_send = now;
         uint8_t b[9];
         b[0] = live ? 1 : 0;
@@ -577,6 +672,90 @@ void versus_tick(ActivityTick& out, bool connected, bool host, bool cut, const s
             std::memcpy(pkt.data() + 5, b, 9);
             capture_emit_activity(std::move(pkt));
         }
+    }
+    // B13 (cs150j / cs150k): the sitting-down order (see Versus::partner_intro_seen).
+    const bool match_on = g_match_on.load();
+    if (challenged && test_rate == 0) {
+        const uint32_t tnow = GetTickCount();
+        if (connected && match_on && !live && !v.started && is_gauge_game(stage) && tnow - v.last_intro_send >= 500) {
+            v.last_intro_send = tnow;  // in a match, our bar not up yet: "sitting down" (live 2)
+            std::vector<uint8_t> pkt(5 + 9, 0);
+            const uint32_t seq = g_seq_out++;
+            std::memcpy(pkt.data(), &seq, 4);
+            pkt[4] = kVersus;
+            pkt[5] = 2;
+            const float half = 50.0f;
+            std::memcpy(pkt.data() + 10, &half, 4);
+            capture_emit_activity(std::move(pkt));
+        }
+        const bool partner_sitting = v.partner_intro_seen && tnow - v.partner_intro_seen < 1500;
+        if (match_on && !v.last_match_on && partner_sitting) {
+            log::info("Activity: versus {}: our match began while {}'s was still starting at the same table (cs150j: "
+                      "{}'s match may hang)", game, who, who);
+            out.toast = std::format("You sat down while {} was still sitting down: their match may not start. Next time, "
+                                    "start yours once their bar shows.", who);
+        }
+        int tell = 0;
+        if (!match_on && partner_sitting) {
+            tell = 1;
+            out.banner = std::format("Arm wrestling vs {}: {} is sitting down - start your match once their bar shows",
+                                     who, who);
+        } else if (!match_on && v.partner_live && tnow - v.partner_seen < 1500) {
+            tell = 2;
+            out.banner = std::format("Arm wrestling vs {}: {}'s bar is up - start your match now", who, who);
+        }
+        if (tell != v.told) {
+            // Not in a match here yet, so `game` names no table: the challenge's game (cs150m said "a minigame").
+            const std::string cg = activity_minigame_name(g_ch.stage);
+            if (tell == 1) log::info("Activity: versus {}: {} is sitting down: told to wait for their bar", cg, who);
+            if (tell == 2) log::info("Activity: versus {}: {}'s bar is up: told to start now", cg, who);
+            v.told = tell;
+        }
+    }
+    v.last_match_on = match_on;
+    if (v.partner_over) {
+        // B13 (cs150e): their match ended first: the same result here. The game ends a match only at the gauge's very
+        // end (the joined player's bar sat at 2 for 30 s with its match on), so write 0 or 100 until ours ends.
+        if (!live) {
+            if (!v.announced) {
+                // B13 (review, 2026-12-02): our match ended in the same moment as theirs (their final packet came
+                // between our game's end and this tick): count the result here, or this side never would.
+                v.announced = true;
+                const float fin = 100.0f - v.partner_final;
+                (fin > 50.0f ? g_ch.ours : g_ch.theirs) += 1;
+                out.toast = std::format("{}   Series: you {} - {} {}",
+                                        fin > 50.0f ? std::format("You beat {} at {}!", who, game)
+                                                    : std::format("{} won the {}", who, game),
+                                        g_ch.ours, g_ch.theirs, who);
+                log::info("Activity: versus {} over: {} ({:.0f}; both matches ended together)", game,
+                          fin > 50.0f ? "we won" : "they won", fin);
+            }
+            v.partner_over = false;
+            v.started = false;
+            v.over_since = 0;
+            return;
+        }
+        const float ours_final = 100.0f - v.partner_final;
+        if (!v.announced) {
+            v.announced = true;
+            v.last_ours = ours_final;
+            v.over_since = now ? now : 1;
+            (ours_final > 50.0f ? g_ch.ours : g_ch.theirs) += 1;
+            out.toast = std::format("{}   Series: you {} - {} {}",
+                                    ours_final > 50.0f ? std::format("You beat {} at {}!", who, game)
+                                                       : std::format("{} won the {}", who, game),
+                                    g_ch.ours, g_ch.theirs, who);
+            log::info("Activity: versus {} over: {} ({:.0f}; {}'s match ended first, ours ends with it)", game,
+                      ours_final > 50.0f ? "we won" : "they won", ours_final, who);
+        }
+        if (v.over_since && now - v.over_since < 5000) {
+            write_gauge(ga, ours_final > 50.0f ? 100.0f : 0.0f);
+        } else if (v.over_since) {
+            v.over_since = 0;  // once: from here the table's opponent, as normal, until our match ends
+            log::info("Activity: versus {}: our match did not end 5 s after {}'s: the table's opponent from here", game,
+                      who);
+        }
+        return;
     }
     if (!(live && v.partner_live)) {
         if (!live && v.started && !v.announced) {
@@ -1062,8 +1241,9 @@ void challenge_tick(ActivityTick& out, bool connected, bool focused, std::option
                 out.banner = std::format("Duel vs {}   you {} - {} {}   (first to 2;  {{Challenge}} stops)", who,
                                          c.ours, c.theirs, who);
             } else if (c.state == kChOn) {
-                out.banner = std::format("Challenge: {} vs {}   series you {} - {} {}   (start a match at the table; "
-                                         "{{Challenge}} ends)", game, who, c.ours, c.theirs, who);
+                out.banner = std::format("Challenge: {} vs {}   series you {} - {} {}   (one at a time at the table: "
+                                         "the second once the first one's bar shows; {{Challenge}} ends)", game, who,
+                                         c.ours, c.theirs, who);
             }
         }
     }
@@ -1143,6 +1323,7 @@ void activity_observe_c2s(const uint8_t* packet, size_t size) {
         uint64_t seq = 0;
         std::memcpy(&seq, packet + 6, 8);
         g_match_stage = cinema_stage_key(seq);
+        g_match_seq = seq;
         g_match_on = true;
         {
             std::lock_guard lock(g_opp_mutex);
@@ -1171,6 +1352,23 @@ void activity_observe_c2s(const uint8_t* packet, size_t size) {
         std::memcpy(&stage, packet + 5 + 19, 4);
         log::info("Activity: we finished {} (stage {})", activity_minigame_name(stage), stage);
         send(kGameOff, &stage, 4);
+    } else if (op == kOpUnspawnMiniGameCharacterReq && size >= 5 + 9 && packet[5] == 4 && g_match_on.load()) {
+        // B13 (cs150h, 2026-12-02): on 3850 the JOINED player's game ends a table match (the table's twin: state 9 or
+        // 8, then 10) with this request and no LeaveMiniGameReq, so the match stayed "on" here for the rest of the
+        // session (the prompt on the friend hidden, a challenge's answers closed at once). The opponent's unspawn is
+        // the match's end on both games; the host's game sends LeaveMiniGameReq first, so this one is a no-op there.
+        // Only the unspawn of the scene our match's spawn named (review: another minigame's mid-game unspawn).
+        uint64_t seq = 0;
+        std::memcpy(&seq, packet + 6, 8);
+        if (seq != g_match_seq.load()) {
+            log::info("Activity: an unspawn of scene 0x{:X} while our match's is 0x{:X}: not our match's end", seq,
+                      g_match_seq.load());
+            return;
+        }
+        g_match_on = false;
+        const uint32_t stage = g_match_stage.load();
+        log::info("Activity: we finished {} (stage {}; the opponent's unspawn)", activity_minigame_name(stage), stage);
+        send(kGameOff, &stage, 4);
     }
 }
 
@@ -1188,12 +1386,23 @@ void activity_on_event(const std::vector<uint8_t>& p) {
         case kCutsceneOff: g_partner_cutscene = false; g_partner_skip = false; break;
         case kSkip: g_partner_skip = true; g_skip_from = pos; break;
         case kGameOn: g_toasts.push_back("{} is playing a minigame"); g_partner_game = true; break;
-        case kVersus:  // u8 live | u32 presses since their match started | f32 gauge (the host's)
+        case kVersus:  // u8 live (1; 0 = ended, 2 = in a match, bar not up yet) | u32 presses since their match started
+                       // | f32 gauge (the host's)
+            if (p.size() >= 5 + 9 && p[5] == 2) {
+                g_vs.partner_intro_seen = GetTickCount();  // B13 (cs150j): they are sitting down at the table
+                break;
+            }
             if (p.size() >= 5 + 9) {
+                g_vs.partner_intro_seen = 0;
                 g_vs.partner_live = p[5] != 0;
                 std::memcpy(&g_vs.partner_count, p.data() + 6, 4);
                 std::memcpy(&g_vs.partner_gauge, p.data() + 10, 4);
                 g_vs.partner_seen = GetTickCount();
+                // B13 (cs150e): a live 0 is only sent when their match ended after the versus started (versus_tick).
+                if (!g_vs.partner_live && g_vs.started && !g_vs.partner_over && std::isfinite(g_vs.partner_gauge)) {
+                    g_vs.partner_over = true;
+                    g_vs.partner_final = std::clamp(g_vs.partner_gauge, 0.0f, 100.0f);
+                }
             }
             break;
         case kGameOff: {

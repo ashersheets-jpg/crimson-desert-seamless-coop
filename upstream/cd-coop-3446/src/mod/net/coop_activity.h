@@ -78,10 +78,10 @@ void activity_dev_invite(uint32_t stage);
 void activity_dev_accept();
 // [dev] minigame_probe (B14 research, default 0): the game's minigame holder and gauge in the log twice a second.
 void activity_set_minigame_probe(bool on);
-// [dev] versus_own_holder (B13, 2026-12-02, default 0 until cs150f passes): the versus reads and writes OUR match's
-// gauge when the minigame root reaches more than one holder (game::minigame_gauge_address_own: the host's has its own
-// character 0xA0100001 in it, the joined player's another character key and not the host's).
-void activity_set_versus_own_holder(bool on);
+// [coop] minigame_gauge_start (B13, default 1): a gauge match of ours (arm wrestling) whose bar never became a number
+// (cs150g: the other player's match at the same table began during our intro; the game's push runs, its start value
+// was never set) gets 50 written into it once, 8 s past the intro or 40 s after the match came on.
+void activity_set_gauge_start(bool on);
 // Co-op+ (T09): the other player is in a menu now (their name tag says so).
 bool activity_partner_in_menu();
 // [dev] seat_test: in any arm / hand wrestling match against the NPC (no versus, no challenge), the other player's

@@ -147,7 +147,7 @@ struct Config {
     uint32_t dev_weather_test = 0;  // Co-op+ dev: act as a guest whose host has this weather stage ([dev] weather_test)
     uint32_t dev_versus_test = 0;  // Co-op+ dev: simulated versus opponent pushing N times/s ([dev] versus_test)
     bool dev_minigame_probe = false;  // Co-op+ dev: the minigame gauge in the log ([dev] minigame_probe, B14)
-    bool dev_versus_own_holder = false;  // Co-op+ dev: versus on our own match's holder ([dev] versus_own_holder, B13)
+    bool coop_minigame_gauge_start = true;  // Co-op+: 50 into a match's bar that never started ([coop] minigame_gauge_start, B13)
     bool dev_seat_test = false;    // Co-op+ dev: the copy takes the NPC's seat in any wrestling match ([dev] seat_test)
     uint32_t dev_trace_op = 0;  // Co-op+ dev: trace who sends this opcode ([dev] trace_op)
     bool dev_skip_test = false;  // Co-op+ dev: act as if the other player skipped 3 s into our cutscenes ([dev] skip_test)

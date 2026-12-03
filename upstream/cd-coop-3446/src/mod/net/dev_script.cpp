@@ -362,7 +362,12 @@ int dev_script_run(const std::string& path, uint32_t own_player, float x, float 
                 st.to[2] = 1.0f;
             }
             st.kind = Step::Pad;
-            st.addr = static_cast<uintptr_t>(std::stoul(b, nullptr, 16));
+            try {  // a typo here threw on the network loop and ended the co-op loop (review, 2026-12-02)
+                st.addr = static_cast<uintptr_t>(std::stoul(b, nullptr, 16));
+            } catch (...) {
+                log::warn("Dev script: pad: '{}' is not hex buttons: line skipped", b);
+                continue;
+            }
             steps.push_back(st);
             continue;
         }
@@ -769,13 +774,17 @@ int dev_script_run(const std::string& path, uint32_t own_player, float x, float 
             } else if (st.kind == Step::Pad) {
                 // Bits 16 / 17 of the hex value: LT / RT fully pulled (2026-12-02: "pad 10000 1500" = aim, then cast).
                 const auto trig = static_cast<uint8_t>((st.addr >> 16) & 3);
+                // The press lasts 40 ms past the line's sleep, so a button held across lines stays held (review,
+                // 2026-12-02: the press's end from GetTickCount64 came 0-31 ms before the next line's press, a frame
+                // with nothing pressed); the next line's press replaces this one.
+                const uint32_t hold = (st.wait_ms ? st.wait_ms : 150) + 40;
                 if (st.to[2] != 0.0f) {
-                    input::dev_pad_press(static_cast<uint16_t>(st.addr), st.wait_ms ? st.wait_ms : 150,
+                    input::dev_pad_press(static_cast<uint16_t>(st.addr), hold,
                                          static_cast<int16_t>(st.to[0]), static_cast<int16_t>(st.to[1]), trig);
                     log::info("Dev script: pad 0x{:04X} for {} ms, right stick ({}, {})", st.addr, st.wait_ms,
                               static_cast<int>(st.to[0]), static_cast<int>(st.to[1]));
                 } else {
-                    input::dev_pad_press(static_cast<uint16_t>(st.addr), st.wait_ms ? st.wait_ms : 150, trig);
+                    input::dev_pad_press(static_cast<uint16_t>(st.addr), hold, trig);
                     log::info("Dev script: pad 0x{:04X} for {} ms", st.addr, st.wait_ms);
                 }
                 Sleep(st.wait_ms ? st.wait_ms : 150);

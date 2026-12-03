@@ -35,7 +35,7 @@ visible), then VERSUS (each plays the same contest at the same time, best score 
 JOIN where the game has two sides (the friend takes the NPC opponent's place) -- needs RE of each game's state.
 | # | Game | Where | Co-op target | Status | Test |
 |---|---|---|---|---|---|
-| 2.1 | Arm Wrestling | Hernand Inn | JOIN (player vs player: each mashes, gauge = difference) | todo, RE | 1PC capture, 2PC |
+| 2.1 | Arm Wrestling | Hernand Inn | VERSUS (the owner, 2026-12-01: each at a table in its own match, one shared bar, the faster masher wins on both) | partial (2026-12-02, shared world, one PC): works and ends on both games when the joined player's match starts first (cs150e, cs150h); the host-first order in test (cs150g); B13 / ROADMAP | 2PC |
 | 2.2 | Shot Contest: Bow | Lioncrest Manor | VERSUS (same targets, first to 10) then JOIN | todo | 1PC capture |
 | 2.3 | Shot Contest: Gun | City of Hernand | VERSUS | todo | 1PC capture |
 | 2.4 | Wrestling Match (grapple only) | Kharonso | JOIN (the friend as opponent: PvP under contest rules) | todo, RE | 2PC |

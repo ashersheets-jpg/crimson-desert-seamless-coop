@@ -942,6 +942,9 @@ each was still a Bash call during a test. What works instead: Read / Grep / Glob
 cover the logs, the live game-folder logs and the screenshots), the browser's `new Date()` for the time, and for
 anything that really needs a shell (curl, python, git, a build) a line in a scratchpad file, run after the test. If
 the next tool call would be Bash and a test is running, the call is not made at all.
+2026-12-02 evening, again three times (during chain f, cs150j and cs150l: "echo skip", "echo hold"), each time while
+"filling" the wait with a placeholder before a Grep or Read. Before ANY tool call while a background test runs: is it
+Read / Grep / Glob / Edit / Write? If not, it is not sent.
 
 ## A new checklist check rests on "the game sends X here": find X in that step's own log first (2026-11-26, pp65)
 I put the level-state copy check into hostrevive because "a reload re-sends the host its level states" (the camp
@@ -1084,6 +1087,31 @@ finally proved it, the release had never had it on: the layer's native_mode_text
 the test had passed it with -HostNativeExtra. Rule: when a native feature passes, the same batch adds its key to
 native_mode_text.h with a layer test (has(ht, "key=1")), or ROADMAP says in words that it stays off and why.
 
+## Never write into an object a heuristic scan found (2026-12-02, B13)
+What happened: the versus "own holder" pick took any object near the minigame root with a float in (0, 100] at
++0xD30 and a character key somewhere in it, and wrote the shared gauge there. cs150f: it picked other objects
+(character-like blocks with a 0.00 at that offset) on both games, wrote 50 into them, and the versus never started.
+The probe one run earlier (cs150e) had already shown there is ONE holder per game with no key inside: the guess
+behind the pick was wrong, and the pick was built before the probe's answer was read. Rule: a write goes only to an
+address the game itself names (a fixed pointer path, a vtable-checked object); a scan's result is for logging, and a
+fix built on a hypothesis waits for the probe that tests it.
+
+## A shared match ends on both games only when each game sees its own end (2026-12-02, B13)
+What happened: the host's game ended the versus at 100; the joined player's game, mirroring the host's gauge every
+100 ms, sat at 2 with its match still on: the last packet before the host's end said 98, and the host sent nothing
+after its match ended. Rule: anything mirrored between the games sends its final state at once when it ends (not on
+the next rate tick), and the receiver acts on "ended" explicitly instead of waiting for a value to cross a threshold.
+
+## A state the layer opens on one request must close on every role's way out (2026-12-02, cs150h)
+What happened: the layer's "in a match" opens on SpawnMiniGameCharacterReq and closed only on LeaveMiniGameReq. The
+host's game sends both; on 3850 the joined player's game ends a table match with UnspawnMiniGameCharacterReq and
+never a Leave (pp78's checklist line even said so: "or on 3840+ its own UnspawnMiniGameCharacterReq"). So on the
+joined player's game the match stayed "on" for the rest of the session, and a rule added the same day (no prompt on
+the friend during a match) would have hidden that prompt for good. The probe's 5-second "match on" lines after the
+match showed it. Rule: for every open/close pair in the layer, list each role's packets for the close in a real run
+(both games' logs), and close on every one of them; a new rule that reads the state is checked against a run where
+the joined player finished a match.
+
 ## A port's steps are a list: run them from the list, then let the first live step judge (2026-11-30, 3850)
 What happened: the 3850 port ran p85 scan / scan2 / judge / apply / heads but not `inline` (remote_interp's four
 `{addr, {bytes}}` sites), and fixed the protection stubs by hand in the first file naming each, missing identity_probe's
@@ -1154,3 +1182,23 @@ each other brought up our prompt on the friend, and a hold meant for the table o
 for anything both players can do side by side (a table, a bench, a shop, a cutscene), run it once alone and once with
 both doing it at the same moment and place, and log WHOSE object the feature read (a key inside it), not only that one
 was there. Keep our own prompts off while the player is inside a game activity.
+
+## Read the stuck client's own requests against a working capture before testing switches (2026-12-02, cs150k / cs150l)
+What happened: the friend's arm-wrestling match hung when the host sat down at the same table during its start.
+cs150l tested the ready switch for the likeliest suspect (twin_extra_only=1: no copy of the host's table scene on the
+friend's game) and changed nothing: 12 minutes. The answer was already in cs150k's capture next to cs95b's (a working
+joined-player match): after the grip the working client sends Echo + ReleaseActionPointReq + the push's StartActionReq
+within 12 ms; the stuck one sent the Echo only, and 0.3 s after the host's character sat down on its game its own
+character had left its ready pose. Both players use the table's one chair. Rule: when a client "gets the message but
+does not act", line up ITS OWN requests after that message against a working run's capture first; the first request
+missing names the gate (here the action point, the chair), and only then pick a switch to test.
+
+## A longer key phase for one player moves the other player's keys later: re-check the order (2026-12-02, cs150i)
+What happened: cs150i was cs150g (the host's Participate 3.5 s after the joined player's, inside its intro) with more
+shots of the joined player added to its GuestAfterWalkKeys (12 s, a 20 s mash, 15 s). The harness plays
+GuestAfterWalkKeys to the end before AfterWalkKeys starts, so the host's Participate came 54 s after the friend's: the
+run tested the order that already worked, not the failing one, and its result looked like a fix. Rule: when a test's
+point is the ORDER or the GAP between the two players' actions, any edit to an earlier key phase is re-timed against
+the later one before the run (sum the waits), and the result first checks the gap from both logs ("a match" lines)
+before reading anything else. Also: a dev kick timed 3 s after a state change raced the game's own start (3.0-3.7 s
+there, from older runs): time such a kick from the slowest normal case measured in earlier logs, with room to spare.

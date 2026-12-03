@@ -301,8 +301,9 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   does not have.) (2026-12-02 cs154a PASSED by log: knowledge_grant_test=1 (native, test only) made the host learn
   0x0F9A, a key neither character had, through the game's learn entry 200 s after the friend arrived: "the host
   0xA0100001 learned 0x0F9A level 1 -> user 2 0xA0100066: GRANTED", and the friend's own learn echoed back "-> the
-  host: already had it" (never twice), faults 0. No toast on either screen for this key. Left: on in the release
-  (knowledge_grant=1 is the layer's default already?) and a tester's real learn.)
+  host: already had it" (never twice), faults 0. No toast on either screen for this key. The layer never wrote
+  knowledge_grant=1 before (built 11-16, off since): on for the host from d0f8144 (knowledge_on.py, a layer test).
+  Left: the full checklist on that build and a tester's real learn.)
 - [~] **B05 — Other mounts and vehicles** (bears, wolves, raptors...; wagon, skiff, mech) seen and ridden.
   (2026-11-15/16: Blackstar works both ways in the shared world -- the guest calls and flies it and the host sees
   it (cs18i); the host calls and flies it and the guest's game loads it and seats the host on it (cs32e/f, by log).
@@ -421,6 +422,31 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   never saw its bar go live (the host's match at the same table is the difference from cs150c); cs150e logs the
   holders on both games. Also fixed in the layer: the friend's prompt / menu no longer comes up during a match. The other
   contests (shot contests, boxing, spear, cards): docs/research/b13-other-minigames.md, the owner's call asked.
+  cs150e (the joined player's match live BEFORE the host's began): THE VERSUS WORKS: both "versus with ...", one bar,
+  the host mashed and won (100). Two gaps: (1) the joined player's bar stopped at 2 with its match still on (the game
+  ends a match only at 0 / 100; the host's last packet said 98) -> fixed in the layer (the ending game sends its final
+  gauge at once, the other ends its match with the same result), cs150h checks it; (2) cs150d's order (the host's
+  match began during the joined player's intro) never went live on the joined player's game -> cs150g probes it. The
+  holder is ONE object per game with no character key in it; the [dev] versus_own_holder pick (cs150f) wrote into
+  objects that only looked like one: removed.
+  cs150h (the 18:15 build, cs150e's order): THE END WORKS ON BOTH GAMES: the host mashed to 100 ("over: we won"), the
+  joined player's game logged "over: they won (0; Host's match ended first, ours ends with it)" 12 ms later, and its
+  table went to the loss state (twin state 7 -> 9; a win is 8), then 10 and the opponent's unspawn: the game ended
+  the match itself. Found: on 3850 the joined player's game ends a table match with UnspawnMiniGameCharacterReq and
+  no LeaveMiniGameReq, so the layer kept "in a match" for the rest of the session (the hold prompt on the friend
+  hidden): fixed in the layer (the unspawn ends the match too), with the next build.
+  cs150g (cs150d's order, probe on): the joined player's bar read NaN through its whole match (its grip made, its
+  table at state 7): when the host's match begins during its intro, its game never sets the bar's start value. cs150i
+  (meant as the same order, guest-first by mistake): 50 written into the bar lets the game's own pull run (the friend's
+  table ended the match itself at 0, loss state 9), and the unspawn fix works. Fix in the layer (19:0x build,
+  [coop] minigame_gauge_start=1): a gauge match's bar still NaN 8 s past the intro is started at 50 (the game's own
+  start comes 3-3.7 s after it); cs150j checks it in the real order.
+  cs150j / cs150k / cs150l: the bar start acts and the versus result shows on both, but the first player's match still
+  hangs when the second sits down during its start: both use the table's ONE chair (each game its own copy of the
+  scene); the second one's sit takes the chair on the first one's game before its grip, its push never starts (its
+  capture: the grip's echo, no ReleaseActionPoint / push action). Not the host's copy of the table (twin_extra_only=1
+  changed nothing). Players are now told the order (the layer's "sitting down" signal and banners; 19:4x build); a
+  real fix needs either a second table per match or the second Participate held until the first one's bar is up.
 - [x] **B14 — The empty arm-wrestling table** (T21). (2026-11-16 cs33a: on native both games list the same 15
   people at the Hernand inn table and both screens show them; left: the guest's own "Try arm wrestling" there.)
   (2026-11-21: the table is the host's scene 'cd_minigame_armwrest_base' with no twin, so the joined player's prompt
@@ -591,7 +617,10 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
     belongs to the fishing spot (then: hand the spot to user 2 while it fishes, the AiHandoff way: the server's +0x90
     and a private notice) or to the rod's own device (then docked_gimmicks=1, already built, may be enough).
     frame_probe (native 8ee7424, log only) answers it at one real cast; scripted casts never got the rod out
-    (cs112a / cs113a): a hands-on cast asked.
+    (cs112a / cs113a): a hands-on cast asked. 2026-12-02: the dev pad (simulated XInput, LT / RT bits) opens the
+    equipment wheel (cs153a) where the keyboard never did; LT then aimed a BOW: the fishing3 character's rod sits behind
+    the bow in the ranged slot (three items there). cs153c (chain e) tabs to it on the wheel (the right stick on the bow
+    slot, RT) and casts, with frame_probe on.
   - [ ] The host's armour dye is not seen by the guest.
     (Lead: DyeItemListByEquipSlotAck 3042 / DyeItemByInventoryAck 2911 are ToTarget writers, owner_fanout_writers.h:
     only the dyer's client gets them; the guest needs the host's item re-sent with its dye, e.g. an OtherEquipItemAck.

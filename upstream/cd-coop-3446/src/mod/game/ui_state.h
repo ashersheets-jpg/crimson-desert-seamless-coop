@@ -29,12 +29,5 @@ uintptr_t minigame_gauge_address();
 // array of pointers, with the character keys inside each: whose match each holder is.
 std::string minigame_root_survey();
 
-// Co-op+ (B13, 2026-12-02, [dev] versus_own_holder, default off until cs150f passes): the gauge of OUR match when the
-// root reaches more than one holder (the shared world: the joined player's game may also hold its copy of the host's
-// match). Among the holder-like objects minigame_root_survey lists, plus the root's own holder, the one whose keys
-// include `want` (the host: its own character 0xA0100001), or, with want 0, the one with a character key that is not
-// `avoid` and no `avoid` key (the joined player: not the host's 0xA0100001). None such: minigame_gauge_address().
-// Re-scans at most every 250 ms (the network loop calls it every tick). `picked` (optional) says which was used.
-uintptr_t minigame_gauge_address_own(uint32_t want, uint32_t avoid, std::string* picked = nullptr);
 
 }  // namespace cdmp::game

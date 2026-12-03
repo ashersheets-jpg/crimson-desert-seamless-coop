@@ -105,7 +105,9 @@ The host's game runs the world; the friend plays in it with their own character.
   Combat & Loot). No friendly fire.
 - Items in the world: each of you can take each item once ("Items in the world: each
   their own", Co-op tab > World): plants, ore, chests and the loot of bodies. A chest
-  your friend opened keeps your share for you at the chest (pinned on your map).
+  your friend opened keeps your share for you at the chest (pinned on your map), also
+  after you both quit and continue later (kept next to the host's co-op save).
+- Knowledge: what one of you learns (a book, a talk, a discovery) the other learns too.
 - Quests and story: each of you keeps and plays your OWN story in the shared world;
   you can do your own steps and fight together. "Shared quest credit" (on by default,
   Co-op tab > Saves & Story): a step you are BOTH on is done for both when one of you
@@ -172,8 +174,10 @@ after a minute). Each ends with a Victory or Defeat card; most are first to 2 ro
   Not yet usable in the shared world: the joined player's fishing does not work there.
 - Arm wrestling against each other: pick Arm wrestling; once your friend accepts, each of
   you starts a match at a table (any inn's arm-wrestling table: talk to the organizer,
-  Participate). The first one waits for the other (up to a minute, the bar held in the
-  middle); then one shared bar: whoever pushes faster (E; pad X) wins on both screens.
+  Participate). At one table, sit down ONE AT A TIME: the second player Participates
+  once the first one's bar shows (a banner tells the second player when). The first
+  one waits for the other (up to a minute, the bar held in the middle); then one shared
+  bar: whoever pushes faster (E; pad X) wins on both screens.
   Without a challenge each of you plays the tables against the townsfolk as usual: the
   fee comes from your own purse and the prize goes to it.
 
@@ -263,6 +267,10 @@ KNOWN ISSUES (shared world playtest)
   host's (cosmetic: different light).
 - Story scenes that start from a TALK do not wait for both of you yet (only the first
   scene of a story step does).
+- Arm wrestling against each other at ONE table: if the second player sits down while
+  the first one's match is still starting (within about 15 seconds), the first one's
+  match can hang at the table (both use the table's one chair). Wait for the banner
+  ("... bar is up - start your match now"). If it happens, please send both zips.
 - The game's other minigames against each other (beyond arm wrestling): not yet.
 - After a game update Co-op+ switches itself off until it is updated (the game runs
   normally, solo).

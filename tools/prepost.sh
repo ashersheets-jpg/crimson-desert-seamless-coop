@@ -4,7 +4,7 @@
 #
 #   bash tools/prepost.sh TAG "<package folder>" STEP        STEP = static | real | fresh | xess | fsr | display |
 #                                                                   lowsave | chest | revive | loot | crime | leave | shop | farfight | farfight2 | newsave | solostart | mounts | mountfight | nosave |
-#                                                                   retry | stuck | mismatch | hostrevive | lagrun | door | armwrest |
+#                                                                   retry | stuck | mismatch | hostrevive | lagrun | door | armwrest | versus |
 #                                                                   summary
 #
 # TAG names the run (pp1 ...): the test names are TAG-STEP, the report is build/native/prepost-TAG.txt.
@@ -960,8 +960,46 @@ armwrest)
   n=$(grep -cE "host asked: requester 0xA0100001 .* ACCEPT" "$H" 2>/dev/null)
   [ "${n:-0}" -ge 1 ] && ok "host: its own talk to the organizer accepted after the joined player's match ($n)" || bad "host: no talk of its own accepted at the table"
   info "screenshots to LOOK AT (g2: the joined player's won match, h3: the host's): $(cd $N/shots && ls $NAME-*.png 2>/dev/null | tr '\n' ' ')" ;;
+versus)
+  head_step "arm wrestling against each other (B13): the host challenges, the joined player accepts, both play the inn table one after the other, one shared bar; the host mashes and wins on both screens"
+  # 2026-12-02 (cs150c-cs150m): each game plays the inn's one table in its own scene (the joined player's is ShopTwin's
+  # copy) and both players use its one chair. A second player who sits down while the first one's match is still
+  # starting takes the chair on the first one's game and that match hangs (cs150j / cs150k); after the first one's bar
+  # is up it is safe, and the layer tells the second player so (kVersus live 2: "is sitting down", then "bar is up").
+  # The harness runs GuestKeys, HostKeys, GuestAfterWalkKeys, AfterWalkKeys in turn: each sweep only opens its
+  # organizer's dialog, the friend's Participate is in GA with 20 s after it (its bar is up ~14 s after), then the
+  # host's in HA. The first match waits up to 60 s for the other (the bar held at 50).
+  AIM=$(cat $N/scan/b13_aim.txt 2>/dev/null || echo -10662.0,-3831.1)
+  { for i in 1 2 3; do echo "wait 10000"; done; echo "tp -10660.8 617.5 -3830.6"; echo "wait 5000"; echo "challenge 16005100"
+    for i in $(seq 1 24); do echo "wait 10000"; done; } > $N/scan/versus_host.txt
+  { echo "wait 8000"; echo "tp -10661.5 617.5 -3830.0"; echo "wait 12000"; echo "acceptch"
+    for i in $(seq 1 24); do echo "wait 10000"; done; } > $N/scan/versus_guest.txt
+  MASH=""; for i in $(seq 1 240); do MASH="${MASH}k:E:40_w:43_"; done
+  GK="w:15000_py:facesweep:${AIM},-180,160,20,82,1500,u2_w:500_w:2000_shot:$NAME-g0"
+  HK="w:300_shot:$NAME-h0_py:facesweep:${AIM},-180,160,20,82,1500,host_w:500_w:2000_shot:$NAME-h1"
+  GA="kd:E_w:2000_ku:E_w:1500_shot:$NAME-g1_w:14000_shot:$NAME-g2_w:6000_shot:$NAME-g3"
+  HA="kd:E_w:2000_ku:E_w:5000_shot:$NAME-h2_${MASH}shot:$NAME-h3_w:4000_shot:$NAME-h4_k:ESC:150_w:2000"
+  NATIVE_GROWTH=480
+  run2 "-CoopPlus -Lobby -Fresh -PackageIni $MODW -HostVariant usercopy -Hold 10 -HostScript $SCAN\\versus_host.txt -GuestScript $SCAN\\versus_guest.txt -GuestKeys $GK -HostKeys $HK -GuestAfterWalkKeys $GA -AfterWalkKeys $HA"; two_player_checks
+  NATIVE_GROWTH=
+  H=$N/$NAME.coopplus.host.log; G=$N/$NAME.coopplus.guest.log
+  has "$H" "Activity: challenge action 1 sent \\(arm wrestling\\)"            "host: the challenge sent"
+  has "$G" "Activity: challenge action 2 sent \\(arm wrestling\\)"            "guest: the challenge accepted"
+  has "$H" "Guest is sitting down: told to wait for their bar"                 "host: told to wait while the friend sat down (the order signal)"
+  has "$H" "Guest's bar is up: told to start now"                              "host: told to start once the friend's bar was up"
+  has "$G" "versus arm wrestling: our match is on, waiting up to 60 s"         "guest: its match on first, the bar held for the host"
+  has "$H" "Activity: versus arm wrestling with Guest"                          "host: the versus on (both in a match)"
+  has "$G" "Activity: versus arm wrestling with Host"                           "guest: the versus on (both in a match)"
+  has "$H" "Activity: versus arm wrestling over: we won"                        "host: it won (it mashed)"
+  has "$G" "Activity: versus arm wrestling over: they won"                      "guest: the host's win on its screen too"
+  has "$G" "Activity: we finished arm wrestling"                                "guest: its match ended on its game (the layer's match state closed)"
+  if grep -q "did not start a match in" "$G" "$H" 2>/dev/null; then bad "a player's match did not come within the other's wait"
+  else ok "each match came within the other's wait"; fi
+  if grep -q "was still starting at the same table" "$G" "$H" 2>/dev/null; then bad "a player sat down while the other's match was still starting"
+  else ok "one at a time at the table"; fi
+  info "screenshots to LOOK AT (h3: the host's bar during the mash, g2 / g3: the joined player's bar held at 50 with the 'waiting' banner, h1: the host's 'sitting down' banner): $(cd $N/shots && ls $NAME-*.png 2>/dev/null | tr '\n' ' ')" ;;
 summary)
-  cat "$R"; echo; echo "TOTAL: $(grep -c '^  PASS' "$R") pass, $(grep -c '^  FAIL' "$R") fail, steps run: $(grep -c "^== " "$R") (31 in the list)"; exit 0 ;;
+  cat "$R"; echo; echo "TOTAL: $(grep -c '^  PASS' "$R") pass, $(grep -c '^  FAIL' "$R") fail, steps run: $(grep -c "^== " "$R") (32 in the list)"; exit 0 ;;
 *) echo "unknown step $STEP"; exit 2 ;;
 esac
 sed -n "/^== $STEP /,\$p" "$R"

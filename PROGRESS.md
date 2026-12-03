@@ -12577,6 +12577,11 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   chain_1202e.sh = cs155a (tree look) + cs156a, then chain_1202d (build, package, full pass).
   cs151g2 so far (12:25): both games hide the other's copies: the host 72 doubles seen, 72 hidden (49 now, 23 let
   go), the joined player 70 hidden (Marius 0xB01000AD, Ross 0xB01000B5 among them), failed 0 on both.
+- 13:2x Discord (read only): nothing new in #play-testing-feedback since 26 Nov, no unread channels. Next look ~15:30.
+- 13:14 chain e started on the d0f8144 build (story on, Lootr kept, knowledge on, versus_own_holder switch, the
+  overlay's eye diag): cs150e (versus probe), cs150f (the fix switched on), cs155a (tree look), cs156a (boss rematch
+  menu), cs153c (fishing: the rod tabbed to, then a cast), cs157a (T35 cooking pot look). Native 1a583ab committed and
+  synced (native-base 4727772), outer d0f8144 pushed. versus_own_on.py staged (the pick on by default after cs150f).
 - 13:1x cs154a (B04 shared knowledge, knowledge_grant=1 + knowledge_grant_test=1 on the host, -Fresh
   coop-test-bandits): PASSED by log. Both in the shared world 13:04:51 / 13:05:37; 200 s after the friend's
   character arrived the host's character learned 0x0F9A level 1 through the game's learn entry ("POSTED, err 0";
@@ -12667,3 +12672,98 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
 - 21:1x a11 story doubles (build/port3850/story_double.py, not applied yet): session2/story_double.cpp, host only,
   [session2] story_double_hide 0 / 1 probe / 2 hide: an NPC of a live scene of user 2's own within 1 m of an NPC of a
   live scene in the host's ledger is a double; hidden under hide bit 1 << 40 (shown again when its scene ends).
+- 13:24 cs150e (B13 versus, the joined player's match live first): THE VERSUS WORKS in that order. Guest live 13:23:45
+  ("waiting up to 60 s for Host's"), host's match 13:23:56, both "versus arm wrestling with ..." at 13:24:09, the host
+  mashed and won (100) at 13:24:11. BUT the joined player's bar stuck at 2 with its match still on and no "they won"
+  (the host's last live packet said 98; its match ended and nothing more was sent; the game ends a match only at 0 /
+  100). The probe: the holder is ONE object per game (the same address from the title on) with NO character keys in it,
+  so versus_own_holder has nothing to pick (it falls back; keep it OFF, do not apply versus_own_on.py). cs150d failed
+  because the host's match BEGAN during the joined player's intro (its "a match" 4 s after the guest's); cause unknown.
+- 13:3x static (layer source, NOT built): coop_activity.cpp end fix (the tick a match ends inside a versus sends a last
+  kVersus at once, live 0 + its final gauge; the other game then announces the same result and writes 0 / 100 for up
+  to 5 s so its match ends too). dev_script.cpp: pad presses last 40 ms past the line (held buttons stay held across
+  lines, the review's finding: may explain cs153's wheel tab) and a bad hex pad line is skipped, not thrown. New
+  cs150g.sh: cs150d's order with the probe on both and twin_watch=94FEA6AE on the host. Review agent's other points
+  (the own-holder pick's rescans / cache / 4-key cap) are moot while that switch stays off.
+  NEXT after chain e: build the layer, run cs150e again (expects "over: they won" on the guest) and cs150g, then fix the
+  host-first order, then the versus step + the full pass (chain_1202d.sh). rodpick.py: validate the hex field.
+- 14:12 chain e done (all six: SAVES OK, user install restored 5/5, both alive). Shots read by a review agent:
+  cs150f (versus_own_holder=1 on both): the pick took OTHER objects (a 0.00 float at +0xD30 and a character key at
+  +0x26C / +0xA0: not the holder), wrote 50 there, and the versus never started (both waited, then their NPC matches).
+  REMOVED (build/port3850/versus_own_remove.py; versus_own_on.py deleted; LESSONS "Never write into an object a
+  heuristic scan found"). cs155a (tree look): the axe give WORKED on the server ("Lootr: the guest's copy: item key
+  950002 x1 to 0xA0100066: added"), but the wheel shots show only the weapons ring (the tool is elsewhere); trees: y1
+  (yaw -40) a big trunk ~12 m at about (-10343.5, -3980), a closer one behind the shrine ~(-10346.5, -3983); the
+  joined player stands inside the shrine's pillar line: pass b tps to ~(-10341.5, 537.5, -3986) first. cs156a (boss
+  rematch menu): Start -> Inventory -> Journal (RT: Main Quests, Faction Quests, Challenges, Knowledge "All Knowledge
+  11% 466/4007", Notifications); Memory Fragments / Bosses never reached: pass b = Knowledge, D-pad Down 2-6 with a
+  shot each, A. cs153c (fishing): sequence 1's RT did not tab (the wheel closed early: the pad lines' one-frame release,
+  fixed in the 18:15 build) and became an attack; sequence 3 tabbed to "Fishing Rod" and sequence 4 DREW THE ROD (a
+  red lure) but aimed at land (a red X): pass d casts from the river bank. cs157a (cooking pot): no Focus / Wait menu;
+  prompts seen "Wide Bowl / E Buy (5)", "Lean", "Bright Wooden Candle Lamp / E Turn off", "Steal / Kitchen Knife",
+  "Precision Jump"; the joined player drifted away each angle (the B tap was a dodge): pass b tps ~1.5 m from the pot
+  (~(-10682, -3898), low confidence), aims with LB held, no B.
+- 18:15 build (native + layer, tests as the baseline, layer tests all pass): the versus end fix, versus_own_holder
+  removed, the pad hold fix. Discord 18:2x: nothing new from testers (#general chat only; Noah's DM stays unopened).
+  18:3x chain f started: cs150h (= cs150e on this build) then cs150g (cs150d's order, probe + twin_watch).
+- 18:27 cs150h PASSES the versus end on both games: the host mashed 50 -> 100 in 2.4 s ("over: we won (100)"), the
+  joined player's game "over: they won (0; Host's match ended first, ours ends with it)" 12 ms later, its table twin
+  7 -> 9 (the loss branch; pp78's win is 8) -> 10, then the opponent's UnspawnMiniGameCharacterReq: the joined
+  player's game ended the match itself. Found from its probe: the layer kept "match on" there (3850's joined player
+  sends no LeaveMiniGameReq), which hides the hold prompt on the friend for the rest of the session (the 18:15 build's
+  in-match rule): layer fix (UnspawnMiniGameCharacterReq 2553 also ends the match), built after chain f. Static while
+  it ran: cs157b.sh (the pot, no B: focussweep's new NOB flag), cs155.sh's GTP start for the tree pass b.
+- 18:3x static during cs150g: chain_1202g.sh written (the four probes cs153d / cs155b / cs156b / cs157b on the build
+  tree, then chain_1202d's build + package + full pass; it refuses to start with native or layer src uncommitted);
+  LESSONS "A state the layer opens on one request must close on every role's way out"; CHANGELOG / COOP-FEATURES 2.1
+  updated; the phone roadmap's PvP row (v6). An independent read of the versus end + unspawn change is running.
+- 18:38 cs150g (cs150d's order: the host's Participate inside the joined player's intro): the host waited 60 s
+  ("Guest did not start a match in 60 s"); the joined player's bar read NaN all through its match (twin 4 / 5 / 6 / 7,
+  the grip made, the bar never a number). Saves OK, install 5/5. The review's fixes (a rematch's stale 100 / 0 sent
+  first; the result of two matches ending together counted; the unspawn tied to our match's scene) went in.
+- 18:41 build (layer): [dev] versus_nan_kick + the probe's holder diff. 18:55 cs150i: the kick and the diffs on both
+  games, but its longer GuestAfterWalkKeys put the host's Participate 54 s after the friend's: guest-first again, not
+  the case it was for. Still learned: (1) the unspawn fix works ("we finished arm wrestling (...; the opponent's
+  unspawn)"); (2) a 50 written into the bar is harmless: the game's own pull ran under it (the friend's bar drifted
+  50 -> 49.6 between the layer's writes, holder +0xD34 = -15, +0xD38 counting), the versus and its end worked on both,
+  the friend's table went 7 -> 9 (loss) -> 10 and unspawned; (3) the kick at 3 s past the intro raced the game's own
+  start: the game sets the bar 13.1-13.7 s after the match comes on (cs150e / cs150h), ~3-3.7 s after the intro.
+- 19:0x build (layer): the bar start as a default ([coop] minigame_gauge_start=1: 50 into a gauge match's bar still
+  NaN 8 s past the intro or 40 s after the match came on, once a match, with a challenge or against the NPC; the
+  dev switch removed). cs150j = cs150g's order for real on it, running.
+- 19:10 cs150j (the real host-first order: the host's "a match" 4.2 s into the friend's intro; SAVES OK, 5/5): the
+  bar start acted ("our arm wrestling match's bar never started (18799 ms on, 8004 ms past the intro, a challenge):
+  started it at 50"), the versus ran, the host mashed to 100 ("we won"), the friend logged "they won (0)". NOT FIXED:
+  the friend's game never ran its own pull under the 50 (holder +0xD34 / +0xD38 never written, unlike cs150i) and its
+  table stayed at state 7 after the host's win, no unspawn: its match never ended (shot 39: the "E Push" icon, grey).
+- 19:22 cs150k (cs150j with the friend's capture; SAVES OK, 5/5; the same end). The friend's capture (t 370 = its
+  match on): its own twin 4 / 5 / 6 / 7 (370.3 / 371.3 / 381.0 / 384.0) and its grip made here at 384.06 (catcher
+  0xA0100066, the opponent 0xB0100783), its EchoActionSessionIDReq of that opponent at 384.08; meanwhile the HOST's copy
+  of the table on the friend's game got the host's states 3 / 4 / 5 at 374.5-374.9 (the host's intro, with the
+  host's SetAvoidByCutSceneAck), 6 at 384.5, 7 at 387.55, 8 (win) 391.4, 10 at 397.8; and at 387.554 the server's
+  CatchActionResultAck of the HOST's grip (0xA0100001, its opponent 0xB0100797) reached the friend's game, which
+  answered with an EchoActionSessionIDReq of 0xB0100797 (the host's opponent) and got a CatchNak. So on the friend's
+  game the host's copy of the table ran its intro and match beside the friend's own twin. Test next: cs150l, the same
+  with [session2] twin_extra_only=1 on the friend (the host's copy of the table not made there, only the twin).
+- 19:34 cs150l (twin_extra_only=1 on the friend; SAVES OK, 5/5): the same hang (the friend's twin to 7, its grip made,
+  its bar started by the layer, no push, no end). The host's copy of the table is not the cause. From cs150k's
+  capture against cs95b's (a working joined-player match, 3732): after a grip the working client sends at once
+  EchoActionSessionIDReq of its opponent, ReleaseActionPointReq of itself and StartActionReq 0x35DD392F -> 0x63F9EFFD
+  (the push); the hung client sends only the Echo, then repeats 0x35DD392F -> 0x35DD392F every 2 s. Its chart events
+  stop after the grip in both (2 each), so it took the grip and could not start the push. In cs150k the host's
+  character sat down at the same table on the friend's game at 374.49 (its 0x26107D3C / 0x25DC7FB9 / ... acks) and
+  the friend's character left its ready pose 0.3 s later (0x35DD392F -> 0x837487D4, 374.77): both players use the
+  table's ONE chair (each game its own copy of the scene), and the second one to sit while the first holds it (its
+  intro, before its grip's ReleaseActionPoint) takes it on the first one's game. In cs150e / cs150h the host sat 24 s
+  after the friend, past the friend's grip: no hang. Not fixable in the layer without blocking the second player's
+  Participate; done instead (19:4x build): the order told to the players (kVersus live 2 "sitting down": the one not
+  in a match gets "X is sitting down - start your match once their bar shows", then "X's bar is up - start your match
+  now"; both logged once), a log line and a toast when a player sits down during the other's start, the challenge's
+  banner and how-to text say "one at a time". The checklist's versus step takes cs150e's order and checks the order
+  lines; cs150m runs it now.
+- 19:51 cs150m PASS (the 19:4x build, cs150e's order; SAVES OK, 5/5): the host got "Guest is sitting down: told to
+  wait for their bar" at 19:49:33.8 and "Guest's bar is up: told to start now" at 19:49:47.5; the friend waited from
+  19:49:47.5, the host's match came on at 19:49:58, versus at 19:50:11; the host "over: we won (98)", the friend "they
+  won (2; Host's match ended first)"; the friend's twin 7 -> 9 -> 10 and the unspawn: "we finished arm wrestling (the
+  opponent's unspawn)". The order lines now name the contest (the challenge's stage), rebuilt 19:5x. The versus step
+  is in the checklist (32 steps, after armwrest). Next: commit, then chain g (the four probes and the full pass).
