@@ -13938,3 +13938,4 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   guest_seq_route's rd under __try (the 2920 StageBranchStateAck hook once read the wrapper's raw pointer as
   0x1_00000000 at the joined player's world entry, in 2 of 29 runs (fall, farfight): its reads return 0, so the hook
   passes the packet as without the module). Harmless; tester zips may show both (Crash log WRN / GuestS3 ERR lines).
+- 16:3x Discord (DOM reads): nothing new in #general / #bug-reports / #play-testing-feedback since this morning (Crusader's zips still to come; Brycecco + Arcticwolf on Sunday).
