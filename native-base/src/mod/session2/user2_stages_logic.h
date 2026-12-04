@@ -1033,6 +1033,62 @@ private:
     std::atomic<uint64_t> firsts_{0}, unknown_{0}, overflow_{0}, concurrent_{0};
 };
 
+// Co-op+ 2026-12-04 (cs168, 50 minutes of travel together): user 2's own quest stage cd_seq_quest_imp_banquet_9000_11
+// (schedule data 0x2BC7CFCD) put four NPCs back every ~3 s once they were given to user 2, their AI logging each out
+// (reason 42); 12 repeats in those 4 slots made the Reason42 abort stop EVERY assignment for the rest of the run (503
+// later births stayed with the host; the loop ended there). A known slot with a proven repeat (R42SlotTable::repeat)
+// is now quarantined for the run instead: its later root births stay with the field owner, as after the abort (a
+// family member, with npc_family_control on, keeps its family's verdict; its repeats still count for the abort); every
+// other slot goes on. The run-wide abort stays the backstop (> 10 repeats in a minute: many slots at once, unknown
+// slots, or this set full). A lock-free set of slot ids (CAS insert, linear probe), never emptied. Review of the
+// first draft (2026-12-04): no must-fix; a full R42SlotTable's "repeat" is not taken as proof (the caller compares its
+// overflow count), and the [aborted] verdict count includes these births (as the paused path's).
+template <size_t N>
+class SlotQuarantine {
+    static_assert(N >= 16 && (N & (N - 1)) == 0, "N must be a power of two");
+
+public:
+    static constexpr size_t kProbe = N < 64 ? N : 64;
+    // True when `slot` went in now (false: 0, already in, or no room within kProbe: counted as full).
+    bool add(uint32_t slot) noexcept {
+        if (!slot) return false;
+        size_t i = start(slot);
+        for (size_t probe = 0; probe < kProbe; ++probe, i = (i + 1) & (N - 1)) {
+            uint32_t k = e_[i].load(std::memory_order_acquire);
+            if (k == slot) return false;
+            if (k) continue;
+            if (e_[i].compare_exchange_strong(k, slot, std::memory_order_acq_rel)) {
+                used_.fetch_add(1, std::memory_order_relaxed);
+                return true;
+            }
+            if (k == slot) return false;  // another thread put the same slot here meanwhile
+        }
+        full_.fetch_add(1, std::memory_order_relaxed);
+        return false;
+    }
+    bool contains(uint32_t slot) const noexcept {
+        if (!slot || !used_.load(std::memory_order_relaxed)) return false;
+        size_t i = start(slot);
+        for (size_t probe = 0; probe < kProbe; ++probe, i = (i + 1) & (N - 1)) {
+            const uint32_t k = e_[i].load(std::memory_order_acquire);
+            if (k == slot) return true;
+            if (!k) return false;
+        }
+        return false;
+    }
+    size_t used() const { return used_.load(std::memory_order_relaxed); }
+    uint64_t full() const { return full_.load(std::memory_order_relaxed); }
+    static constexpr size_t capacity() { return N; }
+
+private:
+    static size_t start(uint32_t slot) {
+        return static_cast<size_t>((static_cast<uint64_t>(slot) * 0x9E3779B97F4A7C15ull) >> 40) & (N - 1);
+    }
+    std::atomic<uint32_t> e_[N]{};
+    std::atomic<size_t> used_{0};
+    std::atomic<uint64_t> full_{0};
+};
+
 // What the module's thread reads from the table each second (the keys of `kind`: kKeyAssigned or kKeyWould).
 struct CtlStats {
     uint32_t tracked = 0, alive = 0, removed = 0, r42 = 0, driven = 0, host_req = 0, bad_2005 = 0;

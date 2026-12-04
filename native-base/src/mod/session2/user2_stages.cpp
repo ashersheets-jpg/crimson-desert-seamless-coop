@@ -368,6 +368,9 @@ std::atomic<uint64_t> g_ctl_r42[2] = {};  // reason-42 logouts of tracked keys: 
 // counted as repeats); the last reason-42 logout of each slot.
 std::atomic<uint64_t> g_ctl_r42_loop[2] = {}, g_ctl_r42_noslot[2] = {};
 u2s::R42SlotTable<4096> g_r42_slots;
+// cs168: the slots whose reason-42 loop is proven (an assigned NPC's repeat), and the births kept with the host for it.
+u2s::SlotQuarantine<256> g_r42_quarantine;
+std::atomic<uint64_t> g_r42_quarantine_kept{0};
 std::atomic<uint64_t> g_ctl_drive_first{0}, g_ctl_2005_ok{0}, g_ctl_2005_bad{0}, g_ctl_host_2005_ok{0},
     g_ctl_host_2005_bad{0}, g_ctl_host_req{0};
 std::atomic<uint64_t> g_last_drain_us{0};  // the last drain of user 2's manager that ran (any cause)
@@ -1601,8 +1604,13 @@ void ctl_on_logout(uint32_t key, uint8_t reason) noexcept {
     // instances of the same stage leaving together.
     const uint32_t slot = g_ctl_keys.slot_of(key);
     if (!slot) g_ctl_r42_noslot[i].fetch_add(1, std::memory_order_relaxed);
+    const uint64_t overflow_before = g_r42_slots.overflow();
     if (g_r42_slots.repeat(slot, now, u2s::kR42LoopWindowUs, g_ctl_keys.put_time(key))) {
         g_ctl_r42_loop[i].fetch_add(1, std::memory_order_relaxed);
+        // cs168: a given NPC's proven loop in a known slot: that slot's later births stay with the host. Not for an
+        // unknown slot, nor when the table was full (repeat() says true then without a proven loop): the abort's
+        // count covers both. (cs168: no reason-42 logout at all in 34 minutes of travel before the loop.)
+        if (i == 1 && slot && g_r42_slots.overflow() == overflow_before) g_r42_quarantine.add(slot);
     }
 }
 
@@ -2334,6 +2342,13 @@ void npc_control_impl(uintptr_t& rax, uintptr_t desc, uintptr_t field, uintptr_t
         g_assign_paused.fetch_add(1, std::memory_order_relaxed);
         in.aborted = true;
         v = u2s::ctl_verdict(in);  // el veredicto de U-e abortado: nada se escribe
+    }
+    // cs168: a birth in a slot quarantined for its reason-42 loop stays with the field owner (U-e's aborted verdict for
+    // this NPC only: nothing is written). Guarded reads and atomics only (this mid hook).
+    if (v == u2s::Ctl::Assign && g_r42_quarantine.used() && g_r42_quarantine.contains(stage_slot_of(desc))) {
+        g_r42_quarantine_kept.fetch_add(1, std::memory_order_relaxed);
+        in.aborted = true;
+        v = u2s::ctl_verdict(in);
     }
     const uint32_t key = rdv<uint32_t>(actor + u2s::kActor_Key);
     // S36: una raíz con hijos dentro del ámbito de U-e (su Troc, armado, sin abortar) que U-e no asignaría también
@@ -7215,7 +7230,8 @@ std::string ctl_text() {
         "armed timers:{} | its NPCs ({}): tracked {} (alive {}, removed {}; table {} of {}, overflow {}), reason-42 "
         "logouts {} (would {} / assigned {}; last minute {}; S43, repeating a stage slot: would {} / assigned {}, last "
         "minute {} (the abort's count, > 10); with no slot (counted as repeats) would {} / assigned {}; first in their "
-        "slot (distinct slots) {}; same slot but put before its last logout, not counted {}; slot table {} of {}, full {}), driven by user 2 {} (first Reqs {}), the host client's "
+        "slot (distinct slots) {}; same slot but put before its last logout, not counted {}; slot table {} of {}, full {}; "
+        "quarantined slots {} (their births kept with the host {}, set full {})), driven by user 2 {} (first Reqs {}), the host client's "
         "Reqs for them {}, 2005s to user 2 ok {} WRONG {}, at the host's client ok {} WRONG {}, user 2's key 0x{:08X} | "
         "primer retorno externo 0 (no demuestra aplicación) {} (from its birth: mean {} ms, max {} ms, >= 1 s {}) / unaccepted after 5 s now {} "
         "(+ alive in units abandoned by npc_activation, never counted {}), assigned 2005s with restore 0 at the host's client {} (must be 0) | "
@@ -7228,7 +7244,8 @@ std::string ctl_text() {
         st.alive, st.removed, g_ctl_keys.used(), decltype(g_ctl_keys)::capacity(), g_ctl_keys.overflow(), st.r42,
         g_ctl_r42[0].load(), g_ctl_r42[1].load(), g_ctl_r42_minute, g_ctl_r42_loop[0].load(), g_ctl_r42_loop[1].load(),
         g_ctl_r42_loop_minute, g_ctl_r42_noslot[0].load(), g_ctl_r42_noslot[1].load(), g_r42_slots.firsts(),
-        g_r42_slots.concurrent(), g_r42_slots.used(), decltype(g_r42_slots)::capacity(), g_r42_slots.overflow(), st.driven, g_ctl_drive_first.load(),
+        g_r42_slots.concurrent(), g_r42_slots.used(), decltype(g_r42_slots)::capacity(), g_r42_slots.overflow(),
+        g_r42_quarantine.used(), g_r42_quarantine_kept.load(), g_r42_quarantine.full(), st.driven, g_ctl_drive_first.load(),
         g_ctl_host_req.load(), g_ctl_2005_ok.load(), g_ctl_2005_bad.load(), g_ctl_host_2005_ok.load(),
         g_ctl_host_2005_bad.load(), g_ctl_key2.load(), g_ctl_accepted.load(),
         g_ctl_accepted.load() ? g_ctl_accept_us_sum.load() / g_ctl_accepted.load() / 1000 : 0,

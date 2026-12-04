@@ -686,6 +686,45 @@ void test_r42_slot_table() {
     CHECK(f.repeat(u2s::r42_slot_id(0x3537D7CEu, 4), t0 + 62 * s));  // the one renewed at t0+2 s: still there
 }
 
+// cs168: a slot whose reason-42 loop is proven is quarantined for the run; 0 never; a full set says so.
+void test_slot_quarantine() {
+    static u2s::SlotQuarantine<16> q;
+    const uint32_t a = u2s::r42_slot_id(0x2BC7CFCDu, 0x30), b = u2s::r42_slot_id(0x2BC7CFCDu, 0x34);
+    CHECK(!q.contains(a) && q.used() == 0);
+    CHECK(!q.add(0) && q.used() == 0 && q.full() == 0);
+    CHECK(q.add(a) && q.contains(a) && !q.contains(b) && q.used() == 1);
+    CHECK(!q.add(a) && q.used() == 1);  // already in
+    CHECK(q.add(b) && q.contains(a) && q.contains(b) && q.used() == 2);
+    CHECK(!q.contains(0));
+    // Full: 16 entries; the 17th is refused (counted), the 16 stay found.
+    static u2s::SlotQuarantine<16> f;
+    uint32_t ids[16];
+    for (uint32_t k = 0; k < 16; ++k) CHECK(f.add(ids[k] = u2s::r42_slot_id(0x3537D7CEu, 4 * (k + 1))));
+    CHECK(f.used() == 16);
+    const uint32_t extra = u2s::r42_slot_id(0x59D5C885u, 8);
+    CHECK(!f.add(extra) && f.full() == 1 && !f.contains(extra));
+    for (uint32_t k = 0; k < 16; ++k) CHECK(f.contains(ids[k]));
+    // cs168's pattern: four slots of one stage, each put back ~3 s after its AI logout. The first logout of each is a
+    // first, the next a repeat: with the quarantine on the first repeat each slot repeats once, 4 in all (the run-wide
+    // abort needs > 10 in a minute), and the next birth of each is kept with the host.
+    static u2s::R42SlotTable<64> t;
+    static u2s::SlotQuarantine<64> qq;
+    const uint64_t s = 1'000'000, t0 = 2000 * s;
+    uint32_t repeats = 0;
+    for (uint32_t n = 0; n < 4; ++n) {
+        const uint32_t slot = u2s::r42_slot_id(0x2BC7CFCDu, 0x2C + 4 * n);
+        for (uint32_t life = 0; life < 3; ++life) {
+            if (qq.contains(slot)) break;  // the birth stays with the host: no more of its logouts reach U-e
+            const uint64_t born = t0 + life * 3 * s, gone = born + 2'500'000;
+            if (t.repeat(slot, gone, u2s::kR42LoopWindowUs, born)) {
+                ++repeats;
+                qq.add(slot);
+            }
+        }
+    }
+    CHECK(repeats == 4 && qq.used() == 4);
+}
+
 // S43: what ctl_on_logout does with a server Logout of reason 42 (user2_stages.cpp): mark the key (a second reason-42
 // logout of a key is not counted again), count it raw, and as a repeat when its stage slot (given with its put) had
 // another one within 60 s or is unknown.
@@ -1052,6 +1091,7 @@ int main() {
     test_npc_control();
     test_key_table();
     test_r42_slot_table();
+    test_slot_quarantine();
     test_ctl_stats_and_abort();
     test_2005_walk();
     test_prep_drain();
