@@ -13994,3 +13994,15 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   section for rel32 branches to them). Its point 5 (the guard keeps a session running whose memory was written after
   free, and a writer that keeps going leaks a list each time): capped at 32 drops per process (past it the crash, as
   before, counted), and the WRN says the session's state is suspect.
+- 17:35 cs168d DONE (2f9dfe01, build/native/chain_1204n.out): both alive the whole 45 minutes, SAVES OK, 5/5, 50 / 50
+  teleports, memory flat (host ~7.7 GB, guest ~6.7 GB after the first 10 min). No crash capture on either game. ERR
+  lines: the start-up kinds of every run (GuestXVeto unsupported build, the save redirect's lobby.save copy, the three
+  User2Stages REFUSED of 2976 code) and one "first-chance AV at 0x7FF9F8973870 kind 0x8" at 16:44:02 (the long-known
+  hook-install race on a system DLL's page, 66+ logs, prepost's known pattern). So the crash is rare: 1 in 4 long
+  runs (cs168, cs168b, cs168c, cs168d) and none in pp84's 29 steps.
+- 17:3x allocguard.py on the 3850 exe: all four byte ranges OK (both entries from their first byte to the store
+  after the read, the call opcodes); no branch to 0x4CF1787 / 0x4CF17C4 in the 16 functions around them and no
+  rel32 pattern aimed at them in the whole code section. Native a80206a committed, native-base synced (ca4e31e).
+  RebootRequired / RebootPending no (17:37). Package build started (tools/package-coopplus.ps1, output
+  build/native/package_1204o.out). Plan: a full 32-step pass on it (mod-code change), then post it with the Sunday
+  list.

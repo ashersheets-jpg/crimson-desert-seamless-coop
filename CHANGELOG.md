@@ -5,6 +5,16 @@
 One world for both players, on the native shared-world base. Tested with two copies of the game on one PC unless a
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
+Not posted yet: the next package after 2f9dfe01, for game 1.0.0.3850 (checklist to run). Found by two more
+50-minute travel sessions on 2f9dfe01 (cs168c, cs168d):
+- **A rare crash of the joined player's game is caught** (native GuestS3, guest and host): in one of four long
+  sessions (cs168c, 3 minutes in, at the dock) the joined player's game crashed in the game's own memory allocator:
+  a list of free memory blocks had a broken link (something had written into memory after it was freed; not found
+  yet). Now that list is dropped and the game makes a fresh one, as it does when a list is empty: a few small blocks
+  are lost instead of the crash. At most 32 times per session, then the crash as before; each time the log gets a
+  warning (please send the report zip if you see "broken free list"). Checked byte for byte against the game and
+  reviewed independently.
+
 Posted 2026-12-04 14:01 as 0.1.0-alpha+2f9dfe01, for game 1.0.0.3850 (checklist pp84 on this package: all 32
 steps, 1865 checks passed, no failures; one PC). Found by a 50-minute
 session of both players travelling between town, a far spot, the bandit camp and the dock (cs168; the fixed build
