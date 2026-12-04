@@ -766,6 +766,8 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
     then, whether it came back, the zips. cs166 (the newsave flow, I at the story's start): the inventory opened on
     NEITHER game, the host's included (the game's opening); cs166b (the control, Continue at Nas River): it opens on
     both. Open: whether the joined player's lock lifts when the host's opening unlocks it (Crusader asked, 20:26).
+    2026-12-04 08:59 UTC Crusader: the zips come when the friend is back on; the ce1c540d post says the game itself
+    keeps the inventory shut for both in the opening.
 - [ ] **B21 — 3-4 player co-op**, only if two-player play stays stable. (2026-12-02 sizing,
   docs/research/b21-three-four-players.md: the native base names ONE joined player in ~4150 places over 167 session2
   files and the tunnel has no player index; first a decomp read of whether the game's server takes a third login at

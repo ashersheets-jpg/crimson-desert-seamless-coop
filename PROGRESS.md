@@ -13698,3 +13698,36 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   when no friend is in the world. Edge case (a host playing on after the friend leaves); parked as an open finding
   with the B14 note. Next lead if it comes back: the client's interaction check (ClientInteractionActorComponent slot
   46 -> 0x2359460 -> 0x23607D0, the "blocked by another live stage" path cs123 found for the friend), on 3850.
+- 07:1x cs168 started (ce1c540d): a long ACTIVE session (cs120a/b on 3732 were 45 min idle in town; "not covered:
+  fights, travel"): both players travel together for ~41 minutes, ten rounds of Hernand tavern 60 s, the far spot 1.4
+  km north (fall step's -9836 669 -2702) 60 s, the bandit camp 12 s, the dock 50 s, the town's upper road 60 s (the
+  joined player 3 s later, 1.5 m beside); cs120's memory sampler and end checks, plus deaths / owner-rule summary.
+  -Hold 2700. RebootRequired / RebootPending no (07:10). No shell until it ends (~08:00).
+- SLIP: one no-op shell call (`echo skip`) at ~07:2x while cs168's games ran (the first minutes); nothing touched.
+  Read cs168's early timing with it in mind. Second slip today: Grep / Read / Edit / Write only during a test.
+- 08:04 cs168 DONE (ce1c540d, 50 min active, both travelling together): both alive, SAVES OK, 5/5; 50 / 50 teleports;
+  RTT ~2 ms, 0 lost; ~41 fps; memory flat (host ~8.3 GB, guest ~6.7 GB, cs120's sampler every 120 s). Three findings:
+  1. StoryDouble's setter FAULTED once (07:43:30, host): a first-chance exception at CrimsonDesert.exe+0x9054D2C
+     reading 0x108 (the checklist's "Crash log ... CrimsonDesert.exe" kind), NPC 0xB0200B32 0.16 s after a scene of
+     user 2's bound it ("failed 1"; caught by set_bit's __try, both games ran on). The kind-7 path one link deeper than
+     3413f0a's check: 0x74E0EC calls 0x655EF0(a = [[comps+0x30]+0x470]) -> 0x9054D10: r8 = [a+0x18]; [[r8+0x18]+0xE0],
+     or [0x108] when [r8+0x18] is 0 (tools/disasm_rva.py on the 3850 exe). The host's three cdmp.asi "Crash log" lines
+     (07:12:48-50, +0x96D6B) and the guest's six (07:14:39, +0x50CDB6 / +0x50CDE6) are the base's guarded reads (known).
+  2. GuestSchedLoad: the joined player's schedule-file loads reached the SESSION cap of 1024 at ~07:45 (33 min in; the
+     container held 45 files: revisits load their files again once the game's idle sweep let them go), and from then
+     every new file stayed missing: 200 "GuestSchedLoad [LATE] ... session cap" warnings in 18 min (a 2005's AI block
+     resolves no node: the joined player's NPCs there without a schedule). Testers' logs peaked at 193 loads, so
+     nobody hit it yet; a long session with travel would.
+  3. U-e's run-wide stop: "User2Stages [CONTROL ABORT] more than 10 reason-42 logouts of assigned NPCs in a minute that
+     repeat the same stage slots" at 07:47:07 (11 same-slot repeats in the minute, as the pair left the town's upper
+     road / tavern for the far spot); user2_npc_control stopped assigning for the rest of the run (the NPCs given
+     stay). npc_activation=1 (S35) was on; ctl_abort's Reason42 branch is not gated by it. No tester log has it. Open:
+     whether a pair travelling back and forth every minute is S31's respawn loop to this count (likely a false
+     positive of the travel pattern); a server-thread control change, so a design + review before any change.
+  Also 3 guest slow loops after travel (402 / 317 / 261 ms, mostly receive; known kind).
+- 08:3x Fixes for 1 and 2 (native 686eaba, synced 927bc59): StoryDouble checks the kind-7 links 0x655EF0 / 0x649AE0
+  follow (the later ones only where the game reads them, with the mask as the setter is about to write it) and hides
+  a double from the pass AFTER the one that first saw it (2 s; both faults came within 0.2 s of the binding; summary
+  "waited a pass N"); GuestSchedLoad's cap rolls: at most 1024 loads in any 10 one-minute buckets (RollingCap; new
+  optd_sched_load tests). Build: 98 tests, the 14 baseline failures only. Mod-code change: a full pass before posting;
+  first cs168 again on the new package (both fixes, and whether 3 comes back).
