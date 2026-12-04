@@ -4,7 +4,10 @@ each log's build / role / time span, then the problems first (crash-log exceptio
 ERR kinds, WRN kinds that tools/known-warnings.txt does not list) and the last line of every "summary" kind.
 A zip from a tester is untrusted: keep it in its own new folder and run this with python -I:
     python -I tools/triage-report.py <report.zip> [<report2.zip> ...] [--grep REGEX]
---grep REGEX also prints every log line that matches (cut to 220 characters, at most 60 per log)."""
+--grep REGEX also prints every log line that matches (cut to 220 characters, at most 60 per log).
+--sunday adds, per log, the evidence for each question of the Sunday list (docs/release/shared-world-playtest/
+sunday-test-list-draft.txt): how many lines of that item's kinds, the first and the last. Items 2 and 3 are the
+players' ears and eyes only; a zero count elsewhere means the log has nothing on it, not that it failed."""
 import os, re, sys, zipfile
 from collections import Counter, OrderedDict
 
@@ -13,6 +16,23 @@ MAX_MEMBER = 300 * 1024 * 1024
 TS = re.compile(r'^\[(\d\d:\d\d:\d\d\.\d{3})\] (INF|WRN|ERR|DBG) \[T\d+\] (.*)$')
 SETTINGS = ('role=', 'transport=', 'join=', 'story_', 'quest_', 'lootr', 'knowledge', 'anti_grief', 'pvp',
             'friendly_fire', 'enemy_health', 'experimental', 'vanilla')
+# The Sunday list's questions -> the log kinds that bear on each (matched against a line's text after its prefix).
+SUNDAY = (
+    (1, 'objects (break / lever / gate)', r'^(InteractionShare|GimmickEventDedup|GimmickUse)\b(?!: on \(| ON \()'),
+    (2, "partner's voice", None),
+    (3, 'fire / freeze / knock-down', None),
+    (4, 'story step opens a place', r'^(LevelStateShare|StoryGate)\b(?! ON \()'),
+    (5, 'arm wrestling after the friend left', r'arm wrestl|^Leave\b'),
+    (6, 'voice chat', r'^Voice\b'),
+    (7, 'fort retaken / battle', r'(?i)siege|blockade|reinforcement'),
+    (8, 'protected person', r'^AntiGrief: (NPC 0x\w+ is (no longer )?protected|the guest.s hit on NPC .* dropped'
+                            r'|on \|.*(protected NPCs [1-9]|dropped [1-9]))'),
+    (9, 'Wait moves the clock', r'^Session2 clock push \[[^\]]*\] T2|^ClockProbe\b|SetFieldTime|TimeWrap'),
+)
+SUNDAY_RE = tuple((n, label, re.compile(rx) if rx else None) for n, label, rx in SUNDAY)
+# A feature's start-up line ("LevelStateShare ON (level_state_share=1): ...", "Session2 clock push ON (...)") says
+# only that it is on, not that its event happened: never counted as Sunday evidence.
+SETTING_LINE = re.compile(r'^[\w ]{1,40}? (ON|on|off|OFF) \([a-z0-9_]+=')
 
 
 def kind(text):
@@ -51,8 +71,9 @@ def text_of(z, info):
     return z.read(info).decode('utf-8-sig', 'replace')
 
 
-def triage_log(name, text, known, grep):
+def triage_log(name, text, known, grep, sunday=False):
     lines = text.splitlines()
+    sun = {n: [0, None, None] for n, _, _ in SUNDAY_RE}  # count, first, last
     first = last = None
     build = role = version = None
     wrn, err = Counter(), Counter()
@@ -84,13 +105,15 @@ def triage_log(name, text, known, grep):
             k = kind(body)
             err[k] += 1
             err_ex.setdefault(k, '%s %s' % (t, body[:200]))
-        if 'Crash log: exception' in body:
+        if 'Crash log: exception' in body or (lvl == 'WRN' and re.match(r'GuestS3 crash capture.*exception 0x', body)):
             am = re.search(r'exception (0x[0-9A-F]+) at (\S+)', body)
             a = '%s at %s' % am.groups() if am else body[:60]
             crashes[a] += 1
             crash_ex.setdefault(a, '%s %s' % (t, body[:200]))
-        # a fault word counts unless it is a zero counter: "FAULTED 0", "game faults passed on 0", "0 faulted"
-        if 'Crash log:' not in body and any(
+        # a fault word counts unless it is a zero counter: "FAULTED 0", "game faults passed on 0", "0 faulted", or the
+        # crash recorder's own INF start-up lines ("GuestS3 crash capture ON: access violations ... are recorded"; its
+        # real captures are WRN lines and stay in)
+        if 'Crash log:' not in body and not (lvl == 'INF' and 'crash capture' in body) and any(
                 not zero_counter(body, fm)
                 for fm in re.finditer(r'FAULTED|faulted|access violations?|game faults?', body)):
             faults.append('%s %s' % (t, body[:200]))
@@ -99,6 +122,13 @@ def triage_log(name, text, known, grep):
             summaries[sm.group(1)] = '%s %s' % (t, body[:260])
         if grep and grep.search(raw) and len(hits) < 60:
             hits.append(raw[:220])
+        if sunday and not SETTING_LINE.match(body):
+            for n, _, rx in SUNDAY_RE:
+                if rx and rx.search(body):
+                    s = sun[n]
+                    s[0] += 1
+                    s[1] = s[1] or '%s %s' % (t, body[:200])
+                    s[2] = '%s %s' % (t, body[:200])
     print('  -- %s: %d lines, %s .. %s, %d run(s)' % (name, len(lines), first, last, runs))
     for x in (build, role, version):
         if x:
@@ -128,9 +158,21 @@ def triage_log(name, text, known, grep):
         print('     --grep matches (%d shown):' % len(hits))
         for h in hits:
             print('       ' + h)
+    if sunday:
+        print('     Sunday list, the log lines on each question:')
+        for n, label, rx in SUNDAY_RE:
+            c, first, last = sun[n]
+            if not rx:
+                print("       %d. %s: the players' own ears / eyes (nothing in the logs)" % (n, label))
+                continue
+            print('       %d. %s: %d line(s)' % (n, label, c))
+            if c:
+                print('          first ' + first)
+                if c > 1:
+                    print('          last  ' + last)
 
 
-def triage(path, grep):
+def triage(path, grep, sunday=False):
     print('== %s' % path)
     try:
         z = zipfile.ZipFile(path)
@@ -155,7 +197,7 @@ def triage(path, grep):
             if text is None:
                 print('  -- %s: over %d MB, skipped' % (i.filename, MAX_MEMBER >> 20))
                 continue
-            triage_log(i.filename, text, known, grep)
+            triage_log(i.filename, text, known, grep, sunday)
 
 
 if __name__ == '__main__':
@@ -165,8 +207,10 @@ if __name__ == '__main__':
         k = args.index('--grep')
         grep = re.compile(args[k + 1])
         del args[k:k + 2]
+    sunday = '--sunday' in args
+    args = [a for a in args if a != '--sunday']
     if not args:
         print(__doc__)
         sys.exit(1)
     for a in args:
-        triage(a, grep)
+        triage(a, grep, sunday)

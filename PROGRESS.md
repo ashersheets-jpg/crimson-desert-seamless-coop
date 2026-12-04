@@ -13922,3 +13922,11 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   scene_diag off (diagnostic); guest_seq_foreign off and build-gated to 2976 (refuses); owner_fanout off and refuses
   on non-2976 code; user2_road's Req position only feeds the road summary's "moved" count (local position under a
   parent). Verdicts in ROADMAP M03; nothing to port, no build.
+- 16:4x tools/triage-report.py --sunday: per log, the lines that bear on each Sunday-list question (1 objects:
+  InteractionShare / GimmickEventDedup / GimmickUse; 4 LevelStateShare / StoryGate; 5 arm wrestling / Leave; 6 Voice;
+  7 siege / blockade / reinforcement; 8 AntiGrief's "is protected" / "dropped" / non-zero summary; 9 clock push T2 /
+  ClockProbe / SetFieldTime; 2 and 3 are ears / eyes only), with first and last line; a feature's "X ON (key=1)"
+  start-up line never counts. Also: the GuestS3 crash recorder's INF start-up lines no longer show as faults, and its
+  WRN captures ("exception 0x... at ...") count with the crash-log exceptions. Checked on a zip of pp84 / cs169c logs
+  (cs169c host: item 8 = "NPC 0xB01004F8 is protected" + "protected NPCs 1"). Slip: one edit by a shell heredoc
+  again (ate two backslashes and a quote); fixed with Write / Edit, the rule stands.
