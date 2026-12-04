@@ -80,9 +80,9 @@ Updated 2026-12-03 (build adc8a614).
 
 Mining with the hand drill and fishing as the joined player (far from the host the fish never come: the game starts a
 fishing spot only around the host); the host's armour dye on the friend's screen; a tree the friend cuts showing
-twice for the host (likely fixed with the world objects in adc8a614: testers asked); things one player breaks or
-knocks over (a fish-drying rack, a fence) staying whole on the other player's screen (cs165: each game breaks its own
-copy, cosmetic); taming a wild horse as the friend (its last step can fail; a new fix is in,
+twice for the host (likely fixed with the world objects in adc8a614: testers asked); loose things the joined
+player knocks over (a fish-drying rack's fish) staying in place on the host's screen (cs165-cs165c: objects the host's
+game controls; breakable scenery itself is shared both ways; cosmetic); taming a wild horse as the friend (its last step can fail; a new fix is in,
 untested on a real taming); the friend's trip to the host waits while the host's game is not answering (seen once on
 a host PC); places that exist only in one player's story (the prologue's Abyss island: the joined player cannot follow
 the host there; a trip there takes them back with a note instead of a fall through the world); arm wrestling in solo

@@ -181,7 +181,16 @@ Steam join/invite/leave and room code, friends-only vs invite-only, join/leave n
   server keeps no broken state to share. Decided (small call, 2026-12-03): a cosmetic known issue for now (README /
   FEATURES); a fix = the server's crime type 1 on key K (the host's AntiGrief sees it) -> break K on the other game,
   which needs the client's break entry found (RE, after the release items). Same finding for movable / knocked
-  objects (the 4 above moved on one game only). Left: gates / levers (likely the doors' server Req -> Ack path).)
+  objects (the 4 above moved on one game only). Left: gates / levers (likely the doors' server Req -> Ack path).
+  cs165b / cs165c (packet recordings on both games, the objects' controllers listed): breakable SCENERY is shared
+  both ways (a break sends BreakSceneObjectReq 3131 and the server gives the other client BreakSceneObjectAck 2707
+  with the same scene id: the host's 5 -> the joined player's 5, the joined player's 1 -> the host's 1). What is not
+  shared are the rack's pieces: type-7 objects whose controller is the HOST's user (0x90100000 on both games); the
+  joined player's game knocks / removes them locally (its transform requests go nowhere: the server takes an
+  object's requests from its controller only), the host's game keeps them. Fix design (not built; a server-thread
+  control change, so a review first): an "object" rule in ai_handoff (the fight rule's way: [actor+0x90] = the
+  hitter's user + the private 2660 to its client) for a type-7 object the other player's impulse hits, so its game's
+  physics result is the one the server relays. Cosmetic; kept as a known issue.)
 - [x] **T24 — Communication.** Add in-session text chat and ping types (danger, loot, go here) with game-styled display. *Done when:* usable on keyboard and controller.
 - [~] **T25 — Mount edge cases.** Mount summon, despawn, death, mount swapping, and flying-mount landing all stay in sync. Two players on one mount only if feasible. *Done when:* each case is tested. (2026-11-22 cs99: a horse killed under its rider cannot be scripted: the game ignores KillCheatReq on a player's mount (two minutes later both games still showed the joined player riding it). That case goes to the hands-on list: a real death by enemies or a fall.) (2026-11-24, Borque's two-PC session: the
   HOST held the joined player's own horse still on every frame (horse_diag's crude 2976 containment test for user 2's

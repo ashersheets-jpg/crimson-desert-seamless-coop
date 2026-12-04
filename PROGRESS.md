@@ -13528,3 +13528,25 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   (5 places), a u32 that looks like a spawn tick (0x04FBF9 -> 0x062C56, in 16 sub-records), one float at +277
   (0.94 -> 0.54) and per-sub-record ids: THE SAME TEMPLATE re-created under a new key, as the tug of war (fixed by
   ondemand_owner, adc8a614) would do. Nothing more to read from it; closed.
+- 19:21 cs165b (cs165 + the joined player's packet recording; SAVES OK, 5/5, both alive): the break again, smaller:
+  4 vandalisms at 19:19:49.91 (0xB0100666 / 668 / 66A / 66B), 2 objects moved 2.0 m down on the joined player's game
+  only (0xB010066C / 66E; the host's game kept them at 543.1-543.4: 1.3 / 1.5 m apart after). The joined player's
+  capture around the break (build/native/capwin.py): C>S RotateActorReq 2582 naming 0xB0100666 (its game moves the
+  knocked object and tells the server), then S>C UpdateGimmickAck 2099 x6 on 0xB010066A / 66B (an event hash
+  0x677A2658 / 0xC8F2F4BE, a second key 0xB01001E3 / 1E8) to the JOINED player. The native base's research
+  (gimmicks-dueno.md 1.1-1.2, owner_fanout_writers.h): UpdateGimmickAck is a ToTarget writer (one client only), and
+  a client applies a gimmick's events only when its own user is the gimmick's controller (actor +0x90; eErrNoActorNot
+  Exist otherwise). Layer 051f2b8: the dev "gimmicks" list prints each object's controller (built, layer tests
+  pass; native 14 baseline failures, none new). cs165c started 19:25 (package 051f2b86): both games record, the
+  lists name the controllers.
+- 19:35 cs165c (SAVES OK, 5/5, both alive; 1 vandalism this time, 0xB010068F at 19:33:38; on the joined player's
+  game 0xB0100690 vanished, on the host's it stayed): EVERY listed object's controller is the HOST's user
+  0x90100000, on both games (9 / 16 rows). Recordings: breakable SCENERY is shared both ways: the host's client sent
+  5 BreakSceneObjectReq 3131 (scene ids 0xDEBA1DCD..., on the pack horse 0xB01000D5 / D6 during the cheat kills) and
+  the joined player's got the 5 BreakSceneObjectAck 2707 (attacker 0xA0100001 + the same bytes); the joined
+  player's 1 Req (cs165b: 10) -> the host's 1 Ack (attacker 0xA0100066). The rack's pieces are type-7 objects the
+  host's game controls: the joined player's game knocks / removes them on its own (transform requests from a
+  non-controller go nowhere), the host's keeps them. Its Register / UnregisterLoadGimmickFromActorImpulseReq pairs
+  are every swing's impulse, not the break. Fix design written in ROADMAP T23 (an ai_handoff "object" rule; a
+  server-thread control change, review first); README / FEATURES worded to the finding (scenery shared; loose
+  pieces the joined player knocks stay put for the host). Kept as a cosmetic known issue.
