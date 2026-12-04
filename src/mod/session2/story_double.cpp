@@ -94,8 +94,13 @@ uintptr_t info_of(uint32_t key) {
 // +0x470 == 0) with the hide bit already written. set_bit's __try caught it, but the fault leaves the game's function
 // in the middle (it holds a guard taken at 0x74E00C). Each pointer the update follows for the NPC's kind ([[actor+0x88]
 // +1]: 1 and 3..9 the render path, 7 the other) is checked first; an NPC not ready is tried again on the next pass.
-// 0 = ready, else the first link found missing (for the log).
-int alpha_unready(uintptr_t info) {
+// Co-op+ 2026-12-04 (cs168, 0.16 s after a scene of user 2's bound NPC 0xB0200B32): the kind-7 path faulted one link
+// deeper, inside 0x655EF0 (-> 0x9054D10 on 3850; a = [[comps+0x30]+0x470]: r8 = [a+0x18]; [[r8+0x18]+0xE0], which
+// reads [0x108] when [r8+0x18] is 0). Its links are checked now (the later ones only where the game reads them), and
+// 0x649AE0's for b = [[comps+0x30]+0x480]; and a double is hidden from the pass AFTER the one that first saw it (2 s:
+// both faults came within 0.2 s of the binding), so a link not known here has time to be made.
+// 0 = ready, else the first link found missing (for the log). on: the hide bit as the setter is about to write it.
+int alpha_unready(uintptr_t info, bool on) {
     uintptr_t actor = 0, kind_p = 0, comps = 0, guard = 0;
     uint8_t kind = 0;
     if (!rd(info + 8, actor) || !actor) return 1;
@@ -107,6 +112,34 @@ int alpha_unready(uintptr_t info) {
         if (!rd(comps + 0x30, x) || !x) return 5;
         if (!rd(x + 0x470, a) || !a) return 6;
         if (!rd(x + 0x480, b) || !b) return 7;
+        // 0x655EF0(a) -> 0x9054D10: r8 = [a+0x18]; t = [r8+0x18] (0: it reads [0x108], cs168's fault); [t+0xE0] == 0
+        // returns. Else u = [[[r8+8]+0x68]+0x20]; when ([u+0x3C0] | [u+0x3B8]) < 0x80, byte [u+0x36A] == 0 and byte
+        // [r8+0x72A] != 0: [[r8+8]+0x68]'s +0x70 (its +0x28), and when that is 0 its +0x170 (+0x18, +0x71).
+        uintptr_t r8 = 0, tt = 0, e0 = 0;
+        if (!rd(a + 0x18, r8) || !r8) return 15;
+        if (!rd(r8 + 0x18, tt) || !tt) return 16;
+        if (!rd(tt + 0xE0, e0)) return 17;
+        if (e0) {
+            uintptr_t q = 0, d = 0, u = 0;
+            if (!rd(r8 + 8, q) || !q || !rd(q + 0x68, d) || !d) return 18;
+            if (!rd(d + 0x20, u) || !u) return 19;
+            uint64_t m1 = 0, m2 = 0;
+            uint8_t f36a = 0, f72a = 0;
+            if (!rd(u + 0x3C0, m1) || !rd(u + 0x3B8, m2) || !rd(u + 0x36A, f36a) || !rd(r8 + 0x72A, f72a)) return 20;
+            if (u == info) m2 = on ? (m2 | kOwnBit) : (m2 & ~kOwnBit);  // the mask once the setter wrote it
+            if ((m1 | m2) < 0x80 && !f36a && f72a) {
+                uintptr_t d70 = 0;
+                uint32_t n28 = 0;
+                if (!rd(d + 0x70, d70) || !d70 || !rd(d70 + 0x28, n28)) return 21;
+                uintptr_t d170 = 0;
+                uint32_t n18 = 0;
+                if (!n28 && (!rd(d + 0x170, d170) || !d170 || !rd(d170 + 0x18, n18))) return 22;
+            }
+        }
+        // 0x649AE0(b): r8 = [b]; [[[r8+8]+0x68]+0x20] (+0x3C0 / +0x3B8).
+        uintptr_t bb = 0, bq = 0, bd = 0, br = 0;
+        if (!rd(b, bb) || !bb || !rd(bb + 8, bq) || !bq || !rd(bq + 0x68, bd) || !bd) return 23;
+        if (!rd(bd + 0x20, br) || !br) return 24;
         return 0;
     }
     if (kind != 1 && (kind < 3 || kind > 9)) return 0;  // the update follows nothing of this kind
@@ -121,11 +154,12 @@ int alpha_unready(uintptr_t info) {
     return 0;
 }
 std::atomic<uint64_t> c_unready{0};
+std::atomic<uint64_t> c_waited{0};  // doubles left for the pass after the one that first saw them
 std::atomic<uint32_t> g_unready_lines{0};
 
 // Ready for the setter? Not ready: counted, the first 8 said.
 bool setter_ready(uintptr_t info, uint32_t key, bool on) {
-    const int why = alpha_unready(info);
+    const int why = alpha_unready(info, on);
     if (!why) return true;
     c_unready.fetch_add(1, std::memory_order_relaxed);
     if (g_unready_lines.fetch_add(1, std::memory_order_relaxed) < 8)
@@ -241,6 +275,10 @@ void host_pass(uint64_t tick, std::unordered_map<uint32_t, uint32_t>& hidden, st
                           k, best, twin, twin);
             continue;
         }
+        if (first) {  // cs168: hidden from the next pass on (2 s after it was first seen)
+            c_waited.fetch_add(1, std::memory_order_relaxed);
+            continue;
+        }
         const uintptr_t info = info_of(k);
         if (!info || !setter_ready(info, k, true)) continue;
         uint64_t before = 0, after = 0;
@@ -299,6 +337,10 @@ void guest_pass(std::unordered_map<uint32_t, uint32_t>& hidden, std::unordered_s
             if (first && noted.size() <= 200)
                 log::info("StoryDouble [probe] the host's NPC 0x{:08X} stands beside this player's own 0x{:08X}: WOULD be "
                           "hidden on the joined player's game", h, w.twin);
+            continue;
+        }
+        if (first) {  // cs168: as on the host, from the next pass on
+            c_waited.fetch_add(1, std::memory_order_relaxed);
             continue;
         }
         const uintptr_t info = info_of(h);
@@ -428,10 +470,10 @@ void story_double_start(uint32_t mode, bool guest) {
 std::string story_double_describe() {
     if (!g_mode) return {};
     std::string s = std::format("StoryDouble ({}): {} | checks {} | doubles seen {} | hidden {} (now {}) | shown again {} | "
-                                "failed {} | not ready yet {}",
+                                "failed {} | not ready yet {} | waited a pass {}",
                                 g_guest ? "joined player" : "host", g_mode == 1 ? "probe" : "hide", c_ticks.load(),
                                 c_doubles.load(), c_hidden.load(), g_now_hidden.load(), c_shown.load(), c_failed.load(),
-                                c_unready.load());
+                                c_unready.load(), c_waited.load());
     if (g_guest) {
         size_t live = 0, wanted = 0;
         try {

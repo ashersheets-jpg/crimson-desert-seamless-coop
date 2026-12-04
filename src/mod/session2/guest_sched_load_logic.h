@@ -573,10 +573,46 @@ private:
 //    < kWindowLoadUs;
 //  - probe for the rest of the session after one load over kLatchUs, or (M3) after kSlowLatchCount loads over
 //    kSlowLoadUs (a slow disk whose loads stay under kLatchUs: Shadow's cloud disk, a cold pak cache);
-//  - at most kSessionCap loads per session.
+//  - at most kCapLoads loads in any kCapBuckets minutes (RollingCap).
 // A load is not interruptible: the worst case on the NetworkThread is a bound plus one load. BlockMeter measures the
 // time the NetworkThread really spends in this module per second.
-inline constexpr uint32_t kSessionCap = 1024;  // the host had 36..50 files live; session 13 loaded 85
+// Co-op+ 2026-12-04 (cs168, 50 minutes of travel between five places): the old cap of 1024 loads PER SESSION was
+// reached after ~33 min (each revisit loads its files again once the game's idle sweep let them go; the container
+// held 45 files) and every schedule file after it stayed missing (200 LATE in 18 min: NPCs without a node on the
+// joined player's game). Loads keep nothing (a held handle goes back within 120 s), so the cap is now a rolling one:
+// a runaway is still bounded (~100 loads a minute), a long session never runs dry.
+inline constexpr uint32_t kCapLoads = 1024;  // the host had 36..50 files live; session 13 loaded 85; cs168 ~31 a minute
+inline constexpr uint64_t kCapBucketUs = 60'000'000;
+inline constexpr size_t kCapBuckets = 10;
+// The loads of the last kCapBuckets one-minute buckets (the NetworkThread only).
+class RollingCap {
+public:
+    bool allow(uint64_t now_us) const { return in_window(now_us) < kCapLoads; }
+    void add(uint64_t now_us) {
+        const uint64_t b = now_us / kCapBucketUs;
+        Slot& s = s_[b % kCapBuckets];
+        if (s.bucket != b) {
+            s.bucket = b;
+            s.n = 0;
+        }
+        ++s.n;
+    }
+    uint32_t in_window(uint64_t now_us) const {
+        const uint64_t b = now_us / kCapBucketUs;
+        uint32_t n = 0;
+        for (const Slot& s : s_)
+            if (s.bucket != kNone && s.bucket <= b && b - s.bucket < kCapBuckets) n += s.n;
+        return n;
+    }
+
+private:
+    static constexpr uint64_t kNone = ~0ull;
+    struct Slot {
+        uint64_t bucket = kNone;
+        uint32_t n = 0;
+    };
+    Slot s_[kCapBuckets];
+};
 inline constexpr uint64_t kOwnPacketCapUs = 500'000;    // own keys: no new load once this packet's loads took this
 inline constexpr uint64_t kOwnWindowLoadUs = 500'000;   // own keys: no new load once this second's loads took this
 inline constexpr uint64_t kRetryPacketUs = 20'000;      // retry-set keys: none once this packet's loads took this
@@ -682,7 +718,7 @@ inline const char* why_name(Why w) {
         case Why::GaveUp: return "gave up after failures";
         case Why::NoCtx: return "no context entry (no name)";
         case Why::BadName: return "name does not hash to the key";
-        case Why::Cap: return "session cap";
+        case Why::Cap: return "load cap (1024 in 10 min)";
         case Why::Budget: return "budget (kept for a retry)";
         case Why::CtxChanged: return "context table changed (kept for a retry)";
         case Why::OwnCap: return "own-key time cap of the packet / second (kept for a retry, LATE)";
@@ -869,6 +905,9 @@ struct Engine {
     std::atomic<uint64_t> unloading{0}, unloading_rechecked{0};
     BlockMeter block;  // review M3: the NetworkThread's time in this module per second
     std::atomic<uint32_t> loads_total{0};
+    RollingCap cap;                         // the NetworkThread only
+    std::atomic<uint32_t> cap_recent{0};    // its count after the last load or refusal (the summary)
+    std::atomic<uint64_t> cap_refused{0};   // loads the rolling cap refused
     std::atomic<bool> latched{false};
     // The hold (session 12). holds and next_service_us: the NetworkThread only; the counters: any thread.
     HoldTable<kHolds> holds;
@@ -1079,8 +1118,10 @@ Why process_key(Engine<N>& eng, Env& env, Gates g, uint32_t key, uint16_t op, Pa
         env.note(Note::Would, key, op, c.entry, 0);
         return finish(Why::WouldLoad);
     }
-    if (eng.loads_total.load(std::memory_order_relaxed) >= kSessionCap) {
-        env.note(Note::Cap, key, op, 0, 0);
+    if (!eng.cap.allow(env.now())) {
+        eng.cap_refused.fetch_add(1, std::memory_order_relaxed);
+        eng.cap_recent.store(eng.cap.in_window(env.now()), std::memory_order_relaxed);
+        env.note(Note::Cap, key, op, eng.cap.in_window(env.now()), 0);
         return finish(Why::Cap);
     }
     if (own ? (!pk.allow_own() || !eng.window.allow_up_to(env.now(), kOwnWindowLoadUs))
@@ -1095,6 +1136,8 @@ Why process_key(Engine<N>& eng, Env& env, Gates g, uint32_t key, uint16_t op, Pa
         return finish(Why::CtxChanged);
     }
     eng.loads_total.fetch_add(1, std::memory_order_relaxed);
+    eng.cap.add(env.now());
+    eng.cap_recent.store(eng.cap.in_window(env.now()), std::memory_order_relaxed);
     const LoadOutcome o = env.load(c, hold);
     if (!o.called) return finish(Why::CodeOff);
     eng.window.spend(env.now(), o.us);

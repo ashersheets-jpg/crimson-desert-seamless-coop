@@ -522,7 +522,7 @@ const char* note_text(gsl::Note n) {
         case gsl::Note::NoCtx: return "no context entry (decided again on the next packet)";
         case gsl::Note::BadName: return "the context name does not hash to the key (latched)";
         case gsl::Note::Budget: return "budget spent: kept in the retry set";
-        case gsl::Note::Cap: return "the session cap is reached";
+        case gsl::Note::Cap: return "the cap of loads in 10 minutes is reached";
         case gsl::Note::GaveUp: return "gave up after failures";
         case gsl::Note::CtxChanged: return "the context table changed right before the call: kept in the retry set";
         default: return "?";
@@ -711,7 +711,7 @@ void summary() {
     const gsl::KeySet* ks = g_keys.load();
     log::info("GuestSchedLoad summary (guest_schedule_load={}{}): context keys {} (key set builds {}) | before delivery: "
               "2005 x{} (NPC records {}, key hits {}, untiled {}), 2335 x{}, 2874 x{}, keys named {}, spilled to the "
-              "retry set {} | decisions:{} | LOADED {} failed {} (calls {} of cap {}) | load time: total {:.1f} ms, max "
+              "retry set {} | decisions:{} | LOADED {} failed {} (calls {}; the cap {} in any {} min: {} in the last {} min, refused {}) | load time: total {:.1f} ms, max "
               "{:.2f} ms, slow (>{} ms) {}, histogram:{} | retry set {} (dropped {}, retried {}) | present while being "
               "unloaded {} | keys: present {} loaded {} would {} failed {} no-context {} bad-name {} (book {} / {}, "
               "untracked {}, overflow book {}, untracked failures {}) | lookups 0x1869D70 {:.0f}/s ({} sampled: found "
@@ -722,7 +722,8 @@ void summary() {
               ks ? ks->size() : 0, g_builds, g_packets[0].load(), g_npc_records.load(), g_scan_hits.load(),
               g_untiled.load(), g_packets[1].load(), g_packets[2].load(), g_keys_named.load(), g_spilled.load(),
               why.empty() ? " none" : why, g_eng.loads_ok.load(), g_eng.loads_failed.load(), g_eng.loads_total.load(),
-              gsl::kSessionCap, static_cast<double>(g_eng.hist.total_us.load()) / 1000.0,
+              gsl::kCapLoads, gsl::kCapBuckets, g_eng.cap_recent.load(), gsl::kCapBuckets, g_eng.cap_refused.load(),
+              static_cast<double>(g_eng.hist.total_us.load()) / 1000.0,
               static_cast<double>(g_eng.hist.max_us.load()) / 1000.0, gsl::kSlowLoadUs / 1000, g_eng.slow.load(), hist,
               g_eng.retry.size(), g_eng.retry.dropped(), g_eng.retried.load(), g_present_unloading.load(),
               st[static_cast<size_t>(KeyState::Present)], st[static_cast<size_t>(KeyState::Loaded)],
@@ -844,7 +845,7 @@ DWORD WINAPI install_thread(LPVOID) {
               "schedule files it names that the container lacks (native lookup 0x186A810, its reader lock) {} with "
               "0x1864140(mgr, &handle, context name, 0) + 0x38AD90 | session 13: a key the packet names is not "
               "deferred by a count (only once this packet's loads took {} ms or this second's {} ms: LATE); the retry "
-              "set: {} ms per packet, {} ms per second; {} loads per session; one load over {} ms, or {} over {} ms, "
+              "set: {} ms per packet, {} ms per second; at most {} loads in any {} min; one load over {} ms, or {} over {} ms, "
               "latch probe | session 12: the "
               "handle of a file a 2335 names is KEPT until that 2335 ran (0xA9FEE0's call at 0xA9FFC3 {}) + {} s, at "
               "most {} s; up to {} files",
@@ -852,7 +853,7 @@ DWORD WINAPI install_thread(LPVOID) {
               g_code_ok.load() ? "verified (whole bodies of 0x1864140, 0x18643B0, 0x186A810, 0x38AD90)" : "REFUSED",
               g_hooked.load(), kLookupSample, mode == gsl::Mode::On ? "are LOADED" : "would be loaded (probe: nothing called)",
               gsl::kOwnPacketCapUs / 1000, gsl::kOwnWindowLoadUs / 1000, gsl::kRetryPacketUs / 1000,
-              gsl::kWindowLoadUs / 1000, gsl::kSessionCap, gsl::kLatchUs / 1000, gsl::kSlowLatchCount,
+              gsl::kWindowLoadUs / 1000, gsl::kCapLoads, gsl::kCapBuckets, gsl::kLatchUs / 1000, gsl::kSlowLatchCount,
               gsl::kSlowLoadUs / 1000,
               g_stage_ret_ok.load() ? "verified" : "DIFFERS: holds end by timeout only", gsl::kHoldGraceUs / 1'000'000,
               gsl::kHoldMaxUs / 1'000'000, gsl::kHolds);
