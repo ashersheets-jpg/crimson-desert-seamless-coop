@@ -28,7 +28,7 @@ SUNDAY = (
     (8, 'protected person', r'^AntiGrief: (NPC 0x\w+ is (no longer )?protected|the guest.s hit on NPC .* dropped'
                             r'|on \|.*(protected NPCs [1-9]|dropped [1-9]))'),
     (9, 'Wait moves the clock', r'^Session2 clock push \[[^\]]*\] T2|^ClockProbe\b|SetFieldTime|TimeWrap'),
-    # not on the list, but never seen on two games yet (B07): a boss met in normal play
+    # B07, never seen on two games yet: a boss, or a beaten boss's rematch (the list's item 10)
     (10, 'a boss fight (B07)', r'^Boss: (enemy|stage|dropping)'),
 )
 SUNDAY_RE = tuple((n, label, re.compile(rx) if rx else None) for n, label, rx in SUNDAY)
