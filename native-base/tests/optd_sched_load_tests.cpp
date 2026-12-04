@@ -776,15 +776,34 @@ void test_engine_untracked() {
     CHECK(calls == gsl::kUntrackedFailures && eng->untracked_failures.load() == gsl::kUntrackedFailures);
 }
 
+// cs168: the rolling cap counts the last kCapBuckets minutes only.
+void test_rolling_cap() {
+    gsl::RollingCap c;
+    const uint64_t m = gsl::kCapBucketUs;
+    CHECK(c.allow(0) && c.in_window(0) == 0);
+    for (uint32_t i = 0; i < gsl::kCapLoads - 1; ++i) c.add(5 * m);
+    CHECK(c.allow(5 * m) && c.in_window(5 * m) == gsl::kCapLoads - 1);
+    c.add(9 * m);
+    CHECK(!c.allow(9 * m) && c.in_window(14 * m) == gsl::kCapLoads);
+    CHECK(c.in_window(15 * m) == 1 && c.allow(15 * m));     // minute 5 left the window
+    CHECK(c.in_window(19 * m) == 0 && c.in_window(4 * m) == 0);  // minute 9 left it too; earlier: nothing counted
+    c.add(25 * m);                                           // a bucket reused 20 minutes later starts again
+    CHECK(c.in_window(25 * m) == 1);
+}
+
 void test_engine_cap() {
     using W = gsl::Why;
     auto eng = std::make_unique<gsl::Engine<1024>>();
     StubEnv env;
     const auto g = open_gates();
-    eng->loads_total.store(gsl::kSessionCap);
+    for (uint32_t i = 0; i < gsl::kCapLoads; ++i) eng->cap.add(env.clock);
     env.add_ctx(5);
     gsl::PacketBudget p;
-    CHECK(gsl::process_key(*eng, env, g, 5, 2005, p) == W::Cap && env.loads == 0);
+    CHECK(gsl::process_key(*eng, env, g, 5, 2005, p) == W::Cap && env.loads == 0 && eng->cap_refused.load() == 1);
+    // cs168: the cap rolls: once its minutes have passed the same key loads.
+    env.clock += gsl::kCapBuckets * gsl::kCapBucketUs;
+    gsl::PacketBudget p2;
+    CHECK(gsl::process_key(*eng, env, g, 5, 2005, p2) == W::Load && env.loads == 1 && eng->cap_recent.load() == 1);
     for (size_t i = 0; i < static_cast<size_t>(W::Count); ++i) CHECK(std::string(gsl::why_name(static_cast<W>(i))) != "?");
     for (size_t i = 0; i < static_cast<size_t>(gsl::KeyState::Count); ++i) {
         CHECK(std::string(gsl::state_name(static_cast<gsl::KeyState>(i))) != "?");
@@ -1120,7 +1139,7 @@ void test_engine_late() {
         auto eng = std::make_unique<gsl::Engine<64>>();
         StubEnv env;
         env.add_ctx(K);
-        eng->loads_total.store(gsl::kSessionCap);
+        for (uint32_t i = 0; i < gsl::kCapLoads; ++i) eng->cap.add(env.clock);
         gsl::PacketBudget pk;
         CHECK(gsl::process_named(*eng, env, g, K, 2005, pk) == W::Cap && late_why(eng, W::Cap) == 1);
     }
@@ -1290,6 +1309,7 @@ int main() {
     test_engine_probe_and_latch();
     test_engine_budget_and_failures();
     test_engine_untracked();
+    test_rolling_cap();
     test_engine_cap();
     test_hold_due();
     test_engine_hold();
