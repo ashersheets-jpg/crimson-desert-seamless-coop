@@ -541,6 +541,11 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   match at the same table: talk accepted, fee, grip, gauge 50 -> 96, a win and its prize; the joined player's game not
   pulled into it. Both players in matches at the same moment belongs to B13 (its seat question). A checklist step
   "armwrest" guards it from the next pass on.)
+  (2026-12-04 cs167 / cs167b / cs167c, ce1c540d, for Edward's solo pad report: the HOST ALONE in its co-op world
+  (no friend) cannot open "Try arm wrestling" at this table: R held 1.5 / 2.5 s and the pad's A held 2 s with the
+  prompt in focus, nothing; the same as cs122a-d (25 Nov, ShopProbe on: no request reached the server). Every co-op
+  run opens it. Edward's true solo (the native base off) cannot be run into the world here (nothing redirects the
+  saves in solo). Open: a tester alone at a table, or Edward's zip.)
 - [~] **B15 — Duel extras and scoreboard** (wagers, arenas, spectator camera, rematch, titles). (Rematch T42,
   scoreboard and titles T43 exist. 2026-11-16 wagers: from a challenge's invite on, "Stake on the challenge" on the
   inventory's Discard question; when the match ends the loser's game gives its stake to the winner (cs36e, one PC).

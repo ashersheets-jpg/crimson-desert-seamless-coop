@@ -13660,3 +13660,29 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   Diagnose's numbered ids, the inventory note, knocked pieces as known, the levers / gates question). Discord read
   first (06:3x). Same method as before (the loopback staging page, window.name cleared after, the server stopped).
   CHANGELOG: the posted section. The 610f6871 drafts removed (their text is in CHANGELOG and download-ce1c540d.txt).
+- 06:4x Roadmap rows e01 / a11 / d05 and the status doc updated for ce1c540d. Next open item I can test on one PC:
+  Edward's solo arm wrestling on a pad (c02's note "Edward's solo pad bug is open"; cs138 on 3840 never reached the
+  table). cs167 = cs138 on 3850 with two tps (the second once the town has streamed in, as the checklist's armwrest
+  step) and a later sweep; package ce1c540d; one copy, solo. No shell until it ends.
+- 06:42 cs167 (ce1c540d, solo, simulated Xbox pad; SAVES OK, 5/5): both tps landed at the table spot (Local: pos
+  -10661.50, 617.09, -3830.00, the table's floor; the "stone room with barrels" IS the arm-wrestling corner, the same
+  room as pp83-armwrest-h1), but no talk with the organizer: facesweep.py stops on the native host log's "host asked"
+  line, which solo never writes (the native base is off), so it held R at all 18 angles and ended facing the barrels;
+  the A hold and X mash then greeted a Stranger (Trust +5). So cs138's "stone room" was not a wrong place either.
+  Every checklist sweep from this spot took the organizer at -60: cs167b = one angle, -60. No shell until it ends.
+- 06:48 cs167b (one angle, -60): facing the table, "R Try arm wrestling" (then "(A) Try arm wrestling" in pad mode)
+  on screen, two NPCs wrestling at the table, but neither the R hold (1.5 s) nor A held 2 s opened the talk; no match.
+  And this is NOT true solo: -NoGuest runs the harness's host ini (the native host, session2 on, the save guard
+  redirecting to the sandbox, no friend), i.e. a host alone in its co-op world. True solo (the package's Solo native
+  ini) is only ever held at the title (realtitle.sh): in solo nothing redirects the game's saves, so Play / Continue
+  there would write the player's real save (the standing rule). So Edward's exact case cannot be run into the world
+  here; the host alone is the nearest. ShopProbe is off in this mode (shop_probe 0), so no "asked" line either way.
+  cs167c: R pressed twice (1.5 s, then 2.5 s), shots after each. No shell until it ends.
+- 06:55 cs167c (SAVES OK, 5/5): R held twice at -60 (1.5 s, then 2.5 s) with "R Try arm wrestling" in focus over the
+  seated organizer (two NPCs wrestling at the table, 10:52 game time): no talk, no match, the pad A / X then nothing.
+  Same as cs122a-d on 25 Nov (-NoGuest -Fresh, ShopProbe ON: no "host asked" at all, the A tap only "Stranger: Eh?").
+  So: the HOST ALONE in its co-op world cannot open "Try arm wrestling" (4 + 3 runs), while every co-op run opens it
+  (the checklist's armwrest / versus, cs129). Not Edward's case (true solo: native off) and not runnable into the world
+  here (no save redirect in true solo). Possible causes, unproven: the server's table logic with no user 2, or the
+  NPCs' own match at that hour holding the table (the co-op runs are at 11:2x, organizer standing). Left as an open
+  finding (ROADMAP B13 / c02 row); not worth more blind runs: a tester alone at a table, or Edward's zip, decides it.
