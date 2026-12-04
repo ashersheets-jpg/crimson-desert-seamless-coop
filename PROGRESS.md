@@ -13550,3 +13550,58 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   are every swing's impulse, not the break. Fix design written in ROADMAP T23 (an ai_handoff "object" rule; a
   server-thread control change, review first); README / FEATURES worded to the finding (scenery shared; loose
   pieces the joined player knocks stay put for the host). Kept as a cosmetic known issue.
+- 19:5x T16 note in ROADMAP (cs165: only the joined player wanted after its vandalism + murder; the host's game booked
+  nothing). T47 marked [~] (cs158a passed; testers next). P1 prologue tag: pp81-newsave's host diag still has the odd
+  camera ("view eye a 20628.60" in 55 of 59 lines; the joined player's 0.00 in all 45) and tag_flip's reading never
+  matched ("view flipped no (its eye then 1155.6 m off)"): the self-projection stays at x ~1067 where the game draws
+  ~790. Layer 76a0fda: while the view matrix's eye is > 50 m from the camera (and not flipped back) the friend's
+  floating tag is not drawn (one "Overlay: this camera's view matrix is N m from the camera ..." line per change;
+  normal play reads 0.00, so it never hides there; pp81: a few lines in armwrest / versus / chest too). prepost
+  newsave checks the line when the odd camera came up. Built (layer tests pass, native 14 baseline). Package
+  76a0fda9; tag82 = the newsave step alone on it, started ~19:58. A full pass before the next post (mod change).
+- 20:00 tag82 (started 19:41, not 19:58; newsave + its Continue on 76a0fda9): 136 pass, 0 fail, SAVES OK x2, 5/5 x2,
+  the test co-op world back (identical). The host's layer: "Overlay: this camera's view matrix is 20604 m from the
+  camera: the friend's floating tag is hidden while it lasts" at 19:47:13 (once); the host's shots h0 / 31 / 38c / 39
+  show the party frame ("Guest 16 m") and no stray tag in the cabin forest. prepost's new check had NOT run: its gate
+  grepped hud.cpp for the whole sentence, which the source splits over two lines; the gate now greps the second half
+  (test-kit only). JUDGE_ONLY re-judge of tag82 newsave: "PASS host: the prologue's odd camera hides the friend's
+  tag", 136 pass, 0 fail. P1 prologue tag: fixed (by hiding; the cause of the odd view matrix stays unknown).
+- 20:02 Discord (JS reads during tag82): two new reports. (1) Borque (#play-testing-feedback, 19:02): "looking for
+  host" on two PCs after their Steam family-copy way stopped working ("we found new way to play both again at the same
+  time"), and the room code question. Zip (build/native/reports/borque-20261204/, read with python -I): Borque's game hosts,
+  then takes Steam's Join twice: "Room: code -> host SteamID64", "session ... is connecting", "problem detected
+  locally", connecting again, never connected; "Steam: no friends are playing Crimson Desert right now" every time,
+  so the friend's game is not running as Crimson Desert on the friend's own Steam account. They also tried Radmin VPN /
+  Direct IP (Join pressed 12 times, then Host, then Back to Steam). Replied 20:05 (tagged): what the log shows, that
+  Co-op+ needs each player on their own Steam account and copy, that I can't help with a one-copy setup, and that the
+  room code is the older name for the same Steam lobby. For the owner: this declines to support playing two PCs on one
+  copy; say if you want a different line. (2) Crusader (#bug-reports, 19:07; #general 18:35 / 19:15): a new co-op
+  game, "Player 2 is unable to use his inventory or pick items up", hosting; in #general they said they had missed the
+  newest build. Replied 20:04 (tagged): whether the host's own inventory / pickup worked then, whether it came back
+  later, and the Diagnose zips from both. cs166 (build/native/cs166.sh, started ~20:06 on 76a0fda9) = the newsave step
+  with both players pressing I at the story's start (shots open / closed; the host's log lines say when the joined
+  player is in a menu).
+- 20:03 kit/coopplus/diagnose.ps1 (from Borque's zip): every SteamID was "<steamid>", so a report could not show
+  whether the friend's id is the player's own; each different id is now <steamid1>, <steamid2>, ... (lobbies
+  <lobby1> ...), the same number in the report and the zip. Also: "Room: your code is 12A082H" kept its code (the
+  pattern missed " is "), fixed; "Steam: ready as '<name>'" is now a learned name. Tested on a synthetic log (ids
+  1 / 2 / 1 numbered right, the code and the name hidden, report and zip alike). In the next package.
+- 20:15 cs166 (Crusader's inventory; the newsave flow on 76a0fda9, both players pressing I at the story's start; SAVES
+  OK, 5/5, both alive, the test co-op world back identical): the inventory opened on NEITHER game -- the host's hi1-open
+  shows the forest path like h0, the joined player's gi1 / gi2-open the cabin slope like g0; the host's log has no
+  "other player is in a menu" for the joined player's presses (its one in / out pair is the joined player's own load,
+  20:09:49-20:11:21). So at "Unfamiliar Lands - Return to your comrades" the game's opening keeps the inventory shut
+  for the host too. Control cs166b (started 20:17): the same presses in the usual test world (Continue, Rodbel dock),
+  to prove the harness's I opens an inventory at all. Also seen (tag82 and cs166 alike): the HOST's clock stands at
+  "Day 0 Sun 10:38 PM" in every host shot (the opening holds its time), the joined player's runs (11:15 -> 11:17 PM):
+  ~40 game minutes apart, both night; the regression list says time follows the host. Prologue only? cs166b's shots
+  show both clocks in normal play.
+- 20:24 cs166b (the control: Continue at Nas River, coop-test-bandits; SAVES OK, 5/5, both alive, backup current): I
+  opened the inventory on BOTH games (gi1-open / gi2-open / hi1-open: Kliff's full inventory; the host's log 2 in /
+  out pairs for the joined player's presses, the joined player's 1 for the host's). So cs166's shut inventory is the
+  game's opening, for both players; the joined player's inventory is not blocked by us in normal play. The clocks in
+  normal play match (10:50 / 10:54 AM, shots seconds apart): the clock gap is the opening's alone (cosmetic, night
+  on both). Follow-up to Crusader 20:26 (tagged): the opening keeps it shut for both; if it stays shut for the friend
+  after the opening, the zips and where in the story. Open: whether the joined player's lock lifts when the HOST's
+  opening unlocks the inventory (its own progress; quest credit on) -- needs playing through the opening, or the
+  testers' answer.

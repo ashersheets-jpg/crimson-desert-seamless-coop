@@ -24,7 +24,8 @@ $out = New-Object System.Collections.Generic.List[string]
 $names = New-Object System.Collections.Generic.List[string]
 function Learn-Names([string[]]$lines) {
     $patterns = @("playing as '([^']+)'", "Config: player '([^']+)'", "connected to '([^']+)'", "connecting to '([^']+)'",
-                  "changed from '([^']*)' to '([^']+)'", "while '([^']+)' is in the session", "^player_name=(.+)$")
+                  "changed from '([^']*)' to '([^']+)'", "while '([^']+)' is in the session", "^player_name=(.+)$",
+                  "Steam: ready as '([^']+)'")
     foreach ($l in $lines) {
         foreach ($p in $patterns) {
             $m = [regex]::Match($l, $p)
@@ -35,6 +36,18 @@ function Learn-Names([string[]]$lines) {
         }
     }
 }
+# 2026-12-03 (Borque, "looking for host"): every SteamID became the same "<steamid>", so a report could not show whether
+# the friend's id is the player's own (two PCs on one Steam account cannot connect). Each different id now gets its own
+# number (<steamid1>, <steamid2>, ...), the same number everywhere in the report and the zip; the ids stay hidden.
+$script:idTokens = @{}
+function Id-Token([string]$prefix, [string]$value) {
+    $key = "$prefix|$value"
+    if (-not $script:idTokens.ContainsKey($key)) {
+        $n = @($script:idTokens.Keys | Where-Object { $_.StartsWith("$prefix|") }).Count + 1
+        $script:idTokens[$key] = "<$prefix$n>"
+    }
+    return $script:idTokens[$key]
+}
 function Redact([string]$t) {
     if ($NoRedact) { return $t }
     foreach ($n in ($names | Sort-Object Length -Descending)) { $t = $t.Replace($n, "<player$([array]::IndexOf($names.ToArray(), $n) + 1)>") }
@@ -43,9 +56,12 @@ function Redact([string]$t) {
     if ($env:COMPUTERNAME) { $t = [regex]::Replace($t, '(?i)' + [regex]::Escape($env:COMPUTERNAME), '<pc>') }
     # No \b: the co-op save folder is "with_<SteamID64>", and "_" is a word character, so a word boundary let 549 of
     # them through in a tester's report (2026-11-12).
-    $t = [regex]::Replace($t, '(?<!\d)7656119\d{10}(?!\d)', '<steamid>')
-    $t = [regex]::Replace($t, '(?i)(lobby\s+)\d{6,}', '$1<lobby>')
-    $t = [regex]::Replace($t, '((?i:room|code)[ =:]+''?)[A-Z0-9]{7}\b', '$1<code>')
+    $t = [regex]::Replace($t, '(?<!\d)7656119\d{10}(?!\d)', [Text.RegularExpressions.MatchEvaluator]{
+        param($m) Id-Token 'steamid' $m.Value })
+    $t = [regex]::Replace($t, '(?i)(lobby\s+)(\d{6,})', [Text.RegularExpressions.MatchEvaluator]{
+        param($m) $m.Groups[1].Value + (Id-Token 'lobby' $m.Groups[2].Value) })
+    # 2026-12-03: "Room: your code is 12A082H" kept its code (the " is " did not fit); the code names the lobby.
+    $t = [regex]::Replace($t, '((?i:room|code)(?: is)?[ =:]+''?)[A-Z0-9]{7}\b', '$1<code>')
     $t = [regex]::Replace($t, '\b(?!127\.)(?!0\.0\.0\.0\b)(\d{1,3}\.){3}\d{1,3}\b', '<ip>')
     $t = [regex]::Replace($t, '[\w.+-]+@[\w-]+\.[\w.]+', '<email>')
     return $t

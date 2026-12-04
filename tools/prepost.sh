@@ -731,7 +731,8 @@ newsave)
   info "the seeded save: $(grep -h 'the friend gets a new character' "$H" | sed -n 's/.*\(save [0-9]* B\).*/\1/p' | head -1)"
   # 2026-12-03 (P1, the prologue tag): the host's prologue camera has a view matrix 20 km from the camera (pp79 / pp81
   # newsave "view eye a 20628"); the layer hides the friend's floating tag while that lasts. Only once the layer has it.
-  if grep -q "the friend's floating tag is hidden while it lasts" $ROOT/upstream/cd-coop-3446/src/mod/render/hud.cpp 2>/dev/null; then
+  # (tag82: the layer's text is split over two source lines, so the gate greps its second half only.)
+  if grep -q "floating tag is hidden while it lasts" $ROOT/upstream/cd-coop-3446/src/mod/render/hud.cpp 2>/dev/null; then
     if grep -qE "Overlay diag: .*view eye a [0-9]{3,}" "$N/$NAME.coopplus.host.log" 2>/dev/null; then
       has "$N/$NAME.coopplus.host.log" "Overlay: this camera's view matrix is [0-9]+ m from the camera" "host: the prologue's odd camera hides the friend's tag (not drawn off to the side)"
     else

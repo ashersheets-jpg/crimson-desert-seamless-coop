@@ -648,7 +648,11 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
     which never runs on the joined player's game, and GuestSeqRestore swapped their seat animation for a wait. The
     bench sitters are most likely the same case. cs87 gives the table's scene to the joined player's game only as its
     own twin: if their animation comes back there, a twin is also the T-pose fix for the scenes the joined player sees.)
-  - [ ] The friend's name tag stands off to the side of the friend on the HOST's screen in the New Co-op Save prologue
+  - [x] (2026-12-03, layer 76a0fda: while the camera's view matrix lies > 50 m from the camera -- the host's prologue
+    camera reads ~20.6 km, normal play 0.00 -- the floating tag is not drawn; the party frame still names the friend
+    and the distance. tag82 (newsave + Continue): the hide line on the host, no stray tag in its shots, prepost
+    newsave checks it. The odd view matrix's cause stays unknown.)
+    The friend's name tag stands off to the side of the friend on the HOST's screen in the New Co-op Save prologue
     (found 2026-12-02 in cs151g2 h6-h8, also in cs151a-h6 and pp78-newsave: the tag "Guest 2 m" sits ~10-20 m ahead
     in the cabin crowd while the friend walks beside the host). The layer's own check says why: "Overlay diag" puts the
     host's own chest at (1060, 843) of 1920x1080 in the prologue while the character is drawn at ~(790, 800); in
@@ -752,6 +756,11 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
     as the running freeze: when testing that one, also measure short stalls of the remote character's animation
     on both screens (gaps in the remote samples, a pose held for a frame or two), and tell Jay when there is a
     build to try.
+  - [ ] (Crusader, #bug-reports 2026-12-03 19:07, hosting; maybe an older build -- "musta not seen that drop") On a
+    new co-op game the joined player "is unable to use his inventory or pick items up". Asked: the host's own inventory
+    then, whether it came back, the zips. cs166 (the newsave flow, I at the story's start): the inventory opened on
+    NEITHER game, the host's included (the game's opening); cs166b (the control, Continue at Nas River): it opens on
+    both. Open: whether the joined player's lock lifts when the host's opening unlocks it (Crusader asked, 20:26).
 - [ ] **B21 — 3-4 player co-op**, only if two-player play stays stable. (2026-12-02 sizing,
   docs/research/b21-three-four-players.md: the native base names ONE joined player in ~4150 places over 167 session2
   files and the tunnel has no player index; first a decomp read of whether the game's server takes a third login at
