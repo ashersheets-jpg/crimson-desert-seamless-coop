@@ -13917,3 +13917,8 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   empty now (prepost: any failure is a finding). ROADMAP M03: five src places the refresh found still at 2976
   layouts (ride_filter 725-byte StartAction, scene_diag, guest_seq_foreign prefix 91, owner_fanout addresses,
   user2_road's local-vs-world position), each to get a verdict. The next package carries the log-text change.
+- 16:1x M03 done (static): none of the five 2976-layout places acts on 3850. ride_filter is on but inert (its
+  725-byte size check returns before any read or rewrite, both games; pp84-mounts' summaries "StartActionAcks 0");
+  scene_diag off (diagnostic); guest_seq_foreign off and build-gated to 2976 (refuses); owner_fanout off and refuses
+  on non-2976 code; user2_road's Req position only feeds the road summary's "moved" count (local position under a
+  parent). Verdicts in ROADMAP M03; nothing to port, no build.
