@@ -107,6 +107,12 @@ Steam join/invite/leave and room code, friends-only vs invite-only, join/leave n
 - [x] **T14 — Partner party frame.** An always-visible, game-styled partner health and stamina element, with a low-health alert. *Done when:* visible on keyboard and controller, with no overlap with game HUD.
 - [~] **T15 — Teammate revive.** When downed, a bleed-out timer starts and the partner can revive by interacting. Show revive progress and credit. Keep the existing Q/U revives as fallback. *Done when:* revive works in a normal fight and a boss fight; `[needs-2PC]`.
 - [~] **T16 — Crime, guards and bounty.** Define and implement how guards and NPCs react to the guest's crimes in the host's world, including shared vs per-player bounty (config). The host must never be punished for something only the guest did unless configured. *Done when:* tested with theft and assault.
+  (2026-12-03 cs165, the shared world: the joined player's 16 vandalisms (type 1) and a fisherman's murder (types
+  5 / 6, AntiGrief "the host would be punished too: left to the game's own test") made ONLY the joined player wanted
+  ("Activity: we are wanted now (message 2999)" on its game at 19:04:09); the host's game booked nothing against the
+  host (no wanted line, no crime banner in its shots). The checklist's crime step: the joined player's hits on
+  bandits are no crime. Bounty is the game's own, per player. Left: theft (taking an owned item), which no script
+  can do yet: a tester's.)
 - [~] **T17 — Anti-grief protections.** The guest cannot kill essential or quest-critical NPCs, destroy host quest items, or consume story-critical objects. Configurable. *Done when:* each protection is tested.
 - [x] **T18 — Trading and gifting.** Players can send items to each other with a confirmation step. No duplication exploits, a transaction log, and works on controller. *Done when:* duplication attempts (disconnect mid-trade, spam) fail safely. (Delivered as B11 in the shared world: give and trade through the game's own item move, confirm step, pad and keyboard, both directions on 3663 (cs21a / cs34a / cs35b); see B11.)
 - [~] **T19 — Party travel and summon.** Add party fast-travel (both players go, with consent), "summon to me" (with consent and cooldown), and an optional auto catch-up if the partner is too far. Never place players in invalid or underground spots. *Done when:* tested from several regions including cliffs and water. (2026-11-23, shared world, one PC: cs106 the host's Summon reached the guest and its go-to brought it from Fort Windridge, 4 km, to 1.0 m from the host; cs106c the host's jump to Hernand told the guest, whose follow landed it 1.0 m from the host on the ground. Left: cliffs, water, more regions.) (2026-11-24, layer 9a16282: every hop to the friend (Go to my friend, the join beside
@@ -265,12 +271,14 @@ account in the browser pane: asked.)
 - [~] **T45 — Shared stash.** (As B12: built on the host's own warehouse; untested until a save has the warehouse
   unlocked, asked.)
 - [!] **T46 — Baby wyvern hatching.** Blocked until the game supports it; leave `[!]` unless that changes.
-- [ ] **T47 — Voice chat.** Steam voice integration (low priority, friends usually use Discord). (2026-12-02: the
+- [~] **T47 — Voice chat.** Steam voice integration (low priority, friends usually use Discord). (2026-12-02: the
   plan, docs/research/t47-voice-chat.md: Steam's own voice through the flat API the layer already loads, its own
   channel, XAudio2 playback with distance falloff, push to talk, off by default; after the shared-world release.)
   (2026-12-02 evening: the code is written (net/coop_voice.cpp, a "Voice chat (Steam)" row and a volume row under
   Co-op Settings -> Session, a PushToTalk key unbound by default, "talking" on the party frame), staged for chain h
   with cs158a, the one-PC test: the host's [dev] test tone must be played by the joined player. Then two PCs: testers.)
+  (2026-12-03: cs158a PASSED (the joined player played the host's test tone: 2185 frames, 0 late / bad); in the
+  posted adc8a614 with "tell us if you hear each other". Left: the testers' two-PC answer.)
 - [ ] **T48 — 3-4 player support.** Only if the architecture allows it without destabilizing 2-player play. (As B21:
   sized 2026-12-02, docs/research/b21-three-four-players.md.)
 
