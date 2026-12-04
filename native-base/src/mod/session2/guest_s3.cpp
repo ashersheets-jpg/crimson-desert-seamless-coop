@@ -157,6 +157,51 @@ constexpr uint8_t kMeshJobRunBytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x48, 0x89
 constexpr uintptr_t kMeshList1 = 0x73A3210, kMeshList1Count = 0x73A3218, kMeshList2 = 0x73A3220,
                     kMeshList2Count = 0x73A3228;
 constexpr uint32_t kMeshListMax = 1u << 20;
+// 2026-12-04 (cs168c, 3850, posted 2f9dfe01): the joined player's game crashed on its main thread at exe+0x4CF1787
+// reading 0x351B00000002, 3 minutes into a travel run (cs168 / cs168b, 50 minutes each, and pp84's 29 runs never did).
+// The site is the game's small-block allocator 0x4CF175C popping bucket (size + 7) >> 3 of a pool table (RCX; exe+
+// 0x70B0740 there), the pool in R9 (+0x10 its free list's head, +0x18 a count the pop increments):
+//   0x4CF176D mov r8,[r9+0x10] ; test r8,r8 ; jne 0x4CF1783
+//   0x4CF1776 xor r9d,r9d ; call 0x4CF5790 (the refill of an EMPTY pool: RCX the table, RDX the size, R8 0) ;
+//             mov r8,rax ; jmp 0x4CF178E
+//   0x4CF1783 inc dword [r9+0x18] ; 0x4CF1787 mov rax,[r8] (the head's next) ; mov [r9+0x10],rax
+//   0x4CF178E mov rax,r8 ; add rsp,0x28 ; ret
+// The head itself was {u32 2, u32 0x351B}: a FREE block's first qword (its link) had been overwritten (something wrote
+// into memory after freeing it; not found), and the pop before moved it to the head. The second entry 0x4CF1798 (the
+// pool in RDX, its head in RBX) faulted the same way at 0x4CF17C4 while the crash was captured:
+//   0x4CF17A2 mov rbx,[rdx+0x10] ; mov dil,r9b ; mov rax,r8 ; test rbx,rbx ; jne 0x4CF17C1
+//   0x4CF17B1 xor r9d,r9d ; mov r8b,dil ; mov rdx,rax ; call 0x4CF5790 ; jmp 0x4CF1805
+//   0x4CF17C1 inc dword [rdx+0x18] ; 0x4CF17C4 mov rax,[rbx] ; mov [rdx+0x10],rax
+// A read fault AT either load whose address is the head register AND the pool's +0x10 (still) is that same value: the
+// pool's list is dropped (+0x10 = 0, the increment undone), the head register is set to 0 and the pop takes the empty
+// pool's own way (0x4CF1776 / 0x4CF17B1), the registers and the stack exactly as the game's own empty case has them
+// (entry 1 also checks that R9 is the table's slot for RDX's size, as its own first lines read it). The blocks behind
+// the bad link are never handed out again (a small leak instead of the crash). Anything else is passed on.
+constexpr uintptr_t kAllocPop1 = 0x4CF175C, kAllocEmpty1 = 0x4CF1776, kAllocRead1 = 0x4CF1787;
+constexpr uintptr_t kAllocEmpty2 = 0x4CF17B1, kAllocRead2 = 0x4CF17C4;
+// 0x4CF175C..0x4CF178D: sub rsp,0x28 ; lea rax,[rdx+7] ; shr rax,3 ; mov r9,[rcx+rax*8+8] ; mov r8,[r9+0x10] ;
+// test r8,r8 ; jne +0xD ; xor r9d,r9d ; call (its opcode; rel32 not compared) ; mov r8,rax ; jmp +0xB ;
+// inc dword [r9+0x18] ; mov rax,[r8] ; mov [r9+0x10],rax. Checked byte for byte against the 3850 exe before the first
+// build (scratchpad allocguard.py), and the exe scanned for any other branch to the two reads (the -1 assumes the inc
+// ran: none may jump straight to the read).
+constexpr uint8_t kAllocPop1Bytes[] = {0x48, 0x83, 0xEC, 0x28, 0x48, 0x8D, 0x42, 0x07, 0x48, 0xC1, 0xE8, 0x03,
+                                       0x4C, 0x8B, 0x4C, 0xC1, 0x08, 0x4D, 0x8B, 0x41, 0x10, 0x4D, 0x85, 0xC0,
+                                       0x75, 0x0D, 0x45, 0x33, 0xC9, 0xE8};
+constexpr uint8_t kAllocTail1Bytes[] = {0x4C, 0x8B, 0xC0, 0xEB, 0x0B, 0x41, 0xFF, 0x41, 0x18, 0x49, 0x8B, 0x00,
+                                        0x49, 0x89, 0x41, 0x10};  // from 0x4CF177E
+constexpr uintptr_t kAllocTail1 = 0x4CF177E;
+// 0x4CF1798..0x4CF17BA: mov [rsp+8],rbx ; push rdi ; sub rsp,0x20 ; mov rbx,[rdx+0x10] ; mov dil,r9b ; mov rax,r8 ;
+// test rbx,rbx ; jne +0x10 ; xor r9d,r9d ; mov r8b,dil ; mov rdx,rax ; call (its opcode; rel32 not compared)
+constexpr uintptr_t kAllocEntry2 = 0x4CF1798;
+constexpr uint8_t kAllocPop2Bytes[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x20,
+                                       0x48, 0x8B, 0x5A, 0x10, 0x41, 0x8A, 0xF9, 0x49, 0x8B, 0xC0, 0x48, 0x85,
+                                       0xDB, 0x75, 0x10, 0x45, 0x33, 0xC9, 0x44, 0x8A, 0xC7, 0x48, 0x8B, 0xD0, 0xE8};
+// 0x4CF17BF..0x4CF17CA: jmp 0x4CF1805 ; inc dword [rdx+0x18] ; mov rax,[rbx] ; mov [rdx+0x10],rax
+constexpr uint8_t kAllocTail2Bytes[] = {0xEB, 0x44, 0xFF, 0x42, 0x18, 0x48, 0x8B, 0x03, 0x48, 0x89, 0x42, 0x10};
+constexpr uintptr_t kAllocTail2 = 0x4CF17BF;
+// At most this many lists dropped per process: a writer into freed memory that keeps going would otherwise leak a
+// whole list each time without bound; past it the fault is passed on (the crash, as without the guard).
+constexpr uint64_t kAllocMaxDrops = 32;
 
 // Offsets (build 2976; p8-raiz-invitado.md §5, companeros.md).
 constexpr uint32_t kCc_Actor = 0x08, kCc_Ack60 = 0x60, kCc_Default0 = 0x70, kCc_Default1 = 0x78, kCc_Layer0 = 0x88,
@@ -200,6 +245,8 @@ std::atomic<uint64_t> c_req_dead{0};
 std::atomic<bool> g_req_dead_on{false};
 std::atomic<uint64_t> c_mesh_grow{0};
 std::atomic<bool> g_mesh_grow_on{false};
+std::atomic<uint64_t> c_alloc_drop{0}, c_alloc_over{0}, c_alloc_last_head{0}, c_alloc_last_site{0};
+std::atomic<bool> g_alloc_on{false};
 SafetyHookInline g_h_mesh_job;
 std::atomic<bool> g_mesh_check_on{false};
 uintptr_t g_image_end = 0;
@@ -461,6 +508,77 @@ LONG CALLBACK req_dead_veh(EXCEPTION_POINTERS* ep) noexcept {
     return EXCEPTION_CONTINUE_EXECUTION;
 }
 
+// The allocator's broken free list (kAllocRead1 / kAllocRead2): guarded reads and writes only (the pool is the
+// faulting thread's own: the pop takes no lock).
+bool alloc_rd(uintptr_t a, uint64_t& v) noexcept {
+    if (a < 0x10000) return false;
+    __try {
+        v = *reinterpret_cast<const volatile uint64_t*>(a);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+// The head swapped for 0 only while it is still the bad one (review 2026-12-04: one compare-exchange, not a read
+// then a write), then the pop's own increment undone.
+bool alloc_drop_list(uintptr_t pool, uint64_t head) noexcept {
+    __try {
+        auto* slot = reinterpret_cast<volatile LONG64*>(pool + 0x10);
+        if (static_cast<uint64_t>(InterlockedCompareExchange64(slot, 0, static_cast<LONG64>(head))) != head)
+            return false;
+        *reinterpret_cast<volatile uint32_t*>(pool + 0x18) -= 1;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+// The faulting 8-byte read is the head's: a page fault reports the first unreadable byte (the head itself, or up to
+// 7 bytes after it when the read crosses into an unmapped page); a non-canonical head is a general protection fault,
+// which Windows reports as an access violation at 0xFFFFFFFFFFFFFFFF.
+bool alloc_fault_is(uintptr_t at, uint64_t head) noexcept {
+    const uint64_t top = head >> 47;
+    if (at == ~uintptr_t{0}) return top != 0 && top != 0x1FFFF;
+    return at >= head && at - head < 8;
+}
+PVOID g_alloc_veh = nullptr;
+LONG CALLBACK alloc_veh(EXCEPTION_POINTERS* ep) noexcept {
+    const EXCEPTION_RECORD* r = ep ? ep->ExceptionRecord : nullptr;
+    CONTEXT* c = ep ? ep->ContextRecord : nullptr;
+    if (!r || !c || r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !g_base) return EXCEPTION_CONTINUE_SEARCH;
+    if (r->NumberParameters < 2 || r->ExceptionInformation[0] != 0) return EXCEPTION_CONTINUE_SEARCH;  // reads only
+    const uintptr_t at = r->ExceptionInformation[1];
+    const bool site1 = c->Rip == g_base + kAllocRead1, site2 = c->Rip == g_base + kAllocRead2;
+    if (!site1 && !site2) return EXCEPTION_CONTINUE_SEARCH;
+    if (c_alloc_drop.load(std::memory_order_relaxed) >= kAllocMaxDrops) {
+        c_alloc_over.fetch_add(1, std::memory_order_relaxed);  // past the cap: the crash, as without the guard
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    uint64_t head = 0;
+    if (site1) {
+        // R8 the head, R9 the pool; RCX / RDX still the entry's (the table, the size): R9 must be the table's slot.
+        uint64_t slot = 0;
+        if (!alloc_fault_is(at, c->R8) || !alloc_rd(c->R9 + 0x10, head) || head != c->R8)
+            return EXCEPTION_CONTINUE_SEARCH;
+        if (c->Rdx > 0x10000 || !alloc_rd(c->Rcx + ((c->Rdx + 7) >> 3) * 8 + 8, slot) || slot != c->R9)
+            return EXCEPTION_CONTINUE_SEARCH;
+        if (!alloc_drop_list(c->R9, head)) return EXCEPTION_CONTINUE_SEARCH;
+        c->R8 = 0;
+        c->Rip = g_base + kAllocEmpty1;
+    } else {
+        // RBX the head, RDX the pool; RAX still the entry's R8 (the empty way passes it on).
+        if (!alloc_fault_is(at, c->Rbx) || !alloc_rd(c->Rdx + 0x10, head) || head != c->Rbx)
+            return EXCEPTION_CONTINUE_SEARCH;
+        if (!alloc_drop_list(c->Rdx, head)) return EXCEPTION_CONTINUE_SEARCH;
+        c->Rbx = 0;
+        c->Rip = g_base + kAllocEmpty2;
+    }
+    c_alloc_last_head.store(head, std::memory_order_relaxed);
+    c_alloc_last_site.store(r->ExceptionAddress ? reinterpret_cast<uintptr_t>(r->ExceptionAddress) - g_base : 0,
+                            std::memory_order_relaxed);
+    c_alloc_drop.fetch_add(1, std::memory_order_relaxed);
+    return EXCEPTION_CONTINUE_EXECUTION;
+}
+
 // The mesh update job's empty entry (kMeshNull): a read of null+0x138 AT the site resumes at the function's own exit.
 PVOID g_mesh_null_veh = nullptr;
 LONG CALLBACK mesh_null_veh(EXCEPTION_POINTERS* ep) noexcept {
@@ -649,6 +767,19 @@ bool arm_req_dead_veh() noexcept {
     g_req_dead_veh = AddVectoredExceptionHandler(1, req_dead_veh);
     if (!g_req_dead_veh) armed.store(false);
     return g_req_dead_veh != nullptr;
+}
+
+// Once per process; both pops checked from their entry to the store after the read (the call's rel32 skipped).
+bool arm_alloc_veh() noexcept {
+    static std::atomic<bool> armed{false};
+    if (armed.load()) return true;
+    if (!bytes_match(kAllocPop1, kAllocPop1Bytes) || !bytes_match(kAllocTail1, kAllocTail1Bytes) ||
+        !bytes_match(kAllocEntry2, kAllocPop2Bytes) || !bytes_match(kAllocTail2, kAllocTail2Bytes))
+        return false;
+    if (armed.exchange(true)) return true;
+    g_alloc_veh = AddVectoredExceptionHandler(1, alloc_veh);
+    if (!g_alloc_veh) armed.store(false);
+    return g_alloc_veh != nullptr;
 }
 
 // A guarded write of null into one list slot (the job's own thread, before the job reads it).
@@ -881,6 +1012,12 @@ DWORD WINAPI install_thread(LPVOID) {
                       g_req_dead_on.load() ? "guarded by a vectored handler (a zeroed object resumes at the function's "
                                              "own skip exe+0x169FA9B; the code is not patched)"
                                            : "OFF (not the expected code)");
+            g_alloc_on = arm_alloc_veh();
+            log::info("GuestS3 guard (Co-op+, 3850): the allocator's free-list pops exe+0x{:X} / 0x{:X} {}", kAllocRead1,
+                      kAllocRead2,
+                      g_alloc_on.load() ? "guarded by a vectored handler (a broken link in a free list: that list is "
+                                          "dropped and the pop takes the empty pool's way; the code is not patched)"
+                                        : "OFF (not the expected code)");
             if (g_diag.load()) {
                 // One owner per entry: with guest_remote_update_guard=1, horse_diag hooks 0x85FBA0.
                 if (!g_update_taken.load()) g_update_on = make_mid(kUpdate, g_h_update, on_update);
@@ -1709,6 +1846,12 @@ DWORD WINAPI host_move_thread(LPVOID) {
               g_req_dead_on.load() ? "guarded by a vectored handler (a zeroed object resumes at the function's own "
                                      "skip exe+0x169FA9B; the host crashed there once, pp76-shop)"
                                    : "OFF (not the expected code)");
+    g_alloc_on = arm_alloc_veh();
+    log::info("HostMoveGuard (Co-op+, host): the allocator's free-list pops exe+0x{:X} / 0x{:X} {}", kAllocRead1,
+              kAllocRead2,
+              g_alloc_on.load() ? "guarded by a vectored handler (a broken link in a free list: that list is dropped "
+                                  "and the pop takes the empty pool's way)"
+                                : "OFF (not the expected code)");
     return 0;
 }
 }  // namespace
@@ -1721,7 +1864,8 @@ void host_move_guard_start() {
 uint64_t host_move_guard_skips() noexcept {
     return c_move_null.load(std::memory_order_relaxed) + c_comp_null.load(std::memory_order_relaxed) +
            c_mesh_null.load(std::memory_order_relaxed) + c_mesh_invalid.load(std::memory_order_relaxed) +
-           c_req_dead.load(std::memory_order_relaxed) + c_mesh_grow.load(std::memory_order_relaxed);
+           c_req_dead.load(std::memory_order_relaxed) + c_mesh_grow.load(std::memory_order_relaxed) +
+           c_alloc_drop.load(std::memory_order_relaxed);
 }
 
 void guest_s3_start(bool diag, bool crash_dump, bool update_guard, bool actor_diag, bool update_site_taken) {
@@ -1746,7 +1890,16 @@ void guest_s3_tick() noexcept {
                   "0x{:X}; {} runs checked)", bad, bad == 1 ? "y" : "ies", c_mesh_last_bad.load(), c_mesh_runs.load());
         s_invalid_logged = bad;
     }
-    static uint64_t s_req_logged = 0, s_grow_logged = 0;
+    static uint64_t s_req_logged = 0, s_grow_logged = 0, s_alloc_logged = 0;
+    if (const uint64_t ad = c_alloc_drop.load(std::memory_order_relaxed); ad != s_alloc_logged) {
+        // A warning: the game wrote into freed memory (the guard only keeps the game running; cs168c crashed here).
+        log::warn("GuestS3 guard: the allocator met {} broken free list{} so far (the last at exe+0x{:X}, its head "
+                  "0x{:X}): dropped, the game went on (at most {}, then a crash as before; past it {}); something had "
+                  "written into freed memory, so this session's game state is suspect",
+                  ad, ad == 1 ? "" : "s", c_alloc_last_site.load(), c_alloc_last_head.load(), kAllocMaxDrops,
+                  c_alloc_over.load());
+        s_alloc_logged = ad;
+    }
     if (const uint64_t gb = c_mesh_grow.load(std::memory_order_relaxed); gb != s_grow_logged) {
         log::info("GuestS3 guard: the mesh list's grow met {} bad entr{} so far (nulled at exe+0x{:X}; the game crashed "
                   "there before 2026-12-02)", gb, gb == 1 ? "y" : "ies", kMeshGrow.rva);
@@ -1773,13 +1926,14 @@ std::string guest_s3_describe() {
     if (!g_started.load()) return {};
     return std::format(" | GuestS3 diag {} guard {} crash {} | local 0x{:08X} | null actions {} (remote {}) | guard "
                        "skips {} keys {} recovered {} stuck {} | 2723 vf188 false {} | dumps {} | move null skips {} | component "
-                       "null skips {} | mesh list null skips {} | mesh list check runs {} bad nulled {} nulls at the job's start {} / {} | released request skips {} | mesh grow bad entries {}",
+                       "null skips {} | mesh list null skips {} | mesh list check runs {} bad nulled {} nulls at the job's start {} / {} | released request skips {} | mesh grow bad entries {} | "
+                       "broken free lists {}{}",
                        g_diag.load() ? "on" : "off", g_guard.load() ? (g_null_on.load() ? "ON" : "OFF") : "off",
                        g_crash_on.load() ? "on" : "off", local(), c_null.load(), c_null_remote.load(), c_skips.load(),
                        g_guard_tab.size(), c_recovered.load(), c_stuck.load(), c_spawn_al0.load(), c_dumps.load(), c_move_null.load(),
                        c_comp_null.load(), c_mesh_null.load(), c_mesh_runs.load(), c_mesh_invalid.load(),
                        c_mesh_start_null[0].load(), c_mesh_start_null[1].load(), c_req_dead.load(),
-                       c_mesh_grow.load());
+                       c_mesh_grow.load(), c_alloc_drop.load(), g_alloc_on.load() ? "" : " (guard OFF)");
 }
 
 void guest_s3_on_host_packet(uint16_t opcode, std::span<const uint8_t> payload, uint64_t epoch) noexcept {
