@@ -36,8 +36,9 @@ and the co-op features below.
   health scales with a guest (configurable). No friendly fire.
 - **Items for each of you:** each player can take each plant, ore vein, chest and body's loot once ("each their own").
   A chest your friend opened keeps your share for you, pinned on your map.
-- **Your own story:** each of you keeps and plays your own quests in the shared world. Optional: shared quest credit
-  (a step you are both on counts for both) and story scenes that wait for both of you.
+- **Your own story:** each of you keeps and plays your own quests in the shared world. On by default (both can be
+  switched off in the settings): shared quest credit (a step you are both on counts for both) and story scenes that
+  wait for both of you.
 - **Mounts:** each sees the other ride (own horse, a borrowed or wild one, Blackstar).
 - **Revive each other:** the game's own revives, plus 30 seconds in which your friend can get you up where you fell
   by holding Interact by you. At a boss you can wait for your friend.
@@ -54,7 +55,7 @@ and the co-op features below.
 - **Controller support** throughout. **One-click** install, uninstall, vanilla mode and a diagnose report.
 
 ### Requirements
-- Crimson Desert on Steam, game version 1.0.0.3840. Both players need the **same Co-op+ zip**.
+- Crimson Desert on Steam, game version 1.0.0.3850. Both players need the **same Co-op+ zip**.
 - Steam friends, with the Steam overlay on (or Radmin VPN / a LAN for Direct Play).
 - Ultimate ASI Loader is included (ThirteenAG, MIT). Nothing else to install.
 
