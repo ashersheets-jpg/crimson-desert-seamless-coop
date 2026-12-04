@@ -129,7 +129,7 @@ Steam join/invite/leave and room code, friends-only vs invite-only, join/leave n
 - [x] **T20 — World-state persistence rules.** Define and implement what happens to world state changed during co-op (cleared camps, killed bosses, gathered nodes, opened doors) for host and guest. Document the rules in the README. *Done when:* the rules are written and a test confirms host and guest outcomes.
 - [x] **T21 — Fix: empty arm-wrestling table.** The pub table has no NPCs when the stand-in is connected from the start. Find and fix the cause. *Done when:* arm wrestling works regardless of connection timing. (The empty table was the two-worlds design's; in the shared world both games list the same 15 people there (cs33a) and the host's match works. Left, as B14: the joined player's own match. DONE 2026-11-22 with B14: cs103, both players' matches at the table, every path.)
 - [~] **T22 — World event sync.** Sieges, faction events and other dynamic events that start in the host's world are visible and participatable for the guest. *Done when:* at least the most common event types are verified.
-- [ ] **T23 — Object interaction sync.** Doors, gates, levers, movable and thrown objects, and destructibles look consistent to both players. *Done when:* each is tested with both players nearby.
+- [~] **T23 — Object interaction sync.** Doors, gates, levers, movable and thrown objects, and destructibles look consistent to both players. *Done when:* each is tested with both players nearby.
   (2026-11-21: in the shared world the objects are the host server's, one copy for both. Known bug from the native
   base's S43 (2976): a scene level the JOINED player's game loads first is never marked ready on the server (only the
   field owner's load does that, and the owner's later load is dropped), so its doors answer "not ready" to BOTH
@@ -167,7 +167,15 @@ Steam join/invite/leave and room code, friends-only vs invite-only, join/leave n
   45 by the host on objects with NO server key (0x0) and only 2 on server objects (0xB..., owner 0x90100000): most
   breakables (fences, crates) are likely each game's own, so one player's break may not show for the other. One PC
   cannot point both cameras at one fence: the testers' question 5 in questions-next-batch.txt. Levers and gates:
-  none found near the test spots yet.)
+  none found near the test spots yet. cs165 (the host killed the dock's bandits by cheat first, then the joined
+  player swept 24 swings at the dock farm): 16 vandalism crimes on SERVER objects this time (record type 7, owner
+  0x90100000: the fish-drying racks by the fishermen's shed), and NOT CONSISTENT: on the joined player's game 4 of
+  them fell 1.4 m (543.1 -> 541.7; its shots: fish and planks on the ground), on the host's game the same keys stayed
+  at 543.1 (its shot: the rack whole, fish hanging). A break / a knocked-over object is each game's own physics; the
+  server keeps no broken state to share. Decided (small call, 2026-12-03): a cosmetic known issue for now (README /
+  FEATURES); a fix = the server's crime type 1 on key K (the host's AntiGrief sees it) -> break K on the other game,
+  which needs the client's break entry found (RE, after the release items). Same finding for movable / knocked
+  objects (the 4 above moved on one game only). Left: gates / levers (likely the doors' server Req -> Ack path).)
 - [x] **T24 — Communication.** Add in-session text chat and ping types (danger, loot, go here) with game-styled display. *Done when:* usable on keyboard and controller.
 - [~] **T25 — Mount edge cases.** Mount summon, despawn, death, mount swapping, and flying-mount landing all stay in sync. Two players on one mount only if feasible. *Done when:* each case is tested. (2026-11-22 cs99: a horse killed under its rider cannot be scripted: the game ignores KillCheatReq on a player's mount (two minutes later both games still showed the joined player riding it). That case goes to the hands-on list: a real death by enemies or a fall.) (2026-11-24, Borque's two-PC session: the
   HOST held the joined player's own horse still on every frame (horse_diag's crude 2976 containment test for user 2's

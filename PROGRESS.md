@@ -13506,3 +13506,20 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   inventory?" -> replied tagging them (msg 1578196675946877029): the same as solo, I on the keyboard (cs104b opened
   the joined player's inventory with I); if nothing opens, the build and both report zips in #bug-reports; the newest
   build adc8a614 is in #download-here. DMs (Perc 30, Noah) left unopened.
+- 18:56 cs165 started (build/native/cs165.sh, package fa53f1ae; T23 destructibles): the checklist's vandalism crimes
+  (type 1, 0x0 keys) come from the dock farm's wattle fences next to the bandits (pp81-farfight: 9). The HOST kills
+  the dock's bandits first (killnear 40 x18, as cs135a), the joined player then stands at the dock spot, 8 shots
+  around (45 degrees apart = move:300), 3 swings at each of 8 headings, 8 shots around again; the host (4.5 m away)
+  8 shots around after. Crime lines say whether something broke; the shots whether the host's game shows it.
+- 19:05 cs165 (SAVES OK, 5/5, both alive; the host's 18 killnears cleared the dock): BREAKS ARE NOT SHARED. The
+  joined player's sweep (it lunged to the fishermen's shed) booked 16 vandalism crimes (type 1) on SERVER keys
+  (0xB01006A5 / A8 / AB / AD / B0 / 6D7 / 70E / 70F / 760 / 770 / 786-789 / 78B / 78C, owner 0x90100000) plus a
+  murder (a fisherman, type 5/6) and a type 4 kill. Lists (15 m around the dock spot): the joined player's game had
+  17 type-7 objects before and after, 4 MOVED 1.4 m down (0xB01006A7 / A9 / AC / AE, the pair partners of crime keys
+  A8 / AB / AD: 543.1 -> 541.7); the host's game listed the same keys at 543.1 after ("AFTER, apart on the two games"
+  1.4 m each). Shots: ga4 / ga5 (joined player): fish and planks on the ground by the drying table; ha0 (host): the
+  rack whole, fish hanging along the fence. The host's 8 turns did not turn its camera (all 8 shots the same front
+  view of the host; it faced its camera after the cheat kills: a quest update?). Small call: a cosmetic known issue
+  (README-shared-world.txt, FEATURES.md); a fix needs the client's break entry (RE), after the release items.
+  The host's before-list was empty (0 within 15 m at 19:03:37): the joined player's game spawned the dock's objects
+  (on-demand owner = the joined player), the host listed 19 after (the same keys + 2).

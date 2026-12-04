@@ -237,6 +237,9 @@ KNOWN ISSUES (shared world playtest)
   not fixed yet.
 - The host's armour dye does not show on the joined player's screen yet.
 - A tree the joined player cuts down can show twice for the host.
+- Things one player breaks or knocks over (a fish-drying rack, a fence, a crate) stay
+  whole for the other player until the area reloads: each game breaks its own copy
+  (cosmetic; the people, enemies, loot and doors are shared).
 - Taming a wild horse as the joined player can fail at its last step: the joined
   player is freed a few seconds later, but the horse is most likely not tamed. This
   build has a new fix for it (the one in 614591d0 did not take effect), not yet tested
