@@ -87,6 +87,53 @@ uintptr_t info_of(uint32_t key) {
     return info;
 }
 
+// Co-op+ 2026-12-04 (pp82-newsave; cs150k, cs157a before it): the setter runs the info component's own alpha update
+// (vtable slot 79, exe 0x74DF70 on 3850) after it writes the mask, and that follows the NPC's render objects. On NPCs
+// a scene of user 2's had made ~0.1 s before, some were not made yet and the game faulted inside it (0xBE52CE reading
+// 0: [[[[actor+0x68]+0x40]+0xE8]+0x88]+0x130 == 0; cs150k also 0x655EF0's callee reading 0x108: [[actor+0x68]+0x30]
+// +0x470 == 0) with the hide bit already written. set_bit's __try caught it, but the fault leaves the game's function
+// in the middle (it holds a guard taken at 0x74E00C). Each pointer the update follows for the NPC's kind ([[actor+0x88]
+// +1]: 1 and 3..9 the render path, 7 the other) is checked first; an NPC not ready is tried again on the next pass.
+// 0 = ready, else the first link found missing (for the log).
+int alpha_unready(uintptr_t info) {
+    uintptr_t actor = 0, kind_p = 0, comps = 0, guard = 0;
+    uint8_t kind = 0;
+    if (!rd(info + 8, actor) || !actor) return 1;
+    if (!rd(actor + 0x88, kind_p) || !kind_p || !rd(kind_p + 1, kind)) return 2;
+    if (!rd(actor + 0x68, comps) || !comps) return 3;
+    if (!rd(comps + 0x1A8, guard) || !guard) return 4;  // 0x74DFD2, when the mask crosses 0x80
+    if (kind == 7) {
+        uintptr_t x = 0, a = 0, b = 0;
+        if (!rd(comps + 0x30, x) || !x) return 5;
+        if (!rd(x + 0x470, a) || !a) return 6;
+        if (!rd(x + 0x480, b) || !b) return 7;
+        return 0;
+    }
+    if (kind != 1 && (kind < 3 || kind > 9)) return 0;  // the update follows nothing of this kind
+    uintptr_t r = 0, e0 = 0, e8 = 0, p88 = 0, p130 = 0, h = 0, o = 0, f0 = 0;
+    if (!rd(comps + 0x40, r) || !r) return 8;
+    if (!rd(r + 0xE0, e0) || !e0) return 9;  // 0x74E055, when the mask crosses 0x80
+    if (!rd(r + 0xE8, e8) || !e8) return 10;
+    if (!rd(e8 + 0x88, p88) || !p88) return 11;
+    if (!rd(p88 + 0x130, p130) || !p130) return 12;  // pp82-newsave's fault
+    if (!rd(p130, h) || !h || !rd(h + 8, o) || !o) return 13;  // 0xBE52D1: [0x118] when it is 0
+    if (!rd(o + 0xF0, f0)) return 14;
+    return 0;
+}
+std::atomic<uint64_t> c_unready{0};
+std::atomic<uint32_t> g_unready_lines{0};
+
+// Ready for the setter? Not ready: counted, the first 8 said.
+bool setter_ready(uintptr_t info, uint32_t key, bool on) {
+    const int why = alpha_unready(info);
+    if (!why) return true;
+    c_unready.fetch_add(1, std::memory_order_relaxed);
+    if (g_unready_lines.fetch_add(1, std::memory_order_relaxed) < 8)
+        log::info("StoryDouble: NPC 0x{:08X} not ready to be {} yet (its render objects are not all made: link {} missing); "
+                  "tried again in 2 s", key, on ? "hidden" : "shown again", why);
+    return false;
+}
+
 bool set_bit(uintptr_t info, bool on) {
     __try {
         g_setter(info, kOwnBit, on ? 1 : 0, 0.0f, 0);
@@ -144,6 +191,10 @@ void host_pass(uint64_t tick, std::unordered_map<uint32_t, uint32_t>& hidden, st
             continue;
         }
         const uintptr_t info = g_mode == 2 ? info_of(it->first) : 0;
+        if (info && !setter_ready(info, it->first, false)) {
+            ++it;
+            continue;
+        }
         const bool ok = info && set_bit(info, false);
         if (ok) c_shown.fetch_add(1, std::memory_order_relaxed);
         if ((info && !ok) || say_npc_line())
@@ -191,7 +242,7 @@ void host_pass(uint64_t tick, std::unordered_map<uint32_t, uint32_t>& hidden, st
             continue;
         }
         const uintptr_t info = info_of(k);
-        if (!info) continue;
+        if (!info || !setter_ready(info, k, true)) continue;
         uint64_t before = 0, after = 0;
         rd(info + kHideOffset, before);
         const bool ok = set_bit(info, true);
@@ -227,6 +278,10 @@ void guest_pass(std::unordered_map<uint32_t, uint32_t>& hidden, std::unordered_s
             continue;
         }
         const uintptr_t info = info_of(it->first);
+        if (info && !setter_ready(info, it->first, false)) {
+            ++it;
+            continue;
+        }
         const bool ok = info && set_bit(info, false);
         if (ok) c_shown.fetch_add(1, std::memory_order_relaxed);
         if ((info && !ok) || say_npc_line())
@@ -247,7 +302,7 @@ void guest_pass(std::unordered_map<uint32_t, uint32_t>& hidden, std::unordered_s
             continue;
         }
         const uintptr_t info = info_of(h);
-        if (!info) continue;
+        if (!info || !setter_ready(info, h, true)) continue;
         uint64_t before = 0, after = 0;
         rd(info + kHideOffset, before);
         const bool ok = set_bit(info, true);
@@ -373,9 +428,10 @@ void story_double_start(uint32_t mode, bool guest) {
 std::string story_double_describe() {
     if (!g_mode) return {};
     std::string s = std::format("StoryDouble ({}): {} | checks {} | doubles seen {} | hidden {} (now {}) | shown again {} | "
-                                "failed {}",
+                                "failed {} | not ready yet {}",
                                 g_guest ? "joined player" : "host", g_mode == 1 ? "probe" : "hide", c_ticks.load(),
-                                c_doubles.load(), c_hidden.load(), g_now_hidden.load(), c_shown.load(), c_failed.load());
+                                c_doubles.load(), c_hidden.load(), g_now_hidden.load(), c_shown.load(), c_failed.load(),
+                                c_unready.load());
     if (g_guest) {
         size_t live = 0, wanted = 0;
         try {
