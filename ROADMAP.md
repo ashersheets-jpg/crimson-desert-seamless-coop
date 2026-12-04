@@ -414,6 +414,12 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   cs156b (the host's simulated pad on a copy of the owner's save): Journal -> Knowledge -> Bosses ("4/77") -> Hernand
   "Mighty Foes 3/16" lists Marni's Excavatron, Reed Devil, Kailok the Hornsplitter, names only, no rematch entry.
   cs156c (chain h): A on two entries, then the Journal's Challenges tab. If no rematch exists, B07 stays on testers.)
+  (2026-12-03/04, cs156d-h and the web: rematches exist (since 1.05): Journal > Knowledge > Memory Fragments > Bosses
+  lists the test save's four (Matthias, Kailok, Reed Devil, Marni's Excavatron), no place shown; the fragment lies at
+  the boss's own arena and is read by holding up the lantern (LB on a pad, Ctrl) there, then Reminisce / Resonate.
+  Our logs: the host's game loads a level 'BossRematch_Her' (hash 0x9E31DC67; also _Dem, _Abyss, _Del) across the
+  Hernand region, at Nas River and in town alike, with no position. Without an arena's spot B07 stays a hands-on /
+  tester item; a tester at a fragment with the lantern up gives the first two-player boss fight.)
 - [-] **B08 — Join mid-fight, boss, cutscene or loading screen.** DROPPED (user 2026-11-07: "Being able to join
   mid-game is not a priority ... people can only join parties from the main menu screen"). Joining is from the title
   screen only (B01's join flow).
