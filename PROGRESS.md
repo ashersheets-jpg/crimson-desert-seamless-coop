@@ -13896,3 +13896,9 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   read Discord's sign-in token was refused by the permission check, rightly: never again; DOM reads only.
 - T35 (static): the friend's Wait may move the host's clock (SetFieldTimeReq 2704, time warp 2662; clock_gate covers
   travel only). Sunday list item 9 (Wait at a campfire / pot: does the other clock jump?), 1177 characters.
+- 16:0x tools/triage-report.py (new, for Sunday's zips): reads a Diagnose zip in memory (nothing extracted; run with
+  python -I), prints the package / game version / settings, each log's build, role and span, crash-log exceptions
+  grouped by address, real faults (zero counters like "FAULTED 0" / "game faults passed on 0" / "0 faulted" left
+  out), ERR kinds, WRN kinds not in tools/known-warnings.txt, the last line of every summary kind, and --grep REGEX
+  matches. Tried on Borque's 4 Dec zip and on cs169c's logs zipped (19 summaries, AntiGrief / Lootr / QuestRoute among
+  them; 0 false faults). ROADMAP B04: the checklist part of knowledge done (pp80-pp84 with KnowledgeGrant ON).

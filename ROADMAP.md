@@ -370,7 +370,9 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   0xA0100001 learned 0x0F9A level 1 -> user 2 0xA0100066: GRANTED", and the friend's own learn echoed back "-> the
   host: already had it" (never twice), faults 0. No toast on either screen for this key. The layer never wrote
   knowledge_grant=1 before (built 11-16, off since): on for the host from d0f8144 (knowledge_on.py, a layer test).
-  Left: the full checklist on that build and a tester's real learn.)
+  Left: the full checklist on that build and a tester's real learn.) (2026-12-04: the checklist part is done:
+  pp80-pp84 all ran with "KnowledgeGrant ON (knowledge_grant=1, host)", all clean; 2f9dfe01 carries it. Left: a
+  tester's real learn (their zips show the GRANTED lines).)
 - [~] **B05 — Other mounts and vehicles** (bears, wolves, raptors...; wagon, skiff, mech) seen and ridden.
   (2026-11-15/16: Blackstar works both ways in the shared world -- the guest calls and flies it and the host sees
   it (cs18i); the host calls and flies it and the guest's game loads it and seats the host on it (cs32e/f, by log).
