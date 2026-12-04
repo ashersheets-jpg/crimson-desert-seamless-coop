@@ -29,7 +29,7 @@ SUNDAY = (
                             r'|on \|.*(protected NPCs [1-9]|dropped [1-9]))'),
     (9, 'Wait moves the clock', r'^Session2 clock push \[[^\]]*\] T2|^ClockProbe\b|SetFieldTime|TimeWrap'),
     # not on the list, but never seen on two games yet (B07): a boss met in normal play
-    (10, 'a boss fight (B07, not on the list)', r'^Boss: (enemy|stage|dropping)'),
+    (10, 'a boss fight (B07)', r'^Boss: (enemy|stage|dropping)'),
 )
 SUNDAY_RE = tuple((n, label, re.compile(rx) if rx else None) for n, label, rx in SUNDAY)
 # A feature's start-up line ("LevelStateShare ON (level_state_share=1): ...", "Session2 clock push ON (...)") says
