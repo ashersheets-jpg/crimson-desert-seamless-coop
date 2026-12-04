@@ -13644,3 +13644,19 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   72, hidden 72, failed 0, not ready yet 0; joined player 70 / 70, failed 0; no first-chance exception (pp82's two
   fails gone). RebootRequired / RebootPending no (06:13). CHANGELOG: this build's section (the pp83 result; it only
   adds the entry, so the new package gets static + the smoke steps, fresh and solostart, then the post).
+- 06:2x package ce1c540d (= c0b6e5b6's code + the CHANGELOG entry; native and layer tests pass). pp83b = static fresh solostart on it (smoke), output build/native/chain_1204c.out. No shell until it ends.
+- 06:3x Discord (JS read only, during pp83b): Crusader (#bug-reports 08:59Z) will send the Diagnose zips when the
+  friend can get on later; nothing to answer. Borque (#play-testing-feedback 10:49Z) asks which mod file sets the
+  Steam app id, to point it at Spacewar (480) like other co-op mods do; their setup started from a Steam family copy.
+  Not answered: switching the app id is a way around owning the game, a touchy topic for the owner (status doc).
+  #general: nothing since PapiHongo's 01:05Z (still flagged to the owner).
+- SLIP: one no-op shell call (`echo`) at ~06:2x-06:3x, while pp83b's games ran (solostart most likely); nothing
+  touched. Read that step's timing with it in mind. The rule stands: no shell at all while a game runs.
+- 06:32 pp83b DONE on ce1c540d (build/native/chain_1204c.out): static 12/0, fresh 61/0, solostart 67/0 = 140 / 0;
+  SAVES OK and 5/5 on both game steps.
+- 06:33 POSTED 0.1.0-alpha+ce1c540d (game 1.0.0.3850) in #download-here (message 1578373719439581227, both zips;
+  downloaded back from Discord: sha256 = dist's, 63f569b2... / ad353b2f...; Brycecco + Arcticwolf tagged; text
+  docs/release/shared-world-playtest/download-ce1c540d.txt, 1878 characters: the StoryDouble fix, the prologue tag,
+  Diagnose's numbered ids, the inventory note, knocked pieces as known, the levers / gates question). Discord read
+  first (06:3x). Same method as before (the loopback staging page, window.name cleared after, the server stopped).
+  CHANGELOG: the posted section. The 610f6871 drafts removed (their text is in CHANGELOG and download-ce1c540d.txt).

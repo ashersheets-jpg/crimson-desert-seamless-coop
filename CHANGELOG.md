@@ -5,8 +5,9 @@
 One world for both players, on the native shared-world base. Tested with two copies of the game on one PC unless a
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
-This build (posted 2026-12-04), for game 1.0.0.3850 (checklist pp83 on c0b6e5b6, the same code: all 32 steps, 1865
-checks passed, no failures; this package, which only adds this entry: static + smoke steps; one PC):
+Posted 2026-12-04 06:33 as 0.1.0-alpha+ce1c540d, for game 1.0.0.3850 (checklist pp83 on c0b6e5b6, the same code: all
+32 steps, 1865 checks passed, no failures; this package, which only adds this entry: pp83b static + smoke, 140 / 0;
+one PC):
 - **Story scenes: hiding a story person's double no longer trips over people the scene has just made** (native
   StoryDouble): the game's hide call also updates the person's fade, and on people made a moment before, their
   render pieces were not all there yet; the game's code faulted inside (caught, the game ran on: pp82-newsave, 3
