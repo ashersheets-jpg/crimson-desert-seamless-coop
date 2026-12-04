@@ -198,17 +198,19 @@ expect 2002 10000
             switch (v->opcode) {
                 case 2319: link.push(troc::make(2840, -1, Bytes(16, 0x11))); break;
                 case 2490: link.push(troc::make(2716, -1, Bytes{})); break;
-                case 2910: {
+                case gsw::kOpSaveToFileCurrentPlayerReq: {  // 2910 on 2976
                     const auto req = gsw::parse_save_req(v->payload);
                     final_req_ok = req && req->slot == 100 && req->name == u"Co-op" && v->slot == 0;
                     final_at_ms = now_ms();
                     if (fail_final) {
                         // The server refused it (e.g. CanSave 0x186F000): a 3016 with ok 0, and nothing exported.
-                        link.push(troc::make(3016, -1, Bytes{0x01, 0x02, 0x10, 0xA0, 100, 0, 0, 0, 0, 1, 0x08, 0x76, 0xCF, 0x06}));
+                        link.push(troc::make(gsw::kOpSaveToFileCurrentPlayerAck, -1,
+                                             Bytes{0x01, 0x02, 0x10, 0xA0, 100, 0, 0, 0, 0, 1, 0x08, 0x76, 0xCF, 0x06}));
                         break;
                     }
                     // The server saved user 2: its 3016 (ok), then the export as SAVE_RESULT gen1 + chunks.
-                    link.push(troc::make(3016, -1, Bytes{0x01, 0x02, 0x10, 0xA0, 100, 0, 0, 0, 1, 1, 0, 0, 0, 0}));
+                    link.push(troc::make(gsw::kOpSaveToFileCurrentPlayerAck, -1,  // 3016 on 2976
+                                         Bytes{0x01, 0x02, 0x10, 0xA0, 100, 0, 0, 0, 1, 1, 0, 0, 0, 0}));
                     result_xfer = 500;
                     const gsw::Result r{result_xfer, 1, 101, static_cast<uint8_t>(gsw::Reason::Final), 1791770400ull,
                                         gsw::files_of(down_lobby, down_save),
@@ -240,18 +242,21 @@ expect 2002 10000
     const auto at = [&](const std::string& what) {
         return static_cast<size_t>(std::find(order.begin(), order.end(), what) - order.begin());
     };
+    // The save requests by name (2976: SaveToFileCurrentPlayerReq 2910, SaveAutoReq 3037).
+    const std::string save_req = std::to_string(gsw::kOpSaveToFileCurrentPlayerReq);
+    const std::string auto_req = std::to_string(gsw::kOpSaveAutoReq);
     CHECK(at("offer") == 0 && at("upload complete") < at("2319"));
-    CHECK(final_req_ok && at("3037") == order.size());  // the final save is a 2910 (slot 100, 'Co-op'), never a 3037
+    CHECK(final_req_ok && at(auto_req) == order.size());  // the final save is a SaveToFileCurrentPlayerReq, never a SaveAutoReq
     if (fail_final) {
-        // No result: the goodbye went as soon as the failed 3016 arrived, not after 15 s.
-        CHECK(at("2490") < at("2910") && at("2910") < at("2001") && at("2001") < order.size());
+        // No result: the goodbye went as soon as the failed SaveToFileCurrentPlayerAck arrived, not after 15 s.
+        CHECK(at("2490") < at(save_req) && at(save_req) < at("2001") && at("2001") < order.size());
         CHECK(!result_ack && bye_at_ms && bye_at_ms - final_at_ms < 5000);
         DeleteFileW(script.c_str());
         remove_tree(in_dir);
         remove_tree(out_dir);
         return;
     }
-    CHECK(at("2490") < at("2910") && at("2910") < at("result ack") && at("result ack") < at("2001") &&
+    CHECK(at("2490") < at(save_req) && at(save_req) < at("result ack") && at("result ack") < at("2001") &&
           at("2001") < order.size());
     CHECK(result_ack && result_ack->xfer == result_xfer && result_ack->result == 0 && result_ack->gen == 1);
     CHECK(read_bytes(out_dir + L"\\gen1\\lobby.save") == down_lobby);

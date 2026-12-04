@@ -19,6 +19,7 @@
 #include "mod/session2/npc_probe_client_logic.h"
 #include "mod/session2/user2_road_logic.h"
 #include "mod/session2/user2_stages_logic.h"
+#include "opmap_2976.h"
 
 using namespace cdmp::session2;
 using road::Call;
@@ -240,7 +241,7 @@ void provenance_reader() {
     // Exclusión con U-e: un descriptor de carretera marcado nunca da Ctl::Assign (OtherDesc) y uno de horario nunca
     // da road Assign (NotMarked).
     u2s::CtlIn ci;
-    ci.opcode = 2043; ci.own_mgr_troc = true; ci.armed = true; ci.desc_npc_schedule = false; ci.type = 3;
+    ci.opcode = u2s::kOp2043; ci.own_mgr_troc = true; ci.armed = true; ci.desc_npc_schedule = false; ci.type = 3;
     ci.eax = kHostUser; ci.field_owner = kHostUser; ci.host_field = true; ci.key2 = kKey2;
     CHECK(u2s::ctl_verdict(ci) == u2s::Ctl::OtherDesc);
     road::Prov ps;
@@ -771,16 +772,25 @@ void stops_and_checks() {
     CHECK(road::check_2005(true, kKey2, kKey2, true, 1) == Check2005::Ok);
     CHECK(road::check_2005(true, 0, 0, false, 1) == Check2005::BadController);
     // Doble control: sólo las Req que envía el controlador (S34: el no controlador no envió ninguna para 3/5/6).
-    for (const uint16_t op : std::initializer_list<uint16_t>{2223, 2734, 2291, 2405, 2828}) CHECK(road::controller_only_req(op));
-    CHECK(!road::controller_only_req(2556) && !road::controller_only_req(2550) && !road::controller_only_req(2005));
+    // 2976: StartActionReq 2223, ChangeAIStateReq 2734, StartAIFunctionReq 2291, UpdateAIDestinationReq 2405,
+    // RotateActorReq 2828; MoveActorReq 2556. The three AI Reqs have no kOp constant (and so no opmap_2976.h entry):
+    // their 3840 numbers (build/port3840/troc_3732_3840.csv).
+    using cdmp::tests::renumber_2976;
+    constexpr uint16_t kChangeAIStateReq = 2282, kStartAIFunctionReq = 2930, kUpdateAIDestinationReq = 3043;
+    for (const uint16_t op : std::initializer_list<uint16_t>{renumber_2976(2223), kChangeAIStateReq, kStartAIFunctionReq,
+                                                             kUpdateAIDestinationReq, renumber_2976(2828)}) {
+        CHECK(road::controller_only_req(op));
+    }
+    CHECK(!road::controller_only_req(renumber_2976(2556)) && !road::controller_only_req(road::kOpAutoSpawnRoad) &&
+          !road::controller_only_req(2005));
     for (size_t s = 0; s < static_cast<size_t>(road::Stop::Count); ++s) {
         CHECK(std::strcmp(road::stop_name(static_cast<road::Stop>(s)), "?") != 0);
     }
     // Posición de las Req del invitado: ¿se mueve?
     size_t off = 0;
-    CHECK(road::req_position_offset(2223, off) && off == 0x8E);
-    CHECK(road::req_position_offset(2556, off) && off == 4);
-    CHECK(!road::req_position_offset(2734, off));
+    CHECK(road::req_position_offset(renumber_2976(2223), off) && off == 0x8E);  // StartActionReq
+    CHECK(road::req_position_offset(renumber_2976(2556), off) && off == 4);     // MoveActorReq
+    CHECK(!road::req_position_offset(kChangeAIStateReq, off));
     road::Rec c;
     road::reset_rec(c);
     road::note_position(c, 100.f, 200.f);

@@ -42,6 +42,15 @@ const ofo::WriterRow* row_of(uint32_t ret) {
     return i >= 0 ? &ofo::kWriters[static_cast<size_t>(i)] : nullptr;
 }
 
+// A message's number by its NAME in the generated writer table (each port renumbers the opcodes by name, the names
+// stay); 0 when no writer has that name. The checks below name the §3.4 messages (2976 numbers in comments).
+uint16_t op_named(const char* name) {
+    for (const ofo::WriterRow& w : ofo::kWriters) {
+        if (std::strcmp(w.name, name) == 0) return w.opcode;
+    }
+    return 0;
+}
+
 // ---------------------------------------------------------------- the option
 
 void test_parse_mode() {
@@ -95,19 +104,29 @@ void test_table() {
     }
     CHECK(by_control == (std::set<uint16_t>{2647, 2224, 2926, 2807, 2228, 2465, 2185}));
     CHECK(row_of(kRet2661) && row_of(kRet2661)->finders == ofo::kByToTarget);
-    // The writers of §3.4, by their return address.
+    // The writers of §3.4, by their return address (the 2976 number in the constant's name).
     struct Known {
         uint32_t ret, writer;
-        uint16_t op;
+        const char* name;
     };
-    const Known known[] = {{kRet2661, 0x2A4DEF0, 2661}, {kRet2810, 0x2A4E4C0, 2810}, {kRet2322, 0x2999D80, 2322},
-                           {kRet2195, 0x2A52BC0, 2195}, {kRet2126, 0x2A53EB0, 2126}, {kRet2264, 0x2A56BC0, 2264},
-                           {kRet2203, 0x2A42DF0, 2203}, {0x2A530BE, 0x2A53060, 2130}, {0x2A54D37, 0x2A54CD0, 2958},
-                           {0x2A4EE94, 0x2A4EE30, 2797}, {0x2A55F04, 0x2A55EA0, 2224}, {0x2A4242E, 0x2A423D0, 2165}};
+    const Known known[] = {{kRet2661, 0x2A4DEF0, "PrepareSequencerAck"},
+                           {kRet2810, 0x2A4E4C0, "DeleteSequencerAck"},
+                           {kRet2322, 0x2999D80, "PlayAllPreLoadSequencerAck"},
+                           {kRet2195, 0x2A52BC0, "CreateFactionSpawnStageAck"},
+                           {kRet2126, 0x2A53EB0, "DeleteNPCScheduleStageAck"},
+                           {kRet2264, 0x2A56BC0, "UpdateStageStateAck"},
+                           {kRet2203, 0x2A42DF0, "UpdateMissionUIStateListAck"},
+                           {0x2A530BE, 0x2A53060, "DeleteFactionSpawnStageAck"},       // 2130
+                           {0x2A54D37, 0x2A54CD0, "ChangeNPCScheduleMiseensceneAck"},  // 2958
+                           {0x2A4EE94, 0x2A4EE30, "SequencerSealActorNodeIdAck"},      // 2797
+                           {0x2A55F04, 0x2A55EA0, "StageBranchStateFailAck"},          // 2224
+                           {0x2A4242E, 0x2A423D0, "AddStageRandomRateAck"}};           // 2165
     for (const Known& k : known) {
         const ofo::WriterRow* r = row_of(k.ret);
-        CHECK(r && r->writer == k.writer && r->opcode == k.op);
-        if (!r || r->writer != k.writer || r->opcode != k.op) std::printf("  ret 0x%X\n", k.ret);
+        const bool ok = r && r->writer == k.writer && std::strcmp(r->name, k.name) == 0 && r->opcode != 0 &&
+                        r->opcode == op_named(k.name);
+        CHECK(ok);
+        if (!ok) std::printf("  ret 0x%X\n", k.ret);
     }
     // Not a return address: the writer's entry, one byte off, zero, past the end.
     CHECK(ofo::writer_index(0x2A4DEF0) < 0);
@@ -115,14 +134,35 @@ void test_table() {
     CHECK(ofo::writer_index(0) < 0 && ofo::writer_index(0xFFFFFFFF) < 0);
     CHECK(ofo::writer_index(ofo::kWriters[0].ret) == 0);
     CHECK(ofo::writer_index(ofo::kWriters[ofo::kWriterCount - 1].ret) == static_cast<int>(ofo::kWriterCount - 1));
-    // Every listed and doubtful opcode of §3.4 has a writer in the table.
-    const uint16_t wanted[] = {2661, 2810, 2322, 2797, 2224, 2226, 2140, 2675, 2222, 2918, 2416, 2126, 2958,
-                               2909, 2499, 2127, 2839, 2195, 2130, 2264, 2165, 2724};
-    for (const uint16_t op : wanted) {
-        bool found = false;
-        for (const ofo::WriterRow& w : ofo::kWriters) found = found || w.opcode == op;
+    // Every listed and doubtful message of §3.4 has a writer in the table (2976 numbers: 2661, 2810, 2322, 2797,
+    // 2224, 2226, 2140, 2675, 2222, 2918, 2416, 2126, 2958, 2909, 2499, 2127, 2839, 2195, 2130, 2264, 2165, 2724).
+    const char* const wanted[] = {"PrepareSequencerAck",
+                                  "DeleteSequencerAck",
+                                  "PlayAllPreLoadSequencerAck",
+                                  "SequencerSealActorNodeIdAck",
+                                  "StageBranchStateFailAck",
+                                  "UpdateStageChartDelayedEventAck",
+                                  "StageBranchStateLoadingAck",
+                                  "DetachFromStageAck",
+                                  "StageGameEventAck",
+                                  "NotifyStageChartSummonFailAck",
+                                  "NotifyStageChartConnectSuccessAck",
+                                  "DeleteNPCScheduleStageAck",
+                                  "ChangeNPCScheduleMiseensceneAck",
+                                  "DeactivateMiseensceneScheduleEvadeObstacleAck",
+                                  "CreateNPCScheduleSceneObjectAck",
+                                  "DestroyNPCScheduleSceneObjectAck",
+                                  "UpdateScheduleNPCAliasFilterStageAck",
+                                  "CreateFactionSpawnStageAck",
+                                  "DeleteFactionSpawnStageAck",
+                                  "UpdateStageStateAck",
+                                  "AddStageRandomRateAck",
+                                  "UpdateStageListAck"};
+    for (const char* name : wanted) {
+        const uint16_t op = op_named(name);
+        const bool found = op != 0 && (ofo::listed(ofo::family_of(op)) || ofo::family_of(op) == Family::Doubtful);
         CHECK(found);
-        if (!found) std::printf("  opcode %u has no writer\n", op);
+        if (!found) std::printf("  %s (%u) has no writer or no family\n", name, op);
     }
 }
 
@@ -131,8 +171,10 @@ void test_families() {
     CHECK(ofo::family_of(3098) == Family::Schedule && ofo::family_of(2136) == Family::Schedule);
     CHECK(ofo::family_of(2585) == Family::Faction && ofo::family_of(2211) == Family::Faction);
     CHECK(ofo::family_of(2386) == Family::Doubtful && ofo::family_of(2915) == Family::Doubtful);
-    CHECK(ofo::family_of(2203) == Family::Excluded && ofo::family_of(2218) == Family::Excluded &&
-          ofo::family_of(2099) == Family::Excluded);
+    // 2976: 2203, 2218, 2099.
+    CHECK(ofo::family_of(op_named("UpdateMissionUIStateListAck")) == Family::Excluded &&
+          ofo::family_of(op_named("AiEventAck")) == Family::Excluded &&
+          ofo::family_of(op_named("UpdateGimmickAck")) == Family::Excluded);
     CHECK(ofo::family_of(2665) == Family::Other && ofo::family_of(2981) == Family::Other);  // ToField / ToNear
     CHECK(ofo::listed(Family::Sequencer) && ofo::listed(Family::Schedule) && ofo::listed(Family::Faction));
     CHECK(!ofo::listed(Family::Doubtful) && !ofo::listed(Family::Excluded) && !ofo::listed(Family::Other));
@@ -141,7 +183,8 @@ void test_families() {
     CHECK(ofo::copied_by_a(3098) && ofo::copied_by_a(2687) && ofo::copied_by_a(2133));
     CHECK(!ofo::copied_by_a(2981) && !ofo::copied_by_a(2335) && !ofo::copied_by_a(2499));
     const auto ops = ofo::compared_opcodes();
-    CHECK(ops.size() >= 22 && ops[0] == 2661 && ops[1] == 2810 && ops[2] == 2322);
+    CHECK(ops.size() >= 22 && ops[0] == op_named("PrepareSequencerAck") && ops[1] == op_named("DeleteSequencerAck") &&
+          ops[2] == op_named("PlayAllPreLoadSequencerAck"));
     CHECK(ops[3] == 3098 && ops[4] == 2687 && ops[5] == 2133);
     CHECK(std::set<uint16_t>(ops.begin(), ops.end()).size() == ops.size());
     for (size_t i = 7; i < ops.size(); ++i) CHECK(ops[i - 1] < ops[i]);
@@ -322,15 +365,15 @@ void test_counters() {
     c.count_control_host(0x1234000);
     const ofo::Snapshot s0 = ofo::snapshot(c);
     CHECK(s0.verdicts[static_cast<size_t>(Verdict::ControlUserHost)] == 6);
-    CHECK(ofo::count_of_opcode(s0.by_writer_control, 2538) == 4);
-    CHECK(ofo::count_of_opcode(s0.by_writer_control, 2564) == 1);
-    CHECK(ofo::count_of_opcode(s0.by_writer, 3097) == 0);
+    CHECK(ofo::count_of_opcode(s0.by_writer_control, op_named("ChangeMoveSessionIDAck")) == 4);
+    CHECK(ofo::count_of_opcode(s0.by_writer_control, op_named("ResetFogDataByCheatAck")) == 1);
+    CHECK(ofo::count_of_opcode(s0.by_writer, op_named("ChangeMoveSessionIDAck")) == 0);
     CHECK(c.unknown_control.rows().size() == 1);
     CHECK(s0.verdicts[static_cast<size_t>(Verdict::HostTarget)] == 27 + 22 + 1 + 23 + 350 + 327 + 5 + 3);
     CHECK(s0.verdicts[static_cast<size_t>(Verdict::ToUser2)] == 1);
-    CHECK(ofo::count_of_opcode(s0.by_writer, 2329) == 27);
-    CHECK(ofo::count_of_opcode(s0.by_writer, 2143) == 22);
-    CHECK(ofo::count_of_opcode(s0.by_writer, 2614) == 1);
+    CHECK(ofo::count_of_opcode(s0.by_writer, op_named("PrepareSequencerAck")) == 27);
+    CHECK(ofo::count_of_opcode(s0.by_writer, op_named("DeleteSequencerAck")) == 22);
+    CHECK(ofo::count_of_opcode(s0.by_writer, op_named("PlayAllPreLoadSequencerAck")) == 1);
     CHECK(ofo::count_of_opcode(s0.by_writer, 2981) == 0);
     const auto fam = ofo::family_totals(s0.by_writer);
     CHECK(fam[static_cast<size_t>(Family::Sequencer)] == 50);
@@ -369,8 +412,8 @@ void test_threads() {
     for (auto& t : ts) t.join();
     const ofo::Snapshot s = ofo::snapshot(c);
     CHECK(s.calls == 40000);
-    CHECK(ofo::count_of_opcode(s.by_writer, 2329) == 20000);
-    CHECK(ofo::count_of_opcode(s.by_writer, 2801) == 20000);
+    CHECK(ofo::count_of_opcode(s.by_writer, op_named("PrepareSequencerAck")) == 20000);
+    CHECK(ofo::count_of_opcode(s.by_writer, op_named("DeleteNPCScheduleStageAck")) == 20000);
     CHECK(c.unknown.rows().size() == 4);
     uint64_t n = 0;
     for (const auto& r : c.unknown.rows()) n += r.second;

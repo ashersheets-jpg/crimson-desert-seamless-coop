@@ -25,6 +25,7 @@
 #include "mod/session2/horse_follow_logic.h"
 #include "mod/session2/reannounce_logic.h"
 #include "mod/session2/ride_filter_logic.h"
+#include "opmap_2976.h"
 
 using namespace cdmp::session2;
 
@@ -47,11 +48,14 @@ std::vector<uint8_t> unhex(const char* s) {
         auto nib = [](char c) { return static_cast<uint8_t>(c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10); };
         v.push_back(static_cast<uint8_t>(nib(s[i]) << 4 | nib(s[i + 1])));
     }
+    cdmp::tests::renumber_2976_packet(v);  // the captures below are 2976's: today's opcode, same bytes
     return v;
 }
 
 // H2 (session 9 host capture, cdmp_packets_20261010-163017.bin): user 2's character 0xA0100423 and its horse
-// 0xB0100425, StartActionAck 2991 as the host's client received them (header + 725 bytes).
+// 0xB0100425, StartActionAck 2991 as the host's client received them (header + 725 bytes). 2976 layout, kept as it is:
+// it is the layout ride_filter_logic.h still parses (rfl::kAckSize 725; mount_sync.cpp: "ride_filter keeps its 2976
+// one", the 3663+ 729-byte Ack is read by mount_sync itself). Only the opcode is today's (unhex).
 // t 2535.247 A0 26107D3C A1 00000000 (on foot, the horse as target)
 const char* kFootAck =
     "af0bffd502230410a0000000003c7d10260000ffffffffffff00ffffffffffff00ffffffffffff0000898808bd0000000000000000d7a3703f575700"
@@ -114,13 +118,47 @@ const char* kDismountAck =
     "32430a00000000000000";
 
 // G1 (session 9 guest capture, cdmp_packets_20261010-151331.bin) t 1108.066: the host's enemy 0xB0101A7F, MoveActorAck
-// 2697 as user 2's client received it (header + 235 bytes).
+// 2697 as user 2's client received it (header + 235 bytes, 2976 layout: move_actor_ack_2976 gives today's).
 const char* kEnemyMoveAck =
     "890affeb007f1a10b0981027c627340b441e5583c500000000ab4cfa3e00000000ea525f3f00000000000000000000000000000000000000000000"
     "0000000000000000803f0000803f0000803f0000803f981027c627340b441e5583c500000000ab4cfa3e00000000ea525f3f0000803f0000803f00"
     "00803f909c133e93c096bcf0c175be000000005fd3f1bd00000000ffffffffffffffff0000000000000000000000000000000000000000000000000000"
     "803f0000803f0000803f0000803f00000000000000000000000000000000000000000000000000e0860c00000000000000000000000000000059a68f"
     "3e";
+
+// kEnemyMoveAck in today's layout. MoveActorAck was 235 B on 2976 and is cfl::kMoveAck (239) since 3460, its MoveData
+// reordered (docs/research/port-3460.md; cfl::make_move_ack names each field's 2976 offset): Path first, then the
+// transform, rotation, position, u32, timestamp, a NEW u32 and the two u8; the Ack's own u8 and three f32 follow.
+// Every 2976 byte keeps its value; the new u32 is 0 (not in the capture). Layout: 3460 to 3850.
+std::vector<uint8_t> move_actor_ack_2976(const std::vector<uint8_t>& raw) {
+    constexpr size_t kMoveAck2976 = 235;
+    if (raw.size() != cfl::kHeader + kMoveAck2976) return raw;
+    std::vector<uint8_t> out(cfl::kPacketSize, 0);
+    out[0] = static_cast<uint8_t>(cfl::kOpMoveActorAck & 0xFF);
+    out[1] = static_cast<uint8_t>(cfl::kOpMoveActorAck >> 8);
+    out[2] = raw[2];
+    out[3] = static_cast<uint8_t>(cfl::kMoveAck & 0xFF);
+    out[4] = static_cast<uint8_t>(cfl::kMoveAck >> 8);
+    struct Field {
+        size_t from, to, size;  // payload offsets: 2976, today
+    };
+    constexpr Field kFields[] = {
+        {0x00, 0x00, 4},              // actor key
+        {0x4C, 0x04, 0x88},           // Path: local transform, velocity, vec3, parent u64, world transform, 2 vec3
+        {0x24, 0x8C, 0x28},           // transform
+        {0x10, 0xB4, 16},             // rotation
+        {0x04, 0xC4, 12},             // position
+        {0x20, 0xD0, 4},              // u32
+        {0xD5, cfl::kMoveTs, 8},      // timestamp
+        {0xD4, 0xE0, 1},              // u8
+        {0xDD, 0xE1, 1},              // u8 (MoveData's end: 2976 0xDE, today 0xE2)
+        {0xDE, 0xE2, 13},             // the Ack's u8 and three f32 (the last one the speed)
+    };
+    for (const Field& f : kFields) {
+        std::memcpy(out.data() + cfl::kHeader + f.to, raw.data() + cfl::kHeader + f.from, f.size);
+    }
+    return out;
+}
 
 constexpr uint32_t kGuestChar = 0xA0100423, kGuestHorse = 0xB0100425, kHostChar = 0xA0100001;
 constexpr size_t kH = rfl::kHeader;
@@ -405,7 +443,7 @@ void test_combat_read() {
     s = cfl::read_out(cfl::kOpStartActionAck, sa, u2);
     CHECK(s.engage == 0 && s.sample == enemy);
     // The real enemy Move of the guest capture: a sample, no parent.
-    const auto mv = unhex(kEnemyMoveAck);
+    const auto mv = move_actor_ack_2976(unhex(kEnemyMoveAck));
     s = cfl::read_out(cfl::kOpMoveActorAck, std::span<const uint8_t>(mv).subspan(cfl::kHeader), u2);
     CHECK(s.sample == 0xB0101A7F && s.ts == 0x0C86E0 && !s.parent);
     // A character's Move is not followed.
@@ -503,26 +541,28 @@ void test_combat_table_and_decide() {
 }
 
 void test_combat_packet() {
-    // The real enemy Ack rebuilt from its pose, velocity and ts: byte for byte but the angular vec3 (+0x80, 0 here).
-    const auto real = unhex(kEnemyMoveAck);
+    // The real enemy Ack rebuilt from its pose, velocity and ts: byte for byte but the angular vec3 (+0x38, 0 here).
+    // Offsets of today's layout (3460+; 2976 in brackets): position 0xC4 [0x04], rotation 0xB4 [0x10], velocity 0x2C
+    // [0x74], ts cfl::kMoveTs [0xD5], angular 0x38 [0x80], speed 0xEB [0xE7].
+    const auto real = move_actor_ack_2976(unhex(kEnemyMoveAck));
     CHECK(real.size() == cfl::kPacketSize);
     const uint8_t* p = real.data() + cfl::kHeader;
     float pos[3], quat[4], vel[3];
     uint64_t ts = 0;
-    std::memcpy(pos, p + 0x04, 12);
-    std::memcpy(quat, p + 0x10, 16);
-    std::memcpy(vel, p + 0x74, 12);
-    std::memcpy(&ts, p + 0xD5, 8);
+    std::memcpy(pos, p + 0xC4, 12);
+    std::memcpy(quat, p + 0xB4, 16);
+    std::memcpy(vel, p + 0x2C, 12);
+    std::memcpy(&ts, p + cfl::kMoveTs, 8);
     const auto made = cfl::make_move_ack(0xB0101A7F, pos, quat, vel, ts);
     std::vector<uint8_t> mv(made.begin(), made.end());
-    // The speed (+0xE7) is |velocity| (0.2806 in the capture); the last bit of the game's own sqrt may differ.
+    // The speed (+0xEB) is |velocity| (0.2806 in the capture); the last bit of the game's own sqrt may differ.
     float speed_made = 0, speed_real = 0;
-    std::memcpy(&speed_made, mv.data() + cfl::kHeader + 0xE7, 4);
-    std::memcpy(&speed_real, p + 0xE7, 4);
+    std::memcpy(&speed_made, mv.data() + cfl::kHeader + 0xEB, 4);
+    std::memcpy(&speed_real, p + 0xEB, 4);
     CHECK(std::fabs(speed_made - speed_real) < 1e-5f && std::fabs(speed_real - 0.2806f) < 1e-3f);
-    std::memcpy(mv.data() + cfl::kHeader + 0xE7, &speed_real, 4);
-    CHECK(same_except(mv, real, cfl::kHeader + 0x80, cfl::kHeader + 0x8C));
-    for (size_t i = 0x80; i < 0x8C; ++i) CHECK(mv[cfl::kHeader + i] == 0);
+    std::memcpy(mv.data() + cfl::kHeader + 0xEB, &speed_real, 4);
+    CHECK(same_except(mv, real, cfl::kHeader + 0x38, cfl::kHeader + 0x44));
+    for (size_t i = 0x38; i < 0x44; ++i) CHECK(mv[cfl::kHeader + i] == 0);
     // And it reads back as a sample of that enemy with no parent.
     const cfl::Seen s = cfl::read_out(cfl::kOpMoveActorAck, std::span<const uint8_t>(mv).subspan(cfl::kHeader), 1);
     CHECK(s.sample == 0xB0101A7F && s.ts == ts && !s.parent);

@@ -26,6 +26,7 @@
 #include "mod/session2/observer_stage_logic.h"
 #include "mod/session2/p8_probe_logic.h"
 #include "mod/session2/scene_diag_logic.h"
+#include "fixture_2976.h"
 #include "opmap_2976.h"
 
 using namespace cdmp::session2;
@@ -51,7 +52,7 @@ std::vector<uint8_t> unhex(const char* h) {
         return -1;
     };
     for (size_t i = 0; h[i] && h[i + 1]; i += 2) out.push_back(static_cast<uint8_t>(nib(h[i]) << 4 | nib(h[i + 1])));
-    cdmp::tests::renumber_2976_packet(out);  // a capture of 1.0.0.2976: the logic's numbers are 3732's (by name)
+    cdmp::tests::upgrade_2976_packet(out);  // a capture of 1.0.0.2976: today's numbers and 2661 layout (fixture_2976.h)
     return out;
 }
 
@@ -63,6 +64,7 @@ std::vector<uint8_t> load(const char* name) {
         std::printf("FAIL cannot read %s\n", path.c_str());
         ++g_failures;
     }
+    cdmp::tests::renumber_2976_packet(v);  // whole packets of the 2976 capture: today's numbers (by name)
     return v;
 }
 
