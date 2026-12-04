@@ -213,6 +213,7 @@ static void log_gimmicks_near(float radius, std::optional<proto::Vec3> center) {
         uint32_t key;
         uint8_t rec, info;
         proto::Vec3 at;
+        uint32_t ctl;  // actor +0x90: the controlling user (the 2005 record's +0x12; the native's docked_gimmicks)
     };
     std::vector<Row> rows;
     int loaded = 0, announced = 0;
@@ -225,11 +226,14 @@ static void log_gimmicks_near(float radius, std::optional<proto::Vec3> center) {
         const float dx = at->x - me->x, dy = at->y - me->y, dz = at->z - me->z;
         const float d = std::sqrt(dx * dx + dy * dy + dz * dz);
         if (d > radius) continue;
-        Row r{d, key, rec, 0, *at};
+        Row r{d, key, rec, 0, *at, 0};
         if (const auto actor = game::find_actor(key)) {
             if (const auto info = game::read_ptr(*actor + 0x88)) {
                 if (const auto t = game::read<uint8_t>(*info + 1)) r.info = *t;
             }
+            // 2026-12-03 (cs165b, T23 breaks): who controls it on this game; a client applies a gimmick's updates
+            // only when its own user is this (native research gimmicks-dueno.md 1.2)
+            if (const auto c = game::read<uint32_t>(*actor + 0x90)) r.ctl = *c;
         }
         rows.push_back(r);
     }
@@ -238,8 +242,8 @@ static void log_gimmicks_near(float radius, std::optional<proto::Vec3> center) {
     for (const Row& r : rows) {
         ++per_type[r.rec];
         if (n++ >= 40) continue;
-        log::info("Dev script: gimmick 0x{:08X} type {} info {} | {:.1f} m | at ({:.1f}, {:.1f}, {:.1f})", r.key, r.rec,
-                  r.info, r.d, r.at.x, r.at.y, r.at.z);
+        log::info("Dev script: gimmick 0x{:08X} type {} info {} ctl 0x{:08X} | {:.1f} m | at ({:.1f}, {:.1f}, {:.1f})",
+                  r.key, r.rec, r.info, r.ctl, r.d, r.at.x, r.at.y, r.at.z);
     }
     std::string types;
     for (int t = 0; t < 256; ++t) {
