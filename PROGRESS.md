@@ -13963,3 +13963,34 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   crashes at exe+0xC2D858 (cs140f), exe+0x35BA868 (pp76 farfight2, "the lists hold FREED objects"), exe+0x473158
   (cs150a, the mesh list grow) -- the mesh-update lists' unlocked two-thread push / grow-and-free race found at 09:13
   on 1 Dec writes into freed buffers, the same class as this one; guarded at those sites, "the cause is open".
+- 16:41 cs168d started: the same run again on 2f9dfe01, to see how often it happens (`bash cs168.sh cs168d 2f9dfe01`,
+  output build/native/chain_1204n.out). No shell until it ends.
+- 16:4x-17:xx static on cs168c's crash (reads only). Ruled out as the writer:
+  (a) GuestSeqRestore writes only the hooked function's own stack frame (sp + kSp_Entry0, bp + kBp_Entry1 /
+  kBp_Index0/1, guest_seq_restore.cpp:217-221), never the heap.
+  (b) ShopTwin holds no game pointer: the early state is a byte copy (g_early[id].assign), replayed as a NEW framed
+  packet into g_from_host (guest.cpp:1913-1921); the game parses it like any packet from the host.
+  (c) The mesh-list guards saw nothing up to the crash (mesh list check runs 11212, bad nulled 0, grow bad entries 0).
+  (d) The dock round's pattern (the twin_extra scene 0x94FEA6AE with its early state + ~10 shop twins) is the same in
+  cs168 and cs168b (10 each, no crash); GuestSeqRoute's routed DeleteSequencerAcks (5 at 16:35:07.5) happen in cs168
+  too. So the logs show nothing that only cs168c had. What is left: a game-side race made likelier by the joined
+  player's load (the mesh-list class), or a hook that writes game heap. The {u32 2, u32 0x351B} value is not a scene
+  id of that moment (0x320-0x332) nor a key we log. Not the mesh list's pusher either: that list holds pointers.
+- 17:xx guard drafted in native src (not built; nothing builds while cs168d runs): guest_s3.cpp alloc_veh, armed on
+  the guest (install thread) and the host (host_move_thread). A read fault AT the allocator's pop exe+0x4CF1787 (head
+  R8, pool R9, R9 checked against the table slot [RCX + ((RDX+7)>>3)*8 + 8]) or exe+0x4CF17C4 (head RBX, pool RDX)
+  whose address is the head (or 0xFFFF... for a non-canonical head) and the pool's +0x10 still that head: +0x10 = 0,
+  +0x18 -= 1 (the pop's inc undone), the head register = 0, resume at the game's own empty-pool way (0x4CF1776 /
+  0x4CF17B1, the refill 0x4CF5790). The blocks behind the bad link leak instead of the crash. WRN line from the tick
+  ("the allocator met N broken free list(s)") so a test run shows it; "broken free lists N" in the guest summary.
+  The byte arrays are written from the instruction encodings: scratchpad allocguard.py compares them with the 3850
+  exe before the first build. An independent review (read only, no shell) is running.
+- 17:xx review back: no blocker (the resume state matches the game's own empty-pool way at both sites, registers /
+  stack / flags; the matching is exact; the non-canonical case right; no SEH unwinding issue; describe's 23
+  placeholders = 23 arguments). Its four small points, all applied: a head within 7 bytes of an unmapped page faults
+  past the head (alloc_fault_is: at - head < 8); the head swapped with one InterlockedCompareExchange64 (not a read
+  then a write); entry 2's prologue 0x4CF1798 and its jmp 0x4CF17BF checked too (both call opcodes as well); the -1
+  assumes nothing branches straight to the reads (allocguard.py now scans the functions there and the whole code
+  section for rel32 branches to them). Its point 5 (the guard keeps a session running whose memory was written after
+  free, and a writer that keeps going leaks a list each time): capped at 32 drops per process (past it the crash, as
+  before, counted), and the WRN says the session's state is suspect.
