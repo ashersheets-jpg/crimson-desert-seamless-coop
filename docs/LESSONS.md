@@ -1286,3 +1286,13 @@ cs137d.sh already existed: it had run on 2 Dec (the pad A sweep) and its result 
 it; git still had it (restored after the chain), and the new probe became cs137f.sh. Rule: before writing
 build/native/csNNNx.sh, Glob `build/native/csNNN*.sh` and grep PROGRESS for the name; take the first letter neither
 has.
+
+## A fault our __try catches inside game code is a bug, not a handled case (2026-12-04, pp82-newsave)
+What happened: StoryDouble's hide call logged "the setter FAULTED" in cs150k and cs157a (1-2 Dec); both games ran on
+and the next pass hid the NPCs, so it read as handled and nobody followed it. pp82 (the checklist) failed newsave on
+the same fault: the game's own alpha update, called by the setter, read a render pointer that NPCs a scene made ~0.1 s
+before did not have yet. Catching it with __try unwinds out of the middle of a game function (it held a guard), which
+can leave the game's state half done. Rule: any "FAULTED" / first-chance exception line from a call INTO game code is
+a bug to fix before the next release, the moment it is first seen in any run: find what the game function reads
+(disassemble the faulting address and its caller, tools/disasm_rva.py with the build's exe-archive copy) and check
+that first; the __try stays only as the last guard.

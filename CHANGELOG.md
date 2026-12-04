@@ -5,6 +5,25 @@
 One world for both players, on the native shared-world base. Tested with two copies of the game on one PC unless a
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
+This build (posted 2026-12-04), for game 1.0.0.3850 (checklist pp83 on c0b6e5b6, the same code: all 32 steps, 1865
+checks passed, no failures; this package, which only adds this entry: static + smoke steps; one PC):
+- **Story scenes: hiding a story person's double no longer trips over people the scene has just made** (native
+  StoryDouble): the game's hide call also updates the person's fade, and on people made a moment before, their
+  render pieces were not all there yet; the game's code faulted inside (caught, the game ran on: pp82-newsave, 3
+  people). Every piece that update needs is checked first now; a person not ready yet is hidden on the next check
+  2 s later (pp83-newsave: every double hidden, no fault).
+- **New Co-op Save: the friend's floating name tag no longer stands off to the side on the host's screen** in the
+  opening: the game's camera there reports a view ~20 km from the camera itself (normal play: 0), so the tag was drawn
+  in the wrong place. While that lasts the tag is not drawn; the party frame still names the friend and the distance
+  (layer 76a0fda; tag82: the hide on the host's prologue camera, no stray tag in its shots).
+- **Diagnose Co-op+ keeps different Steam ids apart**: each id is now <steamid1>, <steamid2>, ... (lobbies <lobby1>,
+  ...), the same number in the report and the zip, still hidden; "Room: your code is ..." lines now hide the code
+  too, and the "Steam: ready as" name is taken out (a report could not show whose id was whose).
+- Known: **loose pieces the other player knocks over** (the fish on a drying rack) stay put on your screen until the
+  area reloads (the host's game is in charge of them); breakable scenery itself is shared both ways (cs165b / cs165c).
+- Good to know: at the very start of a new game the game itself keeps the inventory shut for BOTH players
+  (cs166; in the world it opens for both, cs166b).
+
 Posted 2026-12-03 17:31 as 0.1.0-alpha+adc8a614, for game 1.0.0.3850 (checklist pp81: all 32 steps, 1760 checks
 passed, no failures; the on-demand owner rule on and healthy in all 28 steps that reach the world, skipping up to 269
 removals a step; one PC):

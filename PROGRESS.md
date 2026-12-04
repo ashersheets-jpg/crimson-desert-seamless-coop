@@ -13632,3 +13632,15 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   link). Build: native 95 tests, the 14 baseline failures only; layer all passed. Mod-code change: a full pass before
   posting; first the newsave step alone on the new package (hides still happen: pp82-newsave hid 69 of 69 doubles,
   3 after a fault).
+- 01:2x package c0b6e5b6 (native 3413f0a, the StoryDouble readiness check). pp83q = static + newsave on it (the fix's check before a full pass), output build/native/chain_1204a.out. No shell until it ends.
+- 01:33 pp83q (c0b6e5b6): static 12/0, newsave 137/0 (both runs SAVES OK, 5/5). StoryDouble host: doubles 72,
+  hidden 72, failed 0, not ready yet 0 (the fault's timing did not come up this run, and the check held back no
+  hide); newsavec's 3 "Crash log" lines are fast_read's guarded reads (INFO). pp83 = the full pass on c0b6e5b6 with
+  pp82's 32 steps (static real fresh xess fsr latehook display lowsave stall fall chest revive loot crime leave shop
+  armwrest versus door farfight farfight2 newsave solostart mounts mountfight nosave retry stuck mismatch u2revive
+  hostrevive lagrun), output build/native/chain_1204b.out. No shell until it ends.
+- 06:12 pp83 DONE on c0b6e5b6 (build/native/chain_1204b.out, prepost-pp83.txt): 1865 pass, 0 fail, all 32 steps;
+  SAVES OK and user install restored 5/5 on every step (newsave's second game too). newsave: StoryDouble host doubles
+  72, hidden 72, failed 0, not ready yet 0; joined player 70 / 70, failed 0; no first-chance exception (pp82's two
+  fails gone). RebootRequired / RebootPending no (06:13). CHANGELOG: this build's section (the pp83 result; it only
+  adds the entry, so the new package gets static + the smoke steps, fresh and solostart, then the post).
