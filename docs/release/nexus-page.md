@@ -7,7 +7,7 @@ never a `-symbols-KEEP-PRIVATE.zip`. Posting needs the owner's OK (it publishes 
 
 **Name:** Crimson Desert Seamless Co-op+
 **Category:** Gameplay. **Tags:** multiplayer, co-op, gameplay. **Version:** 0.1.0-alpha (shared world).
-**Game version:** 1.0.0.3840 (Steam). On any other version the mod switches itself off and the game runs normally.
+**Game version:** 1.0.0.3850 (Steam). On any other version the mod switches itself off and the game runs normally.
 
 ## Summary (one line, at most 350 characters)
 Play Crimson Desert with a Steam friend in one shared world: your friend joins your actual world with their own
@@ -77,7 +77,8 @@ can be added in coopplus.ini (the README explains how).
 
 ### Known issues
 - Joining only from the title screen, not during play. Two players only.
-- Arm wrestling and the game's other minigames against each other: not yet.
+- The game's minigames against each other: arm wrestling only (each at a table, one shared bar); the others not yet.
+- Things one player knocks over (barrels, crates, planks) can come to rest in different spots on each screen.
 - Mining with the hand drill and fishing as the joined player have problems we have not fixed yet.
 - The host's armour dye does not show on the joined player's screen yet.
 - A tree the joined player cuts down can show twice for the host.

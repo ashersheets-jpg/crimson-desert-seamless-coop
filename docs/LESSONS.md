@@ -1330,3 +1330,11 @@ Both of today's slips were shell calls with no purpose (`echo skip`, an empty `e
 background run started, as a reflex to "do something" before the next static task. The 2026-12-03 rule (no shell
 while a game runs) was known each time. What helps: while a run is going, choose the next static task first and
 then make only that task's Read / Grep / Edit / Write calls; never a call whose purpose is "nothing".
+
+## The inventory works by cursor; find items by their icon (2026-12-04, cs155c/d)
+- In the inventory (I) the game follows the OS cursor: SetCursorPos on a bag cell shows its tooltip, a left click
+  SELECTS it, and the key bar then reads "Space Use"; Space on an axe equipped it as the weapon. No pad navigation
+  needed for menus like this one.
+- The bag's order is not stable from run to run, even for the same save variant (66 items in one run, 69 in
+  another: the cell at a fixed spot was a warhammer). Never click a remembered position: match the item's icon
+  (build/native/invpick.py: a 36 x 36 half-size cut-out, mean difference 0-3.5 for the item, ~11 for the others).

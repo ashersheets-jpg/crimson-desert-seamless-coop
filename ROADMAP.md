@@ -741,6 +741,12 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
     trunk may be such a projectile. gimmick_event_dedup (default 0) withholds the guest's copy when the gimmick's
     controller is the host; its rule: run "probe" first, switch to 1 only if every "would withhold" matches one
     "DUPLICATE created" on the host. The probe now rides in cs73b / cs77 / cs81; a tree to cut is still needed.)
+    (2026-12-04, cs155c/d/e on 3850: the joined player's felling axe found in its bag by its icon (invpick.py) and
+    equipped with Space "Use" (it takes the one-handed weapon's place); the trunk by the Greymane shrine takes the
+    blue focus ring with LB, but LB offers only Kick, and light / heavy strikes on the trunk with the axe in hand
+    fell nothing and send no gimmick event (2779 / 2250 0 on both sides). The real felling control on 3850 is not
+    known (maybe the Tool slot of later patches). Parked for the testers: the known issue stays on the list; a
+    tester's zips after a felled tree would show the 2779s.)
   - [~] Carryable animals (kiwis, goats) are not synced. (2026-11-19/20: attach_follow=carry, the default (native
     914e7d7 / aeb7d33 / 37af9e1): a caught animal nobody owns whose actions name a player's character as Path parent
     follows that character on the other screen, both ways (cs68f: the host's partridge, made poses 1-3 mm from the

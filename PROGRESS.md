@@ -13859,3 +13859,33 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   is still unseen; the inn organizer may sit out of reach of the game's own melee at its table, and no other
   scripted interaction protects anyone (pp84's runs protect only the inn organizer). Moved to the testers (Sunday
   list); ROADMAP B19 note. Shell free again after 14:53.
+- 14:5x committed and pushed (7bed123). Phone page: status v64 (dye parked, T23, B19 to the testers), d04-grief v2.
+  Sunday list: item 8 (the protected-person check), 1104 characters.
+- 15:00 P1 tree (static): cs155 / cs155b never had an axe in hand (the wheel's Weapons ring shows none; Lootr's give
+  only puts one in the bag). cs166b's inventory shot of the DEFAULT joined save (rps) shows a felling axe and a
+  pickaxe already in its bag (sort Date: the axe at half-size (720, 435), screen (1440, 870)), and cs155b's r0-aim
+  shot shows the BLUE focus ring on the trunk with LB held (the tree is a cuttable target; no axe, so no chop
+  prompt). cs155c.sh (new): the joined player = rps, -Fresh; I, the cursor on the axe (hover shot), a left click,
+  shots, Esc; then chopsweep chop at (-10343.5, -3980), GTP -10341.5 537.5 -3986, gimmick_event_dedup=probe +
+  docked_gimmicks=probe on both. Started 15:01 (chain_1204j.out); no reboot pending. No shell until it ends.
+- 15:10 cs155c (SAVES OK, 5/5, both alive): no chop (2779 0 on both sides, 2250 0). The cursor DOES work in the
+  inventory (SetCursorPos: the hover tooltip shows) and a left click only SELECTS; the key bar then reads "Space Use".
+  But the bag's order is not the same as cs166b's (69 items, not 66): the cell at (720, 435) was a Gorthak Warhammer
+  ("Unequippable"), the axe sat at (850, 435). invpick.py (new): finds an item by its icon (a 36 x 36 half-size
+  cut-out, scan/axetpl.png from cs155c-inv1, matched over the bag at half size: the axe 0.0-3.5, the other cells
+  ~11, also with the window's 8 px border), then the cursor on it, a click, Space (Use), Esc, shots. cs155d.sh: cs155c
+  with invpick before chopsweep. Started ~15:2x (chain_1204k.out). nexus-page.md (draft): game 1.0.0.3850, arm
+  wrestling versus works, knocked objects as a known issue. No shell until it ends.
+- 15:22 cs155d (SAVES OK, 5/5, both alive): invpick FOUND the axe (half (850, 435), score 2.5, second 11.2), the
+  click selected it and Space ("Use") EQUIPPED it as the weapon (the rapier's circle shows the axe, the rapier back in
+  the bag; r1-b: the axe drawn, "Stow Weapon"). Still no chop: 2779 / 2250 0 on both. LB on the trunk lights a big blue
+  ring but its options are "Stow Lantern / Precision Jump (A) / Kick (Y)", no chop, and the plain RB swings after it
+  carried the player 3 m off the tree (r0-b on). chopsweep.py: a "swing" mode (no LB; before each strike the player is
+  walked back to <= 1.3 m and turned to the trunk; 4 RB then 4 RT). cs155e = cs155d with swing, started 15:23
+  (chain_1204l.out). No shell until it ends.
+- 15:33 cs155e (SAVES OK, 5/5, both alive): the axe equipped again (invpick), then 8 strikes re-faced each time: the
+  RB strikes land on the trunk (s1-hit: the axe on the bark), the RT strikes are dashes that carry the player 7 m;
+  nothing felled, 2779 / 2250 0 on both sides (the "0.2 m" readings are dashes past the approximate centre, the trunk
+  stands in every shot). Four runs on a cosmetic report: PARKED for the testers (ROADMAP P1 tree note; the known
+  issue stays in the posted list). Kept: invpick.py (an item by its icon in the bag, Space = Use) and chopsweep's
+  swing mode. LESSONS: the inventory by cursor.
