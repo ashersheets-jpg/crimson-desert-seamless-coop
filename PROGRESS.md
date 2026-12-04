@@ -13938,4 +13938,28 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   guest_seq_route's rd under __try (the 2920 StageBranchStateAck hook once read the wrapper's raw pointer as
   0x1_00000000 at the joined player's world entry, in 2 of 29 runs (fall, farfight): its reads return 0, so the hook
   passes the packet as without the module). Harmless; tester zips may show both (Crash log WRN / GuestS3 ERR lines).
-- 16:3x Discord (DOM reads): nothing new in #general / #bug-reports / #play-testing-feedback since this morning (Crusader's zips still to come; Brycecco + Arcticwolf on Sunday).
+- 16:2x Discord (DOM reads): nothing new in #general / #bug-reports / #play-testing-feedback since this morning (Crusader's zips still to come; Brycecco + Arcticwolf on Sunday).
+- 16:2x nexus-page draft: game 1.0.0.3850, quest credit and story scenes on by default (the package README already
+  said so). ROADMAP B07: the rematch path (Journal > Knowledge > Memory Fragments > Bosses; the lantern, LB, at the
+  arena) and the host's 'BossRematch_Her' level (0x9E31DC67, loaded region-wide, no position in our logs): stays a
+  hands-on / tester item. Sunday list draft: item 10, a boss or a beaten boss's rematch (1258 characters);
+  triage --sunday's item 10 = the layer's Boss lines.
+- 16:28 cs168c started: M02's "done when" asks a second cs168 on a build with all three fixes; cs168b ran on 311f3373
+  (before the quarantine d884cf9), so cs168 again on the posted 2f9dfe01 (686eaba's two fixes + the quarantine):
+  `bash cs168.sh cs168c 2f9dfe01`, output build/native/chain_1204m.out. RebootRequired / RebootPending no (16:27).
+  No shell until it ends.
+- 16:35 *** cs168c: THE JOINED PLAYER'S GAME CRASHED on the posted 2f9dfe01 *** at 16:35:12, ~3 min after entering
+  the world (16:32:18), at the dock in round 1 (SAVES OK, 5/5 restored; the host's game ran on). Unhandled 0xC0000005
+  at exe+0x4CF1787 on the main thread (T39724), reading 0x351B00000002. The site (dis50.py on the 3850 exe): the
+  game's small-block allocator 0x4CF175C popping bucket 4 (0x20 bytes) of the pool table at exe+0x70B0740: r9 = the
+  pool 0x36894005BA8, r8 = its free head; the pool's head already read 0x0000351B00000002 (dump: pool +0x10), i.e. a
+  free 32-byte block's first qword had been OVERWRITTEN with {u32 2, u32 0x351B} while it was free (a write after
+  free), and the previous pop put it in the head. The allocation itself is innocent: 0x5B7EBA -> 0x30D69B0 ->
+  0x30EFEB0 -> alloc(0x20, 8). Minidump D:\...\bin64\cdmp_crash.guest_20261204-163512_61112_1.dmp (our own; no
+  memory map in it; the crashing stack and the pool captured: scratchpad mdinfo.py / mdstack.py). The second AV
+  (exe+0x4CF17C4) is the same corrupted list in the crash path. Our side in the second before: GuestSeqRestore swapped
+  ~20 NPCs' seq_bodyanim_action for a wait (T39724, 16:35:11.1-11.5); ShopTwin's early state + twins for scenes
+  0x320-0x332 (16:35:11.6-12.2: common, 40 in cs168b without a crash). History on 3850's joined player: garbage-pointer
+  crashes at exe+0xC2D858 (cs140f), exe+0x35BA868 (pp76 farfight2, "the lists hold FREED objects"), exe+0x473158
+  (cs150a, the mesh list grow) -- the mesh-update lists' unlocked two-thread push / grow-and-free race found at 09:13
+  on 1 Dec writes into freed buffers, the same class as this one; guarded at those sites, "the cause is open".
