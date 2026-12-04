@@ -13793,3 +13793,69 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   before (the loopback staging page in its own tab, window.name cleared after, the server stopped). The tester
   channel the posts name is <#1567319198206525450> = #bug-reports (checked in the sidebar; every post since the
   first uses it).
+- 14:05 committed + pushed 71277da (the post, PROGRESS, CHANGELOG, ROADMAP B03, the Sunday list draft). Status doc
+  v63, e01 v13.
+- 14:0x next one-PC item, picked: M02's quarantine cannot be proven on demand (cs168's loop was user 2's own quest
+  stage 0x20002EF2, chapter05_gatecrasher imp banquet, which cs168b on the same scripted route never started: 0 lines;
+  the world clock reads the same day 27 10:11:26 in both, so not the hour; it stays "proof when it recurs", which
+  every pass's prepost would show). T23's object rule is cosmetic. The P1 dye item ranks first (the ship rule):
+  cs137a-g never opened the dye screen; most likely it needs a dye in the bag (cs137d's sweep ended on the stall's
+  table "Lilac Crystal, (X) Buy, 2.88"). cs137h (new, build/native/cs137h.sh; package 2f9dfe01, the host only, pad
+  sim, the host's packet capture on): sweep 1 pad X at each heading until the server takes it (the buy), A once (a
+  confirm), sweep 2 pad A tapped / held until taken (the seller's Dye), Esc x2, W. In-game money in the TEST world
+  (usercopy; its autosave moved out). Reboot flags clear. Started ~14:09, output chain_1204f.out. No shell until it
+  ends.
+- SLIP: one no-op shell call (`echo skip`) at ~14:1x while cs137h's games ran (the sweeps' minutes, most likely);
+  nothing touched. Read cs137h's timing with it in mind. The rule stands: no shell at all while a game runs.
+- 14:19 cs137h (2f9dfe01; SAVES OK, 5/5, both alive, backup current): no buy and no dye. From the testers' spot the
+  host's prompt is the seller's "(A) Dye" at the sweep's end (hx, hd: the table's Lilac Crystal in view but not the
+  prompt; cs137d's joined player at the same spot got "X Buy", its camera framed nearer the table). Sweep 1 (pad X at
+  12 headings) and sweep 2 (pad A tapped and held 1.5 s at 12 headings, ending on "(A) Dye") never had the server
+  take an interaction; UiPause saw only the Esc menu. The host's capture (packets/cs137h, moved there by hand:
+  run_keep left it in bin64) has NO new C>S kind during the A sweep (t 380-460 vs 290-370: the same routine kinds, no
+  interaction or dye request): pressing A at "(A) Dye" sends nothing, so the game refuses it locally on this save.
+  Five scripted ways now. Dye stays PARKED for the testers (Borque opened the screen on two PCs); the fix plan
+  (re-send the dyed item as a 2426 to user 2) waits for one real dye's capture.
+- 14:2x B19's leftover (ROADMAP, the phone row d04 "needs a hands-on check"): the protected-person rule (tcB356) was
+  never swung at on 3850, though every armwrest / versus step logs "AntiGrief: NPC 0xK is protected" for the inn
+  table's organizer (pp84-armwrest: 0xB01004F1). The drop is on the HOST's server side (anti_grief_drop_user2_req on
+  user 2's DoFrameEventReq; strip when only some targets are protected). cs169 (new, build/native/cs169.sh +
+  protactor.py, package 2f9dfe01): HostKeys = armwrest's sweep (R held) to talk to the organizer, Esc; then
+  GuestAfterWalkKeys: protactor waits for the host's "is protected" line, writes "tpactor K" into the joined
+  player's dev script and runs it (Ctrl+Shift+F6), faceto R-1,0, 10 left-click swings, shots; AfterWalkKeys: the
+  host's shots. Started 14:21, output chain_1204g.out. No shell until it ends.
+- 14:30 cs169 (SAVES OK, 5/5, both alive; the host's autosave moved out of the test world): VOID for the rule, a
+  test-kit slip. The host's sweep talked to the organizer at -60 (0xB01003AB, ACCEPTED) and AntiGrief logged "NPC
+  0xB01003AB is protected" (14:29:28.7); protactor found that key, but its step arg "cs169_guest.txt,60" was cut at
+  the '_' (actpid splits steps on '_'), so it wrote "tpactor B01003AB" to scan/cs169 (no extension) and its
+  Ctrl+Shift+F6 re-ran the old script (the start tp): the joined player stayed 5 m off, faced west and its 10 swings
+  broke two NPC-owned things (crime type 1 on 0xB01005D1 / 0xB010052C, "another path", the game's own vandalism),
+  never the organizer (hits on it 0, crimes on it 0). Fixed: the joined player's script is ${NAME}g.txt (no '_'),
+  protactor's doc says so. cs169b started 14:31 (chain_1204h.out). No shell until it ends.
+- SLIP: a second no-op shell call today (an empty `echo`) at ~14:32, while cs169b's games were starting; nothing
+  touched. Two slips in one afternoon: until a run ends, only Read / Grep / Glob / Edit / Write, and no tool call
+  whose purpose is "nothing". LESSONS: "An actpid step's argument may not contain '_'" and "'Waiting' is not a
+  reason for a tool call".
+- 14:3x T23 (static, cs165b's capture read for the MOVED pieces 0xB010066C / 66E): the joined player's game sends
+  MoveActorReq / RotateActorReq for such pieces whenever its physics moves them, from their first second (settling
+  after the 2005 load) and at each knock; no clean "the other player knocked it" trigger, and a hand-over would turn
+  the bug around for the host's knocks. Stays a known cosmetic issue (ROADMAP T23 note).
+- 14:41 cs169b (SAVES OK, 5/5, both alive; autosave moved out): the setup worked (the host's talk at -60 to the
+  organizer 0xB0100512, "is protected" 14:40:10.8; protactor "tpactor B0100512", the joined player 1 m east of it,
+  faced west) but the rule was NOT exercised: the joined player's 4 blows named 0xB01005CE x2 and 0xB0100602 x1
+  (AntiGrief's tally of its DoFrameEventReq targets: the parse works on 3850), never the organizer (dropped 0,
+  trimmed 0). 0xB01005CE was an inn patron of the host's world beside the organizer, never talked to: unprotected
+  by the rule's design (tcB356's trade-off), so the fight rule handed it to the joined player's game and it died
+  (crime types 5 x3 and 6 of the guest, "the host would be punished too: left to the game's own test": the joined
+  player is wanted, as in solo). g1: the organizer's "R Try arm wrestling" in front of the joined player. cs169c
+  (14:42, chain_1204i.out): three tries from a fresh tpactor each, facing west / a little north / a little south,
+  3 swings each. No shell until it ends.
+- 14:53 cs169c (SAVES OK, 5/5, both alive; autosave moved out): the host's talk protected the organizer 0xB01004F8
+  (14:51:40.4); protactor sent the joined player 1 m east of it three times and faceto aimed west, a little north,
+  a little south (g1: the organizer's "R Interact" right in front). The 9 swings again named only patrons around it
+  (crime type 5 of the guest on 0xB01005CF x2, the game's own test; the joined player wanted in g3), never the
+  organizer: hits on it 0, crimes on it 0. The last AntiGrief summary (14:51:54) came before the swings. Verdict
+  for B19: on 3850 the protection is set and the friend's blows are tallied, but the drop on a protected person
+  is still unseen; the inn organizer may sit out of reach of the game's own melee at its table, and no other
+  scripted interaction protects anyone (pp84's runs protect only the inn organizer). Moved to the testers (Sunday
+  list); ROADMAP B19 note. Shell free again after 14:53.

@@ -191,7 +191,17 @@ Steam join/invite/leave and room code, friends-only vs invite-only, join/leave n
   object's requests from its controller only), the host's game keeps them. Fix design (not built; a server-thread
   control change, so a review first): an "object" rule in ai_handoff (the fight rule's way: [actor+0x90] = the
   hitter's user + the private 2660 to its client) for a type-7 object the other player's impulse hits, so its game's
-  physics result is the one the server relays. Cosmetic; kept as a known issue.)
+  physics result is the one the server relays. Cosmetic; kept as a known issue.) (2026-12-04, cs165b's capture read
+  again for the pieces that MOVED, 0xB010066C / 66E, not the crime keys: the joined player's game sends MoveActorReq
+  2561 / RotateActorReq 2582 for such type-7 pieces whenever its own physics moves them, from the first second after
+  their 2005 load (t 312.8-319: settling, y ~543.1, ~20 moves each) and again at each knock (t 336-337). So "the
+  other player's impulse hits it" has no clean trigger: a hand-over on the first such request would take every piece
+  near the joined player as it streams in, and the HOST's knocks on them would then be the ones refused (the same bug
+  the other way). A real fix: control follows the last knocker both ways, which needs a server-side hook on a
+  refused transform request from the host's own client too, plus a re-offer of the last refused request after the
+  hand-over (the piece has often settled by the next tick). Risky for a cosmetic gain: stays a known issue until
+  the release items are done; README / FEATURES already say "loose pieces the joined player knocks stay put for the
+  host".)
 - [x] **T24 — Communication.** Add in-session text chat and ping types (danger, loot, go here) with game-styled display. *Done when:* usable on keyboard and controller.
 - [~] **T25 — Mount edge cases.** Mount summon, despawn, death, mount swapping, and flying-mount landing all stay in sync. Two players on one mount only if feasible. *Done when:* each case is tested. (2026-11-22 cs99: a horse killed under its rider cannot be scripted: the game ignores KillCheatReq on a player's mount (two minutes later both games still showed the joined player riding it). That case goes to the hands-on list: a real death by enemies or a fall.) (2026-11-24, Borque's two-PC session: the
   HOST held the joined player's own horse still on every frame (horse_diag's crude 2976 containment test for user 2's
@@ -594,7 +604,17 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
   friend's screen (the misses, "hits without touching"); the combat stream (combat_follow v2) ported to 3663
   (239-byte MoveActorAck) and on: 0.5 m / 0.2-0.3 s, in ada1800c. Left: knockback / status effects / lock-on
   by eye.)
-- [~] **B19 — Anti-grief protections** (quest NPCs, the host's story items; setting). (2026-11-10: hits on protected
+- [~] **B19 — Anti-grief protections** (quest NPCs, the host's story items; setting). (2026-12-04: Lootr's part is DONE:
+  lootr_persist=1 is the host's default since dea6fd3b (posted 2026-12-03 08:30; the layer's native_mode_text.h), and
+  every full pass since has run with it, pp80-pp84 all clean; the quest-item block was dropped for Lootr by the owner.
+  Left: the protected-person rule (tcB356, 2026-11-11, before the shared world: a person the HOST has talked to and
+  that has a dialog list is safe from the joined player's blows; one the host fights is not) seen on 3850: the host
+  talks to a townsperson, the joined player swings at that person. 2026-12-04, cs169b/c: on 3850 the protection is
+  set (the host's talk at the inn table marks the organizer protected), the friend is put 1 m beside it and AntiGrief
+  tallies the friend's blows (the parse works), but in 2 runs x 4 aims no blow ever named the organizer: the swings
+  hit the patrons around it (crowded inn; the organizer may be out of reach of the game's own melee at its table).
+  The drop itself stays unseen on 3850: a tester item (the Sunday list), no lone talkable NPC found for a script.)
+  (2026-11-10: hits on protected
   people taken out of a swing that also hits enemies; an NPC the host fights is fair game. User 2026-11-10: world items
   are per player instead of protected ("Lootr", built and seen working both ways for gathered items, tcB329/332;
   setting "Items in the world"); chests / bodies / across sessions still to do.) (Chests and bodies since done: the

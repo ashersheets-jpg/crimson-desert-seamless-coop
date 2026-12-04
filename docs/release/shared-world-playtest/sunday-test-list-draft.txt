@@ -11,4 +11,5 @@ play normally otherwise):
 5. If the friend leaves and the host plays on alone: can the host still start **arm wrestling** at the Hernand inn?
 6. Voice chat (Co-op Settings -> Session -> Voice chat, both on): do you hear each other?
 7. If a fort gets **retaken by enemies** or a **battle** starts on the map: fight it together and tell us what each saw.
+8. The host talks to a townsperson (not a fight); then the friend swings at that same person: does the hit do nothing?
 After the session: both close the game and run **Diagnose Co-op+.cmd**, and post the two zips here. Thanks!

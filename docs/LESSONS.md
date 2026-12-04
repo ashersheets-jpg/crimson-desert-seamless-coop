@@ -1317,3 +1317,16 @@ stop, read what the loop really was in the per-unit lines (here: NpcActivation /
 nodes 0x2C-0x38, a new key every ~3 s), then contain that unit (the slot) and keep the run-wide stop only as the
 backstop. And read the per-minute summaries before calling a burst "an artifact of the test's travel": cs168's
 showed 0 reason-42 logouts for 34 minutes, then 15 in 12 s.
+
+## An actpid step's argument may not contain '_' (2026-12-04, cs169)
+actpid splits a key string into steps on '_', so `py:protactor:cs169_guest.txt,60` reached the helper as `cs169`
+(and `guest.txt,60` became a junk step). The helper wrote its `tpactor` line to a stray file and its run key re-ran
+the old script: the run looked normal (the player teleported, swung, both alive) and only the position in the
+helper's own print gave it away. Rule: file names and values passed through py:/pad:/k: steps use no '_' (cs169's
+script became ${NAME}g.txt), and a helper prints the path it acted on, so a cut argument shows in scan/steps.log.
+
+## "Waiting" is not a reason for a tool call (2026-12-04, two slips in one afternoon)
+Both of today's slips were shell calls with no purpose (`echo skip`, an empty `echo`), made in the minute after a
+background run started, as a reflex to "do something" before the next static task. The 2026-12-03 rule (no shell
+while a game runs) was known each time. What helps: while a run is going, choose the next static task first and
+then make only that task's Read / Grep / Edit / Write calls; never a call whose purpose is "nothing".
