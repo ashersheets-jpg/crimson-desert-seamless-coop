@@ -250,6 +250,10 @@ account in the browser pane: asked.)
   (2026-12-02: Hernand's cooking pot (the guides: right of the meat vendor; LB = Focus on it, then Wait 3 / 6 / 12 h)
   is next to the checklist's butcher spot: cs157a looks for its Focus menu with the joined player's simulated pad
   (focussweep.py, in chain e); pass b then picks Wait and compares both games' clocks.)
+  (2026-12-04: the pot's menu "Wait / Bonfire / Turn off" is drawn beside the pot and lights only with the camera's
+  dot on it, which no script hit (cs157b-d). The open question is the clock: the joined player's Wait may move the
+  host's world clock (SetFieldTimeReq 2704 / time warp 2662; clock_gate covers travel, not this). On the Sunday list
+  (item 9) for the testers.)
 - [~] **T36 — Combat feedback sync.** Status effects, stagger, knockback, damage numbers and kill feed visible for the partner's hits, plus per-player lock-on.
 - [x] **T37 — Crash and log reporting.** Extend Diagnose into a one-click "copy report" bundle with personal info redacted.
 - [x] **T38 — Post-patch playbook.** A doc and script to quickly find which hooks or offsets broke after a game update and verify the fixes.

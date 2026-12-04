@@ -2,8 +2,7 @@ DRAFT, not posted (2026-12-04). A short "what to try" list for Brycecco + Arctic
 #play-testing-feedback, only if it helps them (they already know the basics). Each line answers a roadmap item that
 one PC cannot check. Keep under ~1200 characters; tag both.
 
-<@816395856902357032> <@535093164910968833> for Sunday, if you have a few minutes for any of these (all optional, just
-play normally otherwise):
+<@816395856902357032> <@535093164910968833> for Sunday, if you have a few minutes (all optional, play normally otherwise):
 1. **Break something / pull a lever / open a gate** near each other: does the OTHER player see it too?
 2. **Fight next to each other**: do you hear your friend's grunts and shouts, or only their sword?
 3. **Set an enemy on fire, freeze it or knock it down**: does your friend see the same on that enemy?
@@ -12,4 +11,5 @@ play normally otherwise):
 6. Voice chat (Co-op Settings -> Session -> Voice chat, both on): do you hear each other?
 7. If a fort gets **retaken by enemies** or a **battle** starts on the map: fight it together and tell us what each saw.
 8. The host talks to a townsperson (not a fight); then the friend swings at that same person: does the hit do nothing?
+9. One of you uses **Wait** at a campfire or cooking pot: does the other one's clock jump too?
 After the session: both close the game and run **Diagnose Co-op+.cmd**, and post the two zips here. Thanks!

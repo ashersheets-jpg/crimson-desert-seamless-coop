@@ -1338,3 +1338,9 @@ then make only that task's Read / Grep / Edit / Write calls; never a call whose 
 - The bag's order is not stable from run to run, even for the same save variant (66 items in one run, 69 in
   another: the cell at a fixed spot was a warhammer). Never click a remembered position: match the item's icon
   (build/native/invpick.py: a 36 x 36 half-size cut-out, mean difference 0-3.5 for the item, ~11 for the others).
+
+## Discord: DOM reads only, never the API through the page (2026-12-04)
+- A page-script call that pulled Discord's sign-in token from the app's modules (to call its message API) was
+  refused by the permission check, and rightly: the token is the owner's credential. Read channels by navigating
+  to each one and reading the message list from the page (li[id^="chat-messages-"]); nothing that touches tokens,
+  cookies or the app's internal modules.

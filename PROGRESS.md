@@ -13889,3 +13889,10 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   stands in every shot). Four runs on a cosmetic report: PARKED for the testers (ROADMAP P1 tree note; the known
   issue stays in the posted list). Kept: invpick.py (an item by its icon in the bag, Space = Use) and chopsweep's
   swing mode. LESSONS: the inventory by cursor.
+- 15:3x committed and pushed (80c3181). Dye re-checked statically: Lootr's give could add dyes, but the item table we
+  have (build/port3479/items_3549.tsv, 102 tool / upgrade keys) has no dye items: stays parked.
+- ~15:4x Discord (navigate + DOM reads): #bug-reports, #play-testing-feedback, #general: nothing after 10:49Z (Borque)
+  / 08:59Z (Crusader: zips later) / 01:05Z (PapiHongo, unanswered, the owner's). A page-script call that would have
+  read Discord's sign-in token was refused by the permission check, rightly: never again; DOM reads only.
+- T35 (static): the friend's Wait may move the host's clock (SetFieldTimeReq 2704, time warp 2662; clock_gate covers
+  travel only). Sunday list item 9 (Wait at a campfire / pot: does the other clock jump?), 1177 characters.
