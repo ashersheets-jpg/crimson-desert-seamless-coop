@@ -13686,3 +13686,15 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   here (no save redirect in true solo). Possible causes, unproven: the server's table logic with no user 2, or the
   NPCs' own match at that hour holding the table (the co-op runs are at 11:2x, organizer standing). Left as an open
   finding (ROADMAP B13 / c02 row); not worth more blind runs: a tester alone at a table, or Edward's zip, decides it.
+- 07:0x cs167d started (ce1c540d): the host alone again with the native shop_probe on, keyboard only, R at the
+  organizer's angle every 20 s for 4 minutes (new build/native/retrytalk.py), shots per round: is the refusal the game's
+  own wait while two NPCs wrestle at the table? No shell until it ends.
+- 07:05 cs167d (SAVES OK, 5/5; ShopProbe ON and installed): 9 tries of R held 1.5 s at -60, 20 s apart (07:01:25 -
+  07:03:37), "R Try arm wrestling" in focus over the SEATED organizer (the hooded man with the chain; in co-op he
+  stands and the talk closes in on him, cs129g-h1), two NPCs wrestling at the table through 11:18 game time: NO request
+  reached the server ("host asked" 0; the probe's summaries: focus set 4, user 2 none). The keys reach the game (the
+  same keybd_event / mouse_event path turns the camera; cs167's pad X greeted a Stranger, Trust +5); no Co-op+ input
+  hold after the title (06:58:10 "input back"). So the host's OWN client refuses the talk before sending it, only
+  when no friend is in the world. Edge case (a host playing on after the friend leaves); parked as an open finding
+  with the B14 note. Next lead if it comes back: the client's interaction check (ClientInteractionActorComponent slot
+  46 -> 0x2359460 -> 0x23607D0, the "blocked by another live stage" path cs123 found for the friend), on 3850.
