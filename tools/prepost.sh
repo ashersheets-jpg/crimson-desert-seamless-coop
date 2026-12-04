@@ -270,7 +270,8 @@ static)
   echo "$ini" | grep -q "^transport=steam" && ok "package coopplus.ini: transport=steam" || bad "package coopplus.ini: transport is not steam"
   t=$($ROOT/upstream/cd-coop-3446/build-native-layer/bin/RelWithDebInfo/cdmp_tests.exe 2>&1 | tail -1 | tr -d '\r')
   [ "$t" = "All tests passed" ] && ok "layer unit tests: $t" || bad "layer unit tests: $t"
-  # native unit tests: 31 of them still carry fixtures of the older game version and fail (docs/tests/
+  # native unit tests: since 2026-12-04 ALL pass (the old fixtures were brought to 3850's layouts; the baseline file
+  # is empty, so any failure is a finding). Before: 31, then 14 carried fixtures of an older game version (docs/tests/
   # native-unit-baseline.txt, the same set since 2026-11-09); only a test OUTSIDE that list failing is a finding.
   ut_start=$(date '+%Y-%m-%d %H:%M:%S')
   nt=0; nnew=""; nav=""; for t in $ROOT/upstream/cdmp-native/build/bin/RelWithDebInfo/cdmp_tests*.exe; do

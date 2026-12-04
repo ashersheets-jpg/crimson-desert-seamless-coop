@@ -13902,3 +13902,18 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   out), ERR kinds, WRN kinds not in tools/known-warnings.txt, the last line of every summary kind, and --grep REGEX
   matches. Tried on Borque's 4 Dec zip and on cs169c's logs zipped (19 summaries, AntiGrief / Lootr / QuestRoute among
   them; 0 false faults). ROADMAP B04: the checklist part of knowledge done (pp80-pp84 with KnowledgeGrant ON).
+- 16:1x native unit tests (the 14 in docs/tests/native-unit-baseline.txt, failing since the ports): x_veto's one
+  failure is a stale fixture (the in-world state 0x18 of 3576; the code's gxv::kStateInWorld is 0x19 since 3663): the
+  test now uses the constant (tests/optd_x_veto_tests.cpp, not built yet). The other 13 handed to a helper agent
+  (tests/ only, no src change, real bugs reported not fixed, test targets built only, no game started meanwhile).
+- 16:1x native unit tests ALL GREEN (95 of 95; were 14 failing since the ports). The helper agent brought 13 tests'
+  2976 fixtures to 3850's layouts (new tests/fixture_2976.h: PrepareSequencerAck's prefix 91 -> 92 bytes,
+  MoveFieldAck records 0x30 -> 0x38, opcodes renumbered; the enemy MoveActorAck rebuilt as 239 bytes in the 3460+
+  order; opcodes by the code's named constants or by message name); checked here: src untouched by it, 42 CHECK lines
+  replaced by 43, none dropped (e.g. s9's angular block 0x80 -> 0x38, the 3460+ order). c4's failure was a real src
+  slip: guest_lifecycle's move-close log lines named MoveFieldAck 2653 / 2174 and MoveFieldCompleteReq 2471 (3549 /
+  2976 numbers); now formatted from mv::kMoveFieldAck 2524 / kMoveFieldCompleteReq 2156, the test from the constant.
+  Full native build OK (cdmp.asi 16:10), native 5b7d97d, native-base synced. docs/tests/native-unit-baseline.txt is
+  empty now (prepost: any failure is a finding). ROADMAP M03: five src places the refresh found still at 2976
+  layouts (ride_filter 725-byte StartAction, scene_diag, guest_seq_foreign prefix 91, owner_fanout addresses,
+  user2_road's local-vs-world position), each to get a verdict. The next package carries the log-text change.
