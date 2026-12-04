@@ -1,0 +1,18 @@
+**Update: shared world playtest 0.1.0-alpha+2f9dfe01, for game 1.0.0.3850**
+Use this instead of ce1c540d; **both players need this build** (the menu refuses two different builds).
+
+Fixes from a 50-minute session of both players travelling together (town, a far spot, the bandit camp, the dock):
+- **Long trips: NPCs at new places keep their daily routines on the friend's screen.** After ~30 minutes of travel the friend's game hit a per-session limit and NPCs at newly visited places stood still; the limit is now per 10 minutes.
+- **Story scenes: a second fix in hiding a story person's double** (another kind of person could trip the game's own code; caught, but not safe to leave).
+- **One misbehaving quest spot no longer switches off NPC handling near the friend for the whole session**: that spot alone is set aside, everything else carries on.
+
+Everything from ce1c540d is still in: objects no longer rebuilding, voice chat retry, arm wrestling against each other, story scenes and quest credit together, loot each your own, shared knowledge.
+
+Still asking: when one of you breaks something (a fence, a crate) or pulls a lever / opens a gate, does the OTHER player see it too?
+
+Tested with two copies of the game on one PC (Nvidia): the full checklist on 3850 (pp84: all 32 steps, 1865 checks passed, none failed) and the 50-minute travel session (no crash, nothing lost on the network, memory flat). Not tested: two PCs over Steam, AMD / Intel cards.
+
+- `...2f9dfe01-shared-world.zip`: the one you want. Run its installer with the game closed.
+- `...-shared-world-mod-manager.zip`: only for manual / Vortex / MO2 installs.
+
+<@816395856902357032> <@535093164910968833> tell us in <#1567319198206525450> how it goes, with the report zip from **both** players (close the game, run **Diagnose Co-op+.cmd**).

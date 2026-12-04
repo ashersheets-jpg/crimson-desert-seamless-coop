@@ -13759,3 +13759,37 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   moved on since cs168), so the quarantine rests on its test and the pass.
 - 09:2x the quarantine built (native d884cf9; 98 tests, the 14 baseline failures only; optd_user2_stages and
   optd_sched_load pass), synced.
+- 09:19 package 2f9dfe01 (outer 2f9dfe0, native d884cf9; carries 686eaba's two fixes and the quarantine). Reboot
+  flags clear. 09:2x pp84 started: the full 32 steps in pp83's order (`bash build/scratch-keep/run_pp.sh pp84
+  2f9dfe01 static real fresh xess fsr latehook display lowsave stall fall chest revive loot crime leave shop armwrest
+  versus door farfight farfight2 newsave solostart mounts mountfight nosave retry stuck mismatch u2revive hostrevive
+  lagrun`, output build/native/chain_1204e.out, results prepost-pp84.txt). No shell until it ends.
+- 09:2x-09:4x static during pp84: CHANGELOG "Not posted yet: 2f9dfe01" entry and the post draft
+  (download-2f9dfe01-draft.txt; PP84RESULT to fill). Judge for the three fixes across the steps written
+  (scratchpad judge184.sh). prepost needs no new check for them: a StoryDouble fault is an ERR line, the load cap's
+  note and U-e's CONTROL ABORT are warning kinds not in tools/known-warnings.txt, so each fails a step already.
+  pp83-shop's two GuestSeqRestore substitutions (0xB010060B / C, the seat pose "not found") are story DOUBLES the
+  joined player's game hides anyway, not bench sitters. B03 lead from two web guides: forts the player liberated are
+  re-occupied since patch 1.05 (Settings > Gameplay > Re-blockade Frequency, War = often; after a loading screen), a
+  siege on demand for a save with a liberated fort; none of ours has one: added to the Sunday list (item 7). Discord
+  (14:22Z, reads): nothing new.
+- 13:58 pp84 DONE on 2f9dfe01 (build/native/chain_1204e.out): all 32 steps, 1865 pass, 0 fail; SAVES OK and
+  "user install restored: 5/5 OK" on every game step (newsave's two halves too). The three fixes across the steps
+  (scratchpad judge184.sh, its U-e column read by hand: the summary's wording did not match its regex):
+  - StoryDouble: no fault, no setter exception, failed 0 and not-ready 0 everywhere. Doubles seen / hidden: newsave
+    72 / 63, newsavec 46 / 46, armwrest 14 / 14, versus 14 / 14, shop 10 / 5, lagrun 3 / 3. The gap is doubles that
+    left (scene let go, or the two stood apart) during the one-pass wait cs168 added before hiding: a double is
+    counted when first seen and hidden only on the next pass. Not a failure; the checklist's own double checks
+    passed.
+  - GuestSchedLoad: refused 0 and LATE 0 in every step (most loads: shop 66, armwrest 58, versus 57, farfight2 52).
+  - U-e: reason-42 logouts 0, quarantined slots 0, aborted no, no CONTROL ABORT line, in all 29 host logs that
+    reach the world (display and mismatch stop at the title). So the
+    quarantine stays proven by its unit tests and review only; it needs the loop to recur in game.
+- 14:01 POSTED 0.1.0-alpha+2f9dfe01 (game 1.0.0.3850) in #download-here (message 1578486409080078477, 19:01:26Z,
+  both zips; downloaded back from Discord: sha256 = dist's, 3f35f987... / dff0cf4a...; Brycecco + Arcticwolf
+  tagged; text docs/release/shared-world-playtest/download-2f9dfe01.txt, 1812 characters, the mentions resolved).
+  Discord read first (14:0x local): #general nothing since PapiHongo 01:05Z, #bug-reports nothing since Crusader
+  08:59Z, #play-testing-feedback nothing since Borque 10:49Z (both still flagged to the owner). Same method as
+  before (the loopback staging page in its own tab, window.name cleared after, the server stopped). The tester
+  channel the posts name is <#1567319198206525450> = #bug-reports (checked in the sidebar; every post since the
+  first uses it).

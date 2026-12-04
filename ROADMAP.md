@@ -336,6 +336,12 @@ build, two-copy test, savecheck, notes, commit. Status key as above.
 - [~] **B03 — World events and sieges** joinable by the guest. (2026-11-15/16: world events are stages; the
   Rodbel dock's "Reinforcements" starts in ~25 checklist runs and BOTH games log it, the guest fighting in it;
   Fort Windridge: the same NPCs in both games and its soldiers fight both players (cs27e). Left: a siege.)
+  (2026-12-04 lead, from two web guides, unchecked in game: since patch 1.05 the game re-occupies forts the player
+  liberated ("re-blockade"; Settings > Gameplay > Re-blockade Frequency: Stable / Conflict, the default / War); it
+  fires after a loading screen (sleep, save / load, fast travel) on unpublished conditions, and liberating again is
+  the first liberation's fight (the gauge, facilities, the area boss); 1.10 adds a "Battle" stage before a site falls.
+  A test save with a liberated fort and War could make a siege on demand; none of ours is known to have one, so it
+  goes to the testers' list: "if a fort is retaken / a battle starts, fight it together".)
 - [~] **B04 — Shared map and knowledge** (fog / visited zones, knowledge learned by one counts for both).
   (2026-11-09: fog_share built -- the guest's map fog at its login OR-ed with the host's on the host's server, on in
   the release. 2026-11-17 SEEN: a less explored friend (save m101) opens its map in the host's world: with fog share

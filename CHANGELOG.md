@@ -5,6 +5,26 @@
 One world for both players, on the native shared-world base. Tested with two copies of the game on one PC unless a
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
+Posted 2026-12-04 14:01 as 0.1.0-alpha+2f9dfe01, for game 1.0.0.3850 (checklist pp84 on this package: all 32
+steps, 1865 checks passed, no failures; one PC). Found by a 50-minute
+session of both players travelling between town, a far spot, the bandit camp and the dock (cs168; the fixed build
+cs168b: both alive, nothing lost on the network, memory flat):
+- **Story scenes: hiding a story person's double no longer trips over a second kind of person** (native
+  StoryDouble): the fade update the game's hide call makes goes one call deeper for some people (a different render
+  path than this morning's fix covered), and on one made a moment before, that deeper call faulted (caught, the game
+  ran on: cs168, once). Every piece that deeper call reads is checked first now, and a double is hidden only on the
+  check after the one that found it (2 s later). cs168b: 123 of 123 doubles hidden, no fault.
+- **Long trips: the friend's game keeps loading NPCs' daily routines at new places** (native GuestSchedLoad): its
+  limit was a total per session, which a long trip used up after ~33 minutes (cs168: 1024 loads, then refusals, and
+  NPCs at new places stood still). The limit is now a rate (1024 in any 10 minutes). cs168b: 1395 loads, none
+  refused.
+- **One misbehaving spot no longer stops NPC control far from the host for the whole session** (native U-e): a quest
+  area near the friend kept removing an NPC and putting a new one back every ~3 s (cs168, a banquet scene's people),
+  which tripped the safety stop for all far-from-host NPC control. Now a spot whose loop is proven is set aside for
+  the session (its NPCs stay with the host's game) and everything else carries on; the session-wide stop stays as the
+  backstop. Unit tests and an independent review; the loop did not come back in cs168b, so the in-game proof waits
+  for it to recur.
+
 Posted 2026-12-04 06:33 as 0.1.0-alpha+ce1c540d, for game 1.0.0.3850 (checklist pp83 on c0b6e5b6, the same code: all
 32 steps, 1865 checks passed, no failures; this package, which only adds this entry: pp83b static + smoke, 140 / 0;
 one PC):

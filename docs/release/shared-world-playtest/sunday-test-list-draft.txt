@@ -1,0 +1,14 @@
+DRAFT, not posted (2026-12-04). A short "what to try" list for Brycecco + Arcticwolf's Sunday session, for
+#play-testing-feedback, only if it helps them (they already know the basics). Each line answers a roadmap item that
+one PC cannot check. Keep under ~1200 characters; tag both.
+
+<@816395856902357032> <@535093164910968833> for Sunday, if you have a few minutes for any of these (all optional, just
+play normally otherwise):
+1. **Break something / pull a lever / open a gate** near each other: does the OTHER player see it too?
+2. **Fight next to each other**: do you hear your friend's grunts and shouts, or only their sword?
+3. **Set an enemy on fire, freeze it or knock it down**: does your friend see the same on that enemy?
+4. **A story step that opens a new place** (a gate, a bridge): can the other one walk in right away?
+5. If the friend leaves and the host plays on alone: can the host still start **arm wrestling** at the Hernand inn?
+6. Voice chat (Co-op Settings -> Session -> Voice chat, both on): do you hear each other?
+7. If a fort gets **retaken by enemies** or a **battle** starts on the map: fight it together and tell us what each saw.
+After the session: both close the game and run **Diagnose Co-op+.cmd**, and post the two zips here. Thanks!
