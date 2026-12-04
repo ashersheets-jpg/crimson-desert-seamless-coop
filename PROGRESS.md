@@ -13930,3 +13930,11 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   WRN captures ("exception 0x... at ...") count with the crash-log exceptions. Checked on a zip of pp84 / cs169c logs
   (cs169c host: item 8 = "NPC 0xB01004F8 is protected" + "protected NPCs 1"). Slip: one edit by a shell heredoc
   again (ate two backslashes and a quote); fixed with Write / Edit, the rule stands.
+- 16:3x the posted build's own checklist logs (pp84, 29 runs, 124 logs) through triage-report: 0 faults; ERR kinds all
+  known (User2Stages D/S/F refused on non-2976 code, GuestXVeto unsupported build, the test-save copy lines); the
+  unnamed exceptions named with 2f9dfe01's symbols (dist/...-symbols-KEEP-PRIVATE.zip, tools/symaddr.py):
+  cdmp.asi+0x96D6B / +0x96D73 = game::fast_read (the guarded read: npc_category's rd, child_hold's
+  probe_sector_layout_once hit bad pointers and get false, ~6 per run, expected) and +0x50D236 / +0x50D266 =
+  guest_seq_route's rd under __try (the 2920 StageBranchStateAck hook once read the wrapper's raw pointer as
+  0x1_00000000 at the joined player's world entry, in 2 of 29 runs (fall, farfight): its reads return 0, so the hook
+  passes the packet as without the module). Harmless; tester zips may show both (Crash log WRN / GuestS3 ERR lines).
