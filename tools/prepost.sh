@@ -729,6 +729,15 @@ newsave)
   has "$H" "the staged guest slot moved in" "the friend's new save moved into the new world"
   hasnot "$H" "C2 identity: refused user 2" "the guest's character login was not refused"
   info "the seeded save: $(grep -h 'the friend gets a new character' "$H" | sed -n 's/.*\(save [0-9]* B\).*/\1/p' | head -1)"
+  # 2026-12-03 (P1, the prologue tag): the host's prologue camera has a view matrix 20 km from the camera (pp79 / pp81
+  # newsave "view eye a 20628"); the layer hides the friend's floating tag while that lasts. Only once the layer has it.
+  if grep -q "the friend's floating tag is hidden while it lasts" $ROOT/upstream/cd-coop-3446/src/mod/render/hud.cpp 2>/dev/null; then
+    if grep -qE "Overlay diag: .*view eye a [0-9]{3,}" "$N/$NAME.coopplus.host.log" 2>/dev/null; then
+      has "$N/$NAME.coopplus.host.log" "Overlay: this camera's view matrix is [0-9]+ m from the camera" "host: the prologue's odd camera hides the friend's tag (not drawn off to the side)"
+    else
+      info "the prologue's odd camera did not come up on the host this run"
+    fi
+  fi
   say "  -- Continue of that world (${NAME}c), the guest with another save of its own:"
   NAME=${FIRST}c; two_player_checks; NAME=$FIRST; NATIVE_GROWTH=
   C=$N/${NAME}c.host.log

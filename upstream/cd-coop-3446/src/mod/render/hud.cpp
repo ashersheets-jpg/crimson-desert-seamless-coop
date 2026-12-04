@@ -640,7 +640,29 @@ void hud_draw(float width, float height) {
     if (d.duel_active && d.duel_radius > 0) ground_ring(d.duel_centre, d.duel_radius, d.duel_out_left_s >= 0);
     if (d.area_active && d.area_radius > 0) ground_ring(d.area_centre, d.area_radius, d.area_outside);
 
-    if (d.remote && plates_visible && !d.hide_partner && nameplate::alpha(remote_distance) > 0.0f) {
+    // Co-op+ 2026-12-03 (P1, the prologue tag): in the New Co-op Save prologue and a few special cameras (arm
+    // wrestling, a chest) the view matrix's eye lies 20-22 km from the camera's own position (normal play: 0.00 m,
+    // the "Overlay diag" line), and every projection is off by a few hundred pixels (pp79 / pp81 newsave: our own
+    // chest at x 1067-1136 where the game draws ~790). tag_flip's mirrored-axes reading did not match (pp81: "its eye
+    // then 1155 m off"), so the cause is not known yet: in such a view the floating tag is not drawn rather than drawn
+    // in the wrong place (the party frame still names the friend and the distance).
+    const float view_eye_off = cam->eye_ok ? math::length(math::sub(cam->eye_a, cam->position)) : 0.0f;
+    const bool view_unreliable = view_eye_off > 50.0f && !cam->view_flipped;
+    {
+        static bool was_unreliable = false;
+        static int said = 0;
+        if (view_unreliable != was_unreliable) {
+            was_unreliable = view_unreliable;
+            if (++said <= 20) {
+                log::info("Overlay: {}", view_unreliable
+                                             ? std::format("this camera's view matrix is {:.0f} m from the camera: the "
+                                                           "friend's floating tag is hidden while it lasts",
+                                                           view_eye_off)
+                                             : std::string("the camera's view is a normal one again: the tag is back"));
+            }
+        }
+    }
+    if (d.remote && plates_visible && !d.hide_partner && !view_unreliable && nameplate::alpha(remote_distance) > 0.0f) {
         // A downed friend lies on the ground (dp3, 2026-11-11: the name floated at standing head height over a body).
         const bool friend_down = d.remote->health_max > 0 && d.remote->health <= 0;
         const proto::Vec3 head{partner_at.x, partner_at.y + (friend_down ? 0.75f : kHeadHeight), partner_at.z};
