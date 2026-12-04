@@ -13523,3 +13523,8 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   (README-shared-world.txt, FEATURES.md); a fix needs the client's break entry (RE), after the release items.
   The host's before-list was empty (0 within 15 m at 19:03:37): the joined player's game spawned the dock's objects
   (on-demand owner = the joined player), the host listed 19 after (the same keys + 2).
+- 19:12 load2005diff on cs153q's guest capture (the dock fishing spot's summoner, loaded as 0xB0100432 and 78 s later
+  as 0xB01005D0, during the tug of war): both 2005 records 6748 bytes, 32 differing runs, all of them the key itself
+  (5 places), a u32 that looks like a spawn tick (0x04FBF9 -> 0x062C56, in 16 sub-records), one float at +277
+  (0.94 -> 0.54) and per-sub-record ids: THE SAME TEMPLATE re-created under a new key, as the tug of war (fixed by
+  ondemand_owner, adc8a614) would do. Nothing more to read from it; closed.
