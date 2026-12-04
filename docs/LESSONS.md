@@ -1296,3 +1296,24 @@ can leave the game's state half done. Rule: any "FAULTED" / first-chance excepti
 a bug to fix before the next release, the moment it is first seen in any run: find what the game function reads
 (disassemble the faulting address and its caller, tools/disasm_rva.py with the build's exe-archive copy) and check
 that first; the __try stays only as the last guard.
+Again 2026-12-04 (cs168): the fix checked the links of the fault it saw (the render path) and only the FIRST level of
+the other path (kind 7); a 50-minute session hit the kind-7 path one call deeper. When guarding a call into game code,
+follow every callee the function reaches on each path down to its reads (or until it only calls code that reads
+nothing new), and add a time margin as well (here: hide a double one pass after first seeing it), since a check
+mirrors only what was read.
+
+## A cap "per session" starves a long session: bound a rate, not a total (2026-12-04, cs168)
+GuestSchedLoad allowed 1024 schedule-file loads per session as a runaway guard. Reloads count too (the game's idle
+sweep drops files and a revisit loads them again), so 33 minutes of travel used it up and every later NPC of the
+joined player had no schedule; testers' hour-long sessions had peaked at 193, so nothing showed it. Any safety cap
+on something that recurs during normal play must be a rolling window (N per M minutes) unless the thing it counts
+truly accumulates (memory, handles). Check each such cap against the longest session a player will play, not the
+longest one tested.
+
+## A run-wide safety stop for one bad unit: quarantine the unit (2026-12-04, cs168)
+U-e's Reason42 abort ("> 10 same-slot repeats in a minute") is right to stop a respawn loop, but it stopped giving ANY
+NPC to the joined player for the rest of the run because one quest stage's 4 slots looped. Before designing such a
+stop, read what the loop really was in the per-unit lines (here: NpcActivation / [control] lines named the stage,
+nodes 0x2C-0x38, a new key every ~3 s), then contain that unit (the slot) and keep the run-wide stop only as the
+backstop. And read the per-minute summaries before calling a burst "an artifact of the test's travel": cs168's
+showed 0 reason-42 logouts for 34 minutes, then 15 in 12 s.

@@ -13731,3 +13731,31 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   "waited a pass N"); GuestSchedLoad's cap rolls: at most 1024 loads in any 10 one-minute buckets (RollingCap; new
   optd_sched_load tests). Build: 98 tests, the 14 baseline failures only. Mod-code change: a full pass before posting;
   first cs168 again on the new package (both fixes, and whether 3 comes back).
+- 08:19 package 311f3373 (native 686eaba; layer unit + roomcodec pass). ROADMAP M02 (311f337). cs168b = cs168 on it
+  (`bash cs168.sh cs168b 311f3373`, output build/native/chain_1204d.out). RebootRequired / RebootPending no (08:19).
+  No shell until it ends (~09:12).
+- 08:3x cs168's finding 3 read in the per-unit lines (it is NOT a travel artifact): the minute summaries show 0
+  reason-42 logouts of given NPCs for 34 minutes; at 07:46:55 105 NPCs were given to user 2 at the tavern, and in 12 s
+  user 2's own QUEST stage 0x20002EF2 ('stageseq/main/chapter05_gatecrasher/a_quest_imp_banquet_boss_battle/
+  cd_seq_quest_imp_banquet_9000_11', data 0x2BC7CFCD) put a new NPC in each of its nodes 0x2C / 0x30 / 0x34 / 0x38
+  every ~3 s (node 0x30: 0xB0201747, 0xB0201752, 0xB020173C), each logged out by its AI (reason 42): S31's respawn
+  loop, 12 repeats in 4 slots. The abort ended it (16 in all, none after) but kept all 503 later births with the
+  host. Change written (native src, not built yet): u2s::SlotQuarantine<256> g_r42_quarantine: ctl_on_logout adds a
+  known slot on an assigned NPC's proven repeat (not on a full slot table's "repeat"); npc_control_impl keeps a birth
+  in a quarantined slot with the field owner (the paused path's aborted verdict, this NPC only); summary fields
+  "quarantined slots N (births kept with the host M, set full F)"; test_slot_quarantine (cs168's pattern: 4 repeats
+  instead of 8, below the abort's > 10). The run-wide abort stays the backstop. Independent review (server-thread
+  control change, before the first build): no must-fix; minor 1 (a full table's repeat is not proof) taken; 3 (family
+  members keep their family's verdict; npc_family_control is 0 in the release) put in the comment; 2 (one repeat
+  quarantines for the run) kept: reason 42 was absent for 34 minutes of travel; 4 cosmetic (the [aborted] count
+  includes them, as paused's). Discord (JS read only, ~08:5x): nothing new since 08:59Z (Crusader's zips later).
+  LESSONS: three entries (the deeper callee, rolling caps, quarantine the unit).
+- 09:13 cs168b DONE (311f3373, build/native/chain_1204d.out): both alive, SAVES OK, 5/5; 50 / 50 teleports; RTT
+  ~1.2 ms, 0 lost; memory flat (host ~7.5-7.7 GB, guest ~5.4-5.7 GB after the first minutes); no unknown ERR, no
+  unknown warning kind (fps_cap only); the "Crash log" lines are cdmp.asi's guarded reads only. Fix 1: StoryDouble host
+  doubles 123, hidden 123, shown again 114, failed 0, not ready yet 0, waited a pass 123; joined player 123 / 123,
+  failed 0. Fix 2: GuestSchedLoad LOADED 1395 (cs168 stopped at 1024), the rolling cap 335 in the last 10 min,
+  refused 0, LATE 0. The quest stage's loop did not come this time (reason-42 logouts 0; the world's game time has
+  moved on since cs168), so the quarantine rests on its test and the pass.
+- 09:2x the quarantine built (native d884cf9; 98 tests, the 14 baseline failures only; optd_user2_stages and
+  optd_sched_load pass), synced.
