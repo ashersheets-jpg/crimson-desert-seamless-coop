@@ -14,6 +14,7 @@
 #include "mod/session2/fast_travel_logic.h"
 #include "mod/session2/observer_seq_copy_logic.h"
 #include "mod/session2/travel_probe_logic.h"
+#include "fixture_2976.h"
 
 using namespace cdmp::session2;
 using ftl::F3Out;
@@ -100,10 +101,9 @@ const char* k2661_1AB =
 
 void test_seq_copy_ignores_2283() {
     osq::Ledger l;
-    auto prep = hex(k2661_1AB);  // the capture's opcode bytes are 2976's (2661): the logic's PrepareSequencerAck now
-    prep[0] = static_cast<uint8_t>(osq::kOpPrepare);
-    prep[1] = static_cast<uint8_t>(osq::kOpPrepare >> 8);
-    l.on_host_packet(prep, 1);
+    auto prep = hex(k2661_1AB);  // a 2976 capture: today's PrepareSequencerAck number and layout (fixture_2976.h)
+    cdmp::tests::upgrade_2976_packet(prep);
+    CHECK(l.on_host_packet(prep, 1) == osq::HostSeen::Prepared);
     osq::Copier c;
     c.on_user2_move(true, 1, l);
     // Control: a sequencer Req about 0x1AB is still the host's.

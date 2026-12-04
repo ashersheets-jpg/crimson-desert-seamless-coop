@@ -15,6 +15,7 @@
 
 #include "mod/session2/guest_stage_diag_logic.h"
 #include "mod/session2/observer_stage_logic.h"
+#include "fixture_2976.h"
 #include "opmap_2976.h"
 
 using namespace cdmp::session2;
@@ -31,7 +32,8 @@ int g_failures = 0;
         }                                                               \
     } while (0)
 
-std::vector<uint8_t> unhex(const char* h) {
+// The capture's bytes as 1.0.0.2976 sent them.
+std::vector<uint8_t> unhex_2976(const char* h) {
     std::vector<uint8_t> out;
     auto nib = [](char c) -> int {
         if (c >= '0' && c <= '9') return c - '0';
@@ -40,7 +42,12 @@ std::vector<uint8_t> unhex(const char* h) {
         return -1;
     };
     for (size_t i = 0; h[i] && h[i + 1]; i += 2) out.push_back(static_cast<uint8_t>(nib(h[i]) << 4 | nib(h[i + 1])));
-    cdmp::tests::renumber_2976_packet(out);  // a capture of 1.0.0.2976: the logic's numbers are 3732's (by name)
+    return out;
+}
+// ... with today's numbers and 2661 layout (fixture_2976.h).
+std::vector<uint8_t> unhex(const char* h) {
+    std::vector<uint8_t> out = unhex_2976(h);
+    cdmp::tests::upgrade_2976_packet(out);
     return out;
 }
 
@@ -94,8 +101,9 @@ void test_prepare_parse() {
     // The same parse as the phase-1 parser.
     const auto o = obs::parse_prepare_payload(pk->payload);
     CHECK(o && o->seq == p->seq && o->bindings.size() == p->bindings.size());
-    // Its payload digest as the guest's hook computes it (byte by byte).
-    CHECK(gsd::fnv1a64(pk->payload) == 0x3DE34A3B016B9685ull);
+    // Its payload digest as the guest's hook computed it in session 5 (byte by byte, the 2976 bytes).
+    const auto raw_2976 = unhex_2976(kP1680);
+    CHECK(gsd::fnv1a64(std::span<const uint8_t>(raw_2976).subspan(5)) == 0x3DE34A3B016B9685ull);
 
     const auto g = gsd::parse_prepare(payload_of(unhex(kP8483)));
     CHECK(g && g->seq == 0x164 && g->bindings.size() == 1 && g->bindings[0].actor == 0xA0100001u &&

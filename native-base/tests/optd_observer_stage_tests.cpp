@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "mod/session2/observer_stage_logic.h"
+#include "fixture_2976.h"
 #include "opmap_2976.h"
 
 using namespace cdmp::session2;
@@ -135,9 +136,11 @@ std::vector<uint8_t> unhex(const char* s) {
     std::vector<uint8_t> v;
     auto nib = [](char c) { return c <= '9' ? c - '0' : (c | 0x20) - 'a' + 10; };
     for (; s[0] && s[1]; s += 2) v.push_back(static_cast<uint8_t>(nib(s[0]) << 4 | nib(s[1])));
-    cdmp::tests::renumber_2976_packet(v);  // a capture of 1.0.0.2976: the logic's numbers are 3732's (by name)
+    cdmp::tests::upgrade_2976_packet(v);  // a capture of 1.0.0.2976: today's numbers and 2661 layout (fixture_2976.h)
     return v;
 }
+// The table's opcode column is the capture's (2976) number.
+uint16_t opcode_of(const Fixture& f) { return cdmp::tests::renumber_2976(static_cast<uint16_t>(f.opcode)); }
 
 const Fixture* by_record(int n) {
     for (const Fixture& f : kHostCapture) {
@@ -176,7 +179,9 @@ void test_split_packet() {
 
 void test_parse_prepare_seq13() {
     const std::vector<uint8_t> raw = unhex(by_record(1680)->hex);
-    CHECK(raw.size() == 184 && obs::prepare_wire_size(8) == 184);
+    // 184 bytes as captured on 2976; 3576+ adds kPreparePrefix - 91 to the prefix (fixture_2976.h).
+    CHECK(raw.size() == obs::prepare_wire_size(8) &&
+          obs::prepare_wire_size(8) == 184 + obs::kPreparePrefix - cdmp::tests::kPreparePrefix2976);
     const auto pk = packet_of(raw);
     CHECK(pk && pk->opcode == obs::kOpPrepare);
     if (!pk) return;
@@ -201,10 +206,11 @@ void test_parse_prepare_shapes() {
     CHECK(pr && pr->seq == 0x164 && pr->bindings.size() == 1 && pr->bindings[0].actor == kHostChar);
     CHECK(!obs::parse_prepare_payload(pk->payload.subspan(0, pk->payload.size() - 1)));
     CHECK(!obs::parse_prepare_payload(pk->payload.subspan(0, 90)));
-    // Every 2661 of the capture: the size rule 5 + 91 + 11 n holds, actor and owner are the host's character.
+    // Every 2661 of the capture: the size rule 5 + kPreparePrefix + 11 n holds, actor and owner are the host's
+    // character.
     int n = 0;
     for (const Fixture& f : kHostCapture) {
-        if (f.opcode != obs::kOpPrepare) continue;
+        if (opcode_of(f) != obs::kOpPrepare) continue;
         const std::vector<uint8_t> r2 = unhex(f.hex);
         const auto p2 = packet_of(r2);
         const auto pr2 = p2 ? obs::parse_prepare_payload(p2->payload) : std::nullopt;

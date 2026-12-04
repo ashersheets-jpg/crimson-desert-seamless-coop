@@ -20,6 +20,7 @@
 
 #include "mod/session2/observer_hold_acks_logic.h"
 #include "mod/session2/observer_scene_copy_logic.h"
+#include "fixture_2976.h"
 #include "opmap_2976.h"
 
 using namespace cdmp::session2;
@@ -71,12 +72,15 @@ const char* k2810ToUser2 = "1f0310a0a4010000000000000000000000";
 
 constexpr uint32_t kUser2 = 0xA010031F, kHost = 0xA0100001;
 
+// A 2661 payload of the captures in today's layout (2976: 91 + 11 n bytes; fixture_2976.h).
+std::vector<uint8_t> prepare(const char* s) { return cdmp::tests::prepare_payload_2976(hex(s)); }
+
 // ---------------------------------------------------------------- the book
 
 void test_book() {
     osc::SceneBook b(4);
-    const auto p = hex(k2661UserScene);
-    CHECK(p.size() == 102);
+    const auto p = prepare(k2661UserScene);
+    CHECK(p.size() == osc::kPreparePrefix + osc::kBindingWire);  // one binding (102 bytes on 2976)
     osc::Delivered d;
     CHECK(b.on_out(osc::kOpPrepare, p, 100, 1, &d) == osc::SceneBook::Seen::Prepared);
     CHECK(d.seq == 0x1A4 && d.actor == kUser2 && d.owner == kUser2 && d.epoch == 1 && d.trip == 0 && d.t_us == 100);
@@ -136,7 +140,7 @@ osc::CopyFacts session6b_facts(const osc::SceneBook& b) {
 void test_decide() {
     osc::SceneBook b;
     b.on_out(osc::kOpMoveField, {}, 1, 1);  // trip 1: user 2 enters the host's field
-    b.on_out(osc::kOpPrepare, hex(k2661UserScene), 2, 1);
+    b.on_out(osc::kOpPrepare, prepare(k2661UserScene), 2, 1);
     osc::CopyFacts f = session6b_facts(b);
     CHECK(osc::decide(f) == osc::Why::Copy);
 
@@ -177,7 +181,7 @@ void test_decide() {
     // a second native 2810 of the same id (cannot happen, but) finds nothing to copy.
     osc::SceneBook q;
     q.on_out(osc::kOpMoveField, {}, 1, 1);
-    q.on_out(osc::kOpPrepare, hex(k2661UserScene), 2, 1);
+    q.on_out(osc::kOpPrepare, prepare(k2661UserScene), 2, 1);
     osc::CopyFacts host = session6b_facts(q);
     host.seq = 0x1A5;
     host.owner_key = kHost;
@@ -193,7 +197,7 @@ void test_decide() {
     // The host's own 2661 parses as the host's (it never reaches user 2's book).
     osc::SceneBook h;
     osc::Delivered d;
-    h.on_out(osc::kOpPrepare, hex(k2661HostScene), 1, 1, &d);
+    h.on_out(osc::kOpPrepare, prepare(k2661HostScene), 1, 1, &d);
     CHECK(d.seq == 0x1A5 && d.actor == kHost && d.owner == kHost);
 }
 
@@ -216,6 +220,11 @@ std::vector<uint8_t> npc(uint16_t op, uint32_t key, uint8_t marker, size_t size 
     payload[4] = marker;
     return wire(op, payload);
 }
+
+// Session 6B's held messages by name, from the logic's own table (2976: 2404, 2723, 2586).
+constexpr uint16_t kChangeAI = oha::kHeldOps[1];     // ChangeAIStateAck
+constexpr uint16_t kSpawnAction = oha::kHeldOps[0];  // StartSpawnActionAck
+constexpr uint16_t kRegenerate = oha::kHeldOps[2];   // DataDefinedRegenerateValueAck
 
 void test_filter_and_parser() {
     // Session 6B, the held NPC B0100425: the payload prefixes of its 2404 (#10348) and 2723 (#10386).
@@ -256,18 +265,18 @@ void test_hold_order() {
     constexpr uint32_t a = 0xB0100425, b = 0xB0100426;
     CHECK(h.begin(a, 1, 1000) == oha::Begin::Started && h.begin(b, 1, 1000) == oha::Begin::Started);
     // Not held: other keys, and a held key's opcodes outside the list never reach offer (filter).
-    auto other = npc(2404, 0xB0100999, 0);
-    CHECK(h.offer(2404, 0xB0100999, other, 1001, spill) == oha::Offer::Pass && !other.empty());
+    auto other = npc(kChangeAI, 0xB0100999, 0);
+    CHECK(h.offer(kChangeAI, 0xB0100999, other, 1001, spill) == oha::Offer::Pass && !other.empty());
     // Session 6B's pattern for a, interleaved with b's.
-    const uint16_t ops[] = {2404, 2404, 2404, 2723};
+    const uint16_t ops[] = {kChangeAI, kChangeAI, kChangeAI, kSpawnAction};
     uint8_t m = 0;
     for (const uint16_t op : ops) {
         auto pa = npc(op, a, ++m);
         bool first = false;
         CHECK(h.offer(op, a, pa, 1010 + m, spill, &first) == oha::Offer::Held && pa.empty());
         CHECK(first == (m == 1));
-        auto pb = npc(2586, b, static_cast<uint8_t>(100 + m));
-        CHECK(h.offer(2586, b, pb, 1010 + m, spill) == oha::Offer::Held);
+        auto pb = npc(kRegenerate, b, static_cast<uint8_t>(100 + m));
+        CHECK(h.offer(kRegenerate, b, pb, 1010 + m, spill) == oha::Offer::Held);
     }
     CHECK(h.keys() == 2 && h.packets() == 8 && h.holding(a) && spill.empty());
     // One 2005 announcing both: all their packets, in the original order across keys.
@@ -280,17 +289,17 @@ void test_hold_order() {
         CHECK(out[i].key == (i % 2 == 0 ? a : b));
         CHECK(out[i].bytes[9] == (i % 2 == 0 ? i / 2 + 1 : 100 + i / 2 + 1));
     }
-    CHECK(out[6].opcode == 2723 && out[0].opcode == 2404);
+    CHECK(out[6].opcode == kSpawnAction && out[0].opcode == kChangeAI);
     CHECK(rel.size() == 2 && h.keys() == 0 && h.bytes() == 0);
     const oha::Counters& c = h.counters();
     CHECK(c.held == 8 && c.released_pkts == 8 && c.released_keys == 2 && c.per_key_max == 4);
-    CHECK(c.held_by_op[static_cast<size_t>(oha::op_index(2404))] == 3 &&
-          c.held_by_op[static_cast<size_t>(oha::op_index(2723))] == 1 &&
-          c.held_by_op[static_cast<size_t>(oha::op_index(2586))] == 4);
+    CHECK(c.held_by_op[static_cast<size_t>(oha::op_index(kChangeAI))] == 3 &&
+          c.held_by_op[static_cast<size_t>(oha::op_index(kSpawnAction))] == 1 &&
+          c.held_by_op[static_cast<size_t>(oha::op_index(kRegenerate))] == 4);
     CHECK(c.wait_max_ms == 1200 - 1011);
     // After its 2005 the key passes.
-    auto later = npc(2404, a, 50);
-    CHECK(h.offer(2404, a, later, 1300, spill) == oha::Offer::Pass && !later.empty());
+    auto later = npc(kChangeAI, a, 50);
+    CHECK(h.offer(kChangeAI, a, later, 1300, spill) == oha::Offer::Pass && !later.empty());
     // A 2005 for a key held with nothing yet: the hold ends, nothing to push.
     h.begin(a, 1, 1400);
     CHECK(h.announce(std::vector<uint32_t>{a}, 1401).empty() && h.counters().announced_empty == 1 && h.keys() == 0);

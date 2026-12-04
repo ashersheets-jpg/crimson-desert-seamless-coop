@@ -27,6 +27,7 @@
 #include "common/troc_frame.h"
 #include "common/troc_link.h"
 #include "common/troc_script.h"
+#include "fixture_2976.h"
 
 using namespace cdmp;
 
@@ -1194,20 +1195,22 @@ Bytes from_hex(const char* h) {
 }
 
 void test_script_learn_2661() {
-    // The S12 host's butcher scene 0x197 (113 bytes: owner A0100001, hash 0x978345CA, bindings Kliff and B0100156).
-    const Bytes butcher = from_hex(
+    // The S12 host's butcher scene 0x197 (owner A0100001, hash 0x978345CA, bindings Kliff and B0100156): 113 bytes as
+    // captured on 2976, in today's layout (the bindings at kPrepareBindings; fixture_2976.h).
+    const Bytes butcher = cdmp::tests::prepare_payload_2976(from_hex(
         "04010010a0010010a0970100000000000001005e470f0000000000ca4583975e470f00d4d426c68fe21844e90674c5875e2cc000000000"
         "00000000000000000000000000ffffff7f01000000000000000000ffffffffffffffff0d02000020010010a005000004000020560110b0"
-        "050000");
-    CHECK(butcher.size() == 113);
+        "050000"));
+    constexpr size_t kOneBinding = troc::kPrepareBindings + troc::kPrepareBindingSize;
+    CHECK(butcher.size() == kOneBinding + troc::kPrepareBindingSize);
     const auto r = troc::parse_prepare_2661(butcher);
     CHECK(r && r->owner == 0xA0100001u && r->seq == 0x197 && r->hash == 0x978345CAu && r->npc() == 0xB0100156u);
     CHECK(r && r->bindings.size() == 2 && r->bindings[1].node == 0x20000004u && r->npc(0x20000004) == 0xB0100156u);
     CHECK(r && r->npc(0x20000002) == 0);  // the Kliff's node: not an NPC
     CHECK(r && r->npc(0x20000099) == 0);
-    CHECK(!troc::parse_prepare_2661(std::span<const uint8_t>(butcher.data(), 112)));  // not 91 + 11 n
-    CHECK(!troc::parse_prepare_2661(std::span<const uint8_t>(butcher.data(), 90)));
-    const auto none = troc::parse_prepare_2661(std::span<const uint8_t>(butcher.data(), 102));  // Kliff's binding only
+    CHECK(!troc::parse_prepare_2661(std::span<const uint8_t>(butcher.data(), butcher.size() - 1)));  // not prefix + 11 n
+    CHECK(!troc::parse_prepare_2661(std::span<const uint8_t>(butcher.data(), troc::kPrepareBindings - 1)));
+    const auto none = troc::parse_prepare_2661(std::span<const uint8_t>(butcher.data(), kOneBinding));  // Kliff's only
     CHECK(none && none->npc() == 0);
 
     std::string err;
@@ -1242,7 +1245,7 @@ void test_script_learn_2661() {
     troc::ScriptPlayer p(*s);
     CHECK(p.tick(0).size() == 1);
     p.on_server_packet(troc::make(2756, -1, Bytes{0x36, 0x03, 0x10, 0xA0}), 10);  // PLAYER_KEY 0xA0100336
-    p.on_server_packet(troc::make(2661, -1, butcher), 20);                          // the host's: not ours
+    p.on_server_packet(troc::make(troc::kOpPrepareSequencerAck, -1,butcher), 20);                          // the host's: not ours
     CHECK(!p.learned("SEQ") && p.take_notes().empty());
     Bytes mine = butcher;
     mine[5] = 0x36;
@@ -1251,14 +1254,14 @@ void test_script_learn_2661() {
     mine[10] = 0x02;  // sequencer 0x2C4
     Bytes other_shop = mine;
     other_shop[27] = 0x61;  // another resource hash
-    p.on_server_packet(troc::make(2661, -1, other_shop), 30);
+    p.on_server_packet(troc::make(troc::kOpPrepareSequencerAck, -1,other_shop), 30);
     CHECK(!p.learned("SEQ"));
-    p.on_server_packet(troc::make(2661, -1, mine), 40);
+    p.on_server_packet(troc::make(troc::kOpPrepareSequencerAck, -1,mine), 40);
     CHECK(p.var("SEQ") == 0x2C4u && p.var("NPC") == 0xB0100156u);
     auto notes = p.take_notes();
     CHECK(notes.size() == 1 && notes[0].find("SEQ = 0x2C4") != std::string::npos);
     mine[9] = 0xD0;  // a re-prepared scene (a drain and a new arm): the last wins
-    p.on_server_packet(troc::make(2661, -1, mine), 50);
+    p.on_server_packet(troc::make(troc::kOpPrepareSequencerAck, -1,mine), 50);
     CHECK(p.var("SEQ") == 0x2D0u);
     auto out = p.tick(60);
     CHECK(out.size() == 2 && p.state() == troc::ScriptPlayer::State::Done);
@@ -1276,7 +1279,7 @@ void test_script_learn_2661() {
     if (sn) {
         troc::ScriptPlayer q(*sn);
         q.on_server_packet(troc::make(2756, -1, Bytes{0x36, 0x03, 0x10, 0xA0}), 0);
-        q.on_server_packet(troc::make(2661, -1, mine), 0);
+        q.on_server_packet(troc::make(troc::kOpPrepareSequencerAck, -1,mine), 0);
         CHECK(q.var("NPC") == 0xB0100156u && q.var("SEQ") == 0x2D0u);
         CHECK(q.learned("SEQ2") && !q.learned("NPC2"));
     }

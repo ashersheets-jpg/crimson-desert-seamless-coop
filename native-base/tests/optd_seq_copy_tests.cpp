@@ -27,6 +27,7 @@
 
 #include "mod/session2/guest_seq_route_logic.h"
 #include "mod/session2/observer_seq_copy_logic.h"
+#include "fixture_2976.h"
 #include "opmap_2976.h"
 
 using namespace cdmp::session2;
@@ -52,7 +53,8 @@ std::vector<uint8_t> hex(const char* s) {
         return -1;
     };
     for (size_t i = 0; s[i] && s[i + 1]; i += 2) out.push_back(static_cast<uint8_t>(nib(s[i]) << 4 | nib(s[i + 1])));
-    cdmp::tests::renumber_2976_packet(out);  // the session 7 captures are 1.0.0.2976's: the logic's numbers are 3732's
+    // The session 7 captures are 1.0.0.2976's: today's numbers, and today's 2661 / 2174 layouts (fixture_2976.h).
+    cdmp::tests::upgrade_2976_packet(out);
     return out;
 }
 
@@ -896,11 +898,15 @@ void test_sched_parsers() {
     CHECK(!osq::parse_sched(osq::kOpSchedCreate, std::span<const uint8_t>(a).subspan(5, 21)));
     const auto cl = osq::parse_sched(osq::kOpSchedClosed, payload_of(make_2411(0x2000019E)));
     CHECK(cl && cl->actor == kHost && cl->closed_id == 0x2000019E);
-    CHECK(osq::sched_op(2335) && osq::sched_op(2126) && osq::sched_op(2411) && osq::sched_op(2958) &&
-          osq::sched_op(2909) && !osq::sched_op(2661) && !osq::sched_op(2874));
+    // By the logic's names (2976: 2335, 2126, 2411, 2958, 2909; not 2661 nor InitializeNPCScheduleAck 2874).
+    CHECK(osq::sched_op(osq::kOpSchedCreate) && osq::sched_op(osq::kOpSchedDelete) &&
+          osq::sched_op(osq::kOpSchedClosed) && osq::sched_op(osq::kOpSchedChange) &&
+          osq::sched_op(osq::kOpSchedEvade) && !osq::sched_op(osq::kOpPrepare) &&
+          !osq::sched_op(cdmp::tests::renumber_2976(2874)));
     CHECK(osq::sched_creates(4) && osq::sched_creates(1) && !osq::sched_creates(2));
-    CHECK(osq::sched_live_index(2126) == 0 && osq::sched_live_index(2958) == 1 && osq::sched_live_index(2909) == 2 &&
-          osq::sched_live_index(2335, 2) == 3 && osq::sched_live_index(2335, 4) == -1 && osq::sched_live_index(2411) == -1);
+    CHECK(osq::sched_live_index(osq::kOpSchedDelete) == 0 && osq::sched_live_index(osq::kOpSchedChange) == 1 &&
+          osq::sched_live_index(osq::kOpSchedEvade) == 2 && osq::sched_live_index(osq::kOpSchedCreate, 2) == 3 &&
+          osq::sched_live_index(osq::kOpSchedCreate, 4) == -1 && osq::sched_live_index(osq::kOpSchedClosed) == -1);
 }
 
 void test_sched_ledger() {
@@ -1246,8 +1252,10 @@ void test_sched_pending_refusal_bounds() {
         Recorder rec;
         const std::vector<uint8_t> old = make_change(osq::kOpSchedChange, kKeyA, 1, 0);
         const std::vector<uint8_t> newer = make_change(osq::kOpSchedChange, kKeyA, 1, 2);
-        CHECK(t->on_host_live(*osq::parse_sched(2958, payload_of(newer)), newer, 30, std::ref(rec)) == Live::NativeAlready);
-        CHECK(t->on_host_live(*osq::parse_sched(2958, payload_of(old)), old, 31, std::ref(rec)) == Live::Forwarded);
+        CHECK(t->on_host_live(*osq::parse_sched(osq::kOpSchedChange, payload_of(newer)), newer, 30, std::ref(rec)) ==
+              Live::NativeAlready);
+        CHECK(t->on_host_live(*osq::parse_sched(osq::kOpSchedChange, payload_of(old)), old, 31, std::ref(rec)) ==
+              Live::Forwarded);
     }
     {
         auto l = std::make_unique<SL>();
@@ -1280,8 +1288,8 @@ void test_sched_pending_refusal_bounds() {
         t->on_user2_announced(2);
         CHECK(t->release(2000, *l, ann_none, std::ref(rec), first_npc) == 46);
         CHECK(rec.out.size() == 46 && t->pending() == 0 && t->has_count() == 46 && npc_before == 2);
-        const auto first = osq::parse_sched(2335, payload_of(rec.out[0]));
-        const auto last = osq::parse_sched(2335, payload_of(rec.out[45]));
+        const auto first = osq::parse_sched(osq::kOpSchedCreate, payload_of(rec.out[0]));
+        const auto last = osq::parse_sched(osq::kOpSchedCreate, payload_of(rec.out[45]));
         CHECK(first && first->key == 0x20000011 && last && last->key == 0x20000010 + 59);
     }
 }
@@ -1290,7 +1298,9 @@ void test_sched_pending_refusal_bounds() {
 // changes of a scene key with its 2335. S11 phase 1 (H1 #286431 t=374.333 2335 of 0x2000019E, H1 #286282 2126 of
 // 0x20000148, H1 #284867 2958 of 0x20000181), all naming the host's Kliff A0100001.
 void test_guest_sched_route() {
-    CHECK(gsr::kSchedOp[0] == 2335 && gsr::kSchedOp[1] == 2126 && gsr::kSchedOp[2] == 2958 && gsr::kSchedOp[3] == 2909);
+    // The route's points carry the same messages as observer_sched_copy (2976: 2335, 2126, 2958, 2909).
+    CHECK(gsr::kSchedOp[0] == osq::kOpSchedCreate && gsr::kSchedOp[1] == osq::kOpSchedDelete &&
+          gsr::kSchedOp[2] == osq::kOpSchedChange && gsr::kSchedOp[3] == osq::kOpSchedEvade);
     CHECK(std::string(gsr::sched_point_name(gsr::SchedPoint::P2126)).find("0xC0BA4E") != std::string::npos);
     gsr::RouteFacts f;
     f.mode = gsr::Mode::On;

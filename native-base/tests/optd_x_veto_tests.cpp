@@ -433,7 +433,7 @@ void test_b1() {
         bool tripped = false;
         for (uint8_t s : states) tripped |= w.sample(t += 5'000, s, true);
         CHECK(!tripped);
-        CHECK(!w.sample(t += 5'000, 0x18, true) && !w.armed());  // in the world: done
+        CHECK(!w.sample(t += 5'000, gxv::kStateInWorld, true) && !w.armed());  // in the world: done (3663+: 0x19)
     }
     // Unreadable state: never a trip on that sample (and the "still" clock restarts).
     {

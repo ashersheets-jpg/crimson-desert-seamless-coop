@@ -759,7 +759,7 @@ void test_move_close_sequence() {
         CHECK(s.step(600, t, &note) == A::Wait && note.empty());
         t.on_ack(mv::kMoveFieldAck);
         CHECK(s.step(700, t, &note) == A::InjectMoveComplete);
-        CHECK(note.find("MoveFieldAck 2174 out after 600 ms") != std::string::npos);
+        CHECK(note.find("MoveFieldAck " + std::to_string(mv::kMoveFieldAck) + " out after 600 ms") != std::string::npos);
         s.injected(true, 700, t);
         CHECK(s.stage() == S::WaitCompleteAck);
         t.on_req(mv::kMoveFieldCompleteReq);
@@ -773,7 +773,7 @@ void test_move_close_sequence() {
         CHECK(s.step(0, t) == A::Wait);
         CHECK(s.step(2999, t) == A::Wait);
         CHECK(s.step(3000, t, &note) == A::HandLogout);
-        CHECK(note.find("no MoveFieldAck 2174") != std::string::npos && !s.closed_move());
+        CHECK(note.find("no MoveFieldAck " + std::to_string(mv::kMoveFieldAck)) != std::string::npos && !s.closed_move());
     }
     // ... or the phase moves elsewhere meanwhile (not window A): the 2001.
     {
