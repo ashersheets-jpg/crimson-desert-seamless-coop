@@ -1,0 +1,18 @@
+**Update: shared world playtest 0.1.0-alpha+610f6871, for game 1.0.0.3850**
+Use this instead of adc8a614; **both players need this build** (the menu refuses two different builds).
+
+- **New Co-op Save: the friend's name tag no longer floats off to the side** on the host's screen during the opening (the game's camera there reports a wrong position, so the tag hides while it lasts; the party frame still shows your friend and the distance).
+- **The report zip (Diagnose Co-op+.cmd) tells the two Steam ids apart** (still hidden), so a connection problem is easier to read.
+- Good to know: at the very start of a new game the game itself keeps the inventory shut for both players until the opening moves on.
+- Known: loose pieces your friend knocks over (like the fish on a drying rack) stay put on your screen until the area reloads; breakable scenery is shared.
+
+One question: when one of you breaks something (a fence, a crate) or pulls a lever / opens a gate, does the OTHER player see it broken / moved too?
+
+Everything from adc8a614 is still in: objects no longer rebuilding, voice chat retry, arm wrestling against each other, story scenes and quest credit together, loot each your own, shared knowledge.
+
+Tested with two copies of the game on one PC (Nvidia): the full checklist on 3850 (pp82: all 32 steps, @CHECKS@ checks passed). Not tested: two PCs over Steam, AMD / Intel cards, long sessions.
+
+- `...610f6871-shared-world.zip`: the one you want. Run its installer with the game closed.
+- `...-shared-world-mod-manager.zip`: only for manual / Vortex / MO2 installs.
+
+<@816395856902357032> <@535093164910968833> tell us in <#1567319198206525450> how it goes, with the report zip from **both** players (close the game, run **Diagnose Co-op+.cmd**).

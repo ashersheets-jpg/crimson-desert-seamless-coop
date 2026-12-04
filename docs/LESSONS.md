@@ -1269,6 +1269,16 @@ and only learned it from the end notification. Rule: before starting a pass, rea
 last pass's full command from PROGRESS (pp80: the 32 steps in order); a pass that ends within minutes is a failed
 start, not a result. Twice the same day a no-op shell call also went out right after a chain started (12:47, 12:50):
 the "no shell while a chain runs" rule starts the moment the background call returns.
+Again 2026-12-03 ~20:27-20:28 (pp82's static step): two no-op shell calls, each made as a placeholder "turn" between
+reading steps. The habit is a call with nothing to do: when there is nothing to read or write, use the browser pane's
+wait, never a shell call.
+
+## A gate that greps source for a log sentence misses a sentence the source splits (2026-12-03, tag82)
+What happened: prepost's newsave check of the prologue tag hide ran only if hud.cpp held the log line's whole text;
+the source builds it from two string literals on two lines, so grep found nothing, the check silently did not run
+and the step still passed. Seen only because the expected PASS line was missing. Rule: a source gate greps a short
+piece that sits on one source line (or a named constant), and after adding a check, confirm its PASS / INFO line
+appears in the first run's report (JUDGE_ONLY re-judges the files without a game).
 
 ## Glob for a test script's name before writing it: the letters are reused (2026-12-03, cs137d)
 What happened: a new dye probe was written as cs137d.sh (the next free letter in memory after cs137a-c), but

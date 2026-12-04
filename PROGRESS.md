@@ -13605,3 +13605,30 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   after the opening, the zips and where in the story. Open: whether the joined player's lock lifts when the HOST's
   opening unlocks the inventory (its own progress; quest credit on) -- needs playing through the opening, or the
   testers' answer.
+- 20:3x committed + pushed 610f687 (diagnose, prepost gate, ROADMAP / PROGRESS). Package 610f6871 (the source is
+  76a0fda's; its diagnose.ps1 has the numbered ids). RebootRequired / RebootPending no, no set-aside world. pp82 = the
+  full pass on 610f6871 with pp81's 32 steps (static real fresh xess fsr latehook display lowsave stall fall chest
+  revive loot crime leave shop armwrest versus door farfight farfight2 newsave solostart mounts mountfight nosave
+  retry stuck mismatch u2revive hostrevive lagrun), output build/native/chain_1203p.out. No shell until it ends.
+  SLIP: two no-op shell calls (`echo skip` ~20:27, `echo noop` ~20:28), during pp82's first step (static); read that
+  step's timing with them in mind. Read / Grep / Edit / Write only until "pp82 TOTAL".
+- 20:2x T23 knocked objects, looked again: the host's crime hook (anti_grief.cpp crime_detour, server thread) sees the
+  joined player's vandalism with the object's key, so it could hand the piece to that player's game like the gimmick
+  use rule; but the joined player's RotateActorReq for the piece leaves in the same moment as the hit (cs165b), before
+  a once-a-second server check could change the controller, so the host would still miss most of the fall. A fix
+  would have to let the server take the hitter's transform requests for such a piece (a server-thread control
+  change, review first). Kept as the cosmetic known issue decided at 19:35.
+- 01:05 pp82 TOTAL (610f6871, 32 steps): 1864 pass, 2 fail; every step SAVES OK and 5/5. Both fails are newsave's
+  host (step 1, the new co-op save's first run): a first-chance exception at CrimsonDesert.exe+0xBE52CE (reading 0)
+  and its "Crash log" warning kind. The stack: story_double.cpp host_pass -> set_bit -> the hide setter 0x19C5360 ->
+  its info slot 79 (alpha update, 0x74DF70) -> 0xBE5290, which follows [[[[actor+0x68]+0x40]+0xE8]+0x88]+0x130 and
+  found 0 on three NPCs (0xB01001EF / F3 / F5) bound ~0.1 s before to a scene of user 2's own; set_bit's __try caught
+  it ("the setter FAULTED", hide bit already written), both games ran on, the next pass hid them. Seen before in
+  cs150k (also 0x655EF0's callee reading 0x108 on the kind-7 path: [[actor+0x68]+0x30]+0x470 == 0) and cs157a, not
+  caught by the checklist until now. Not shipped as is: the fault leaves the game's function in the middle (a guard
+  taken at 0x74E00C). Fix, native 3413f0a: before the setter, every pointer the alpha update follows for the NPC's
+  kind ([[actor+0x88]+1]: 1 and 3..9 the render path, 7 the other; [comps+0x1A8] and [+0x40]+0xE0 for a mask that
+  crosses 0x80) is read; a missing one skips the NPC this pass (summary "not ready yet N", first 8 said with the
+  link). Build: native 95 tests, the 14 baseline failures only; layer all passed. Mod-code change: a full pass before
+  posting; first the newsave step alone on the new package (hides still happen: pp82-newsave hid 69 of 69 doubles,
+  3 after a fault).
