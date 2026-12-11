@@ -14077,3 +14077,23 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   build/scratch-keep/run_pp.sh pp87 bb7b02f9 static real fresh ... lagrun`, output build/native/chain_1210d.out).
   Nothing was built since the package was made. Steam may still update the game between two steps (as on 26 Nov
   mid-pass): from that step on the pass would not count. No shell until it ends.
+
+- **04:19 pp87 done** (the full checklist on bb7b02f9): 29 of 32 steps passed, 1843 pass / 21 fail. Saves OK and the
+  install restored 5/5 after every step. Failed: `real` (the layer logged "Steam: exception in GetFriendCount; Steam
+  transport disabled" 4 s after the start and the overlay never came up; Steam itself had been started 5 minutes
+  before), `xess` (two unseen warning kinds: an inject stall), `latehook` (the guest never connected). All three in
+  the first 40 minutes after Steam's start; everything later passed.
+- **04:37 pp88** (those three again, same package, nothing built in between): real 17 / 0, xess 62 / 0, latehook
+  77 / 0. So every one of the 32 steps has passed on the final package. Known issue written into the CHANGELOG and
+  the post: start the game a minute or so after Steam.
+- **04:45** `main` fast-forwarded to the final state (it was an ancestor). GitHub release
+  `final-0.1.0-alpha-bb7b02f9` made with the two public zips (not the symbols zip).
+- **The topic notes are NOT published.** I prepared a copy without decompiler output (build/notes-scrubbed, 21
+  files, git-ignored) but the permission check refused the push because they come from the private decompilation.
+  That is the owner's standing rule, so I left it: the owner can publish that folder to docs/research/notes himself
+  if he wants (the README and the index table for HANDOFF part 7 are in that folder / in this session's log).
+- **Discord: not posted.** The built-in browser's Discord session was signed out (login page), and the rule is to
+  stop there. The post text is ready: docs/release/shared-world-playtest/download-bb7b02f9.txt (under 2000
+  characters; it links the GitHub release instead of attaching zips).
+- Progress chart regenerated: docs/drafts/progress-2026-12-11.png.
+- Game 2.07.00: Steam has it scheduled for about 07:50 (2.19 GB). A watcher waits for it; then the port is measured.

@@ -1,0 +1,23 @@
+**FINAL BUILD: shared world playtest 0.1.0-alpha+bb7b02f9, for game 1.0.0.3850 (patch 2.06.01)**
+This is the last build from me (see the pinned message in <#1567300045823287307>). Use it instead of 2f9dfe01; **both players need this build**.
+
+**The game updated to 2.07.00 on 10 Dec. The mod switches itself off on the new version** (the game then runs normally, solo). This build only works if your game is still 1.0.0.3850, and it stays that way unless someone ports it.
+
+Download (GitHub, not Discord this time, so it stays available):
+<https://github.com/ashersheets-jpg/crimson-desert-seamless-coop/releases/tag/final-0.1.0-alpha-bb7b02f9>
+- `...-shared-world.zip`: the one you want. Run its installer with the game closed.
+- `...-shared-world-mod-manager.zip`: only for manual / Vortex / MO2 installs.
+
+What is in it:
+- Everything from the earlier builds: one shared world joined from the title screen, your own story each with shared quest credit, story scenes together, loot each your own, revive, shops, arm wrestling, mounts, challenges, trading, chat and voice chat.
+- New: **a rare crash of the joined player's game is caught** (seen in 1 of 4 long test sessions; the cause was never found).
+- The README lists what is known not to work.
+- Start the game a minute or so after Steam, not at once, or inviting over Steam can be off until you restart the game.
+
+For anyone who wants to continue it: the full source, the test tools and a long handoff document are public:
+<https://github.com/ashersheets-jpg/crimson-desert-seamless-coop/blob/main/HANDOFF.md>
+If you use any of it, credit "Asher Sheets and his Discord playtester team" (NOTICE.md).
+
+Tested with two copies of the game on one PC (Nvidia): the full 32-step checklist passed (29 steps first time, the other 3 when run again). Not tested: two PCs over Steam with this exact build, AMD / Intel cards.
+
+Thank you all for testing. The server stays open: reports can still go in <#1567319198206525450> for whoever picks this up.
