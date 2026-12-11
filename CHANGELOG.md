@@ -5,8 +5,13 @@
 One world for both players, on the native shared-world base. Tested with two copies of the game on one PC unless a
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
-Not posted yet: the next package after 2f9dfe01, for game 1.0.0.3850 (checklist to run). Found by two more
-50-minute travel sessions on 2f9dfe01 (cs168c, cs168d):
+**FINAL BUILD (2026-12-11), for game 1.0.0.3850.** The last build from the original developer; development has
+ended. The full release checklist is run on this package before it is posted (its result is in the post and in
+HANDOFF.md). Everything of the earlier shared-world builds is in. New in the source repository with it: `HANDOFF.md`
+(what works, what does not, how to build, test and port it, where every finding is) and `NOTICE.md` (credit
+"Asher Sheets and his Discord playtester team" if you use any of this work). The package's README says so too, and
+no longer promises an update after a game patch. The one code change since 2f9dfe01, found by two more 50-minute
+travel sessions on it (cs168c, cs168d):
 - **A rare crash of the joined player's game is caught** (native GuestS3, guest and host): in one of four long
   sessions (cs168c, 3 minutes in, at the dock) the joined player's game crashed in the game's own memory allocator:
   a list of free memory blocks had a broken link (something had written into memory after it was freed; not found

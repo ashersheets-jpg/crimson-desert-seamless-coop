@@ -4,10 +4,19 @@ Play Crimson Desert (PC, Steam, base game) with friends in co-op that feels offi
 story and world progress, loot for everyone, enemies and bosses that scale with the party, names over heads and
 friends on the map, and an optional Comfort Pack of quality-of-life tweaks.
 
-**Status (2026-11-22): alpha, in playtest.** The playtest builds are the "shared world" builds: one world for both
-players, joined from the title screen, for game build 1.0.0.3850. They are tested with two copies of the game on one
-PC; two PCs, AMD / Intel cards and long sessions are what the playtest is finding out. The working branch is
-`phase-a/local-pc-setup` (`main` is old). What changed and when: `CHANGELOG.md`. Licence: GPL-3.0.
+**Status (2026-12-11): alpha; development by the original author has ended.** The last build is the final
+"shared world" build: one world for both players, joined from the title screen, for game build 1.0.0.3850. It was
+tested with two copies of the game on one PC (the full release checklist) and by the Discord playtesters on two PCs.
+After a game update the mod switches itself off until someone ports it to the new game version.
+
+**Want to continue it, or use parts of it in your own co-op mod? Start with [`HANDOFF.md`](HANDOFF.md)**: what
+works, what does not, how it is built and tested, how to port it to a new game version, and where every finding is.
+The working branch is `phase-a/local-pc-setup` (`main` is old). What changed and when: `CHANGELOG.md`.
+
+**Licence and credit.** GPL-3.0 (`LICENSE`). **Credit is required:** if you use anything this project added (code,
+tools, research notes, documentation), you must credit **"Asher Sheets and his Discord playtester team"** where your
+users will see it, and keep `NOTICE.md` with the source. The terms are in [`NOTICE.md`](NOTICE.md); the people this
+project itself builds on (ByJunter, nouzert1, the libraries) are in [`CREDITS.md`](CREDITS.md).
 
 ## What is where
 A shared-world build is three files, and their source is all here:

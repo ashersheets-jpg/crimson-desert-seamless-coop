@@ -14006,3 +14006,37 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   RebootRequired / RebootPending no (17:37). Package build started (tools/package-coopplus.ps1, output
   build/native/package_1204o.out). Plan: a full 32-step pass on it (mod-code change), then post it with the Sunday
   list.
+- 17:38 package_1204o was the normal package only (package-coopplus.ps1, 7dbe5363: not for testers). The shared-world
+  one: CHANGELOG + PROGRESS committed (outer 7534cee), tools/package-native.ps1 (build/native/package_1204p.out, exit
+  0): 0.1.0-alpha+7534cee8-shared-world.zip (+ mod-manager, + symbols KEEP PRIVATE); its mod/cdmp.asi carries the
+  guard's text ("broken free list"). Native unit tests (scripts/build.ps1, nativetests_1204q.out): 98 of 98 pass.
+- 17:40 pp85 started: the full 32 steps in pp84's order on 7534cee8 (`bash build/scratch-keep/run_pp.sh pp85 7534cee8
+  static real fresh xess fsr latehook display lowsave stall fall chest revive loot crime leave shop armwrest versus
+  door farfight farfight2 newsave solostart mounts mountfight nosave retry stuck mismatch u2revive hostrevive
+  lagrun`, output build/native/chain_1204o.out, results prepost-pp85.txt). RebootRequired / RebootPending no (17:40).
+  No shell until it ends.
+- 17:4x post draft docs/release/shared-world-playtest/download-7534cee8-draft.txt (PP85RESULT to fill). Discord (DOM
+  reads, 22:4xZ): #play-testing-feedback, #bug-reports, #general: nothing new since Borque's 10:49Z quote (his
+  Spacewar / app-id question, flagged to the owner), Crusader's zips still to come, PapiHongo's 01:05Z question still
+  with the owner.
+
+## 2026-12-10 / 11: the final build and the handoff (the owner ends development)
+- 19:10 (10 Dec, EST) the owner: development ends (work, LSAT preparation, the cost); wrap up everything doable in
+  24 hours as one final update, with a large handoff file for others; his announcement is pinned in #general
+  (00:09Z 11 Dec). Then: credit "Asher Sheets and his Discord playtester team" must be required of anyone who uses
+  anything from the repository, in the GitHub repository and in the handoff.
+- State found: game still 1.0.0.3850 (Steam build 27031466); Discord: no tester report since 4 Dec (Emperor Shervin
+  asked on 7 Dec how the work goes; the owner's announcement answers it). pp85 on 7534cee8 (4 Dec 17:40-21:19) was cut
+  off when the session ended, after 26 of 32 steps: every game step run passed (fresh .. mountfight, 25 steps), nosave
+  / retry / stuck / mismatch / u2revive / hostrevive / lagrun never ran, and static FAILED one check: "package
+  cdmp.asi differs from the native build output": my scripts/build.ps1 (the native unit tests) after packaging had
+  relinked cdmp.asi, so the game steps tested another link of the same source (LESSONS). 7534cee8 is not posted.
+- 19:3x the credit term: NOTICE.md (GPL-3.0 section 7(b), an author-attribution term for what this project added;
+  ByJunter's / nouzert1's parts stay under their own terms), CREDITS.md (the project's own credit line first, the
+  playtester team), README.md (development ended, HANDOFF.md, credit required), the package README (FINAL BUILD, no
+  update promised after a game patch, the rare crash in known issues, the credit line), NOTICE.md into both packages,
+  both mod-manager zips and source.zip; native NOTICE-COOPPLUS.md (native 81ca55c, in source-native.zip; native-base
+  synced). CHANGELOG: the FINAL BUILD entry. LESSONS: build nothing between packaging and the checklist; the heap
+  guard as first aid.
+- Plan: commit, native build + unit tests, package (package-native.ps1), the full 32 steps as pp86 on that package
+  with no build in between, HANDOFF.md written during the pass (reads only), then push, post, and the roadmap page.

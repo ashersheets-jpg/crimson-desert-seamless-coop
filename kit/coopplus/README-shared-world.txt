@@ -9,6 +9,13 @@ Pearl Abyss. ALPHA: expect rough edges. Your own saves are never written in co-o
 Built on "Crimson Desert Multiplayer" by ByJunter (its NativeServer shared world) and
 its port to the current game version by nouzert1. See CREDITS.md.
 
+FINAL BUILD (December 2026): this is the last build from the original developer,
+Asher Sheets; development has ended. The full source, the notes and a handoff
+document for anyone who wants to carry it on (HANDOFF.md) are at
+  https://github.com/ashersheets-jpg/crimson-desert-seamless-coop
+The Discord server stays open for players and testers. If you use any of this work,
+credit "Asher Sheets and his Discord playtester team" (NOTICE.md).
+
 
 BEFORE YOU START
 ----------------
@@ -275,8 +282,11 @@ KNOWN ISSUES (shared world playtest)
   match can hang at the table (both use the table's one chair). Wait for the banner
   ("... bar is up - start your match now"). If it happens, please send both zips.
 - The game's other minigames against each other (beyond arm wrestling): not yet.
-- After a game update Co-op+ switches itself off until it is updated (the game runs
-  normally, solo).
+- After a game update Co-op+ switches itself off (the game runs normally, solo) and
+  stays off unless someone ports it to the new version (see AFTER A GAME UPDATE).
+- Rare: the joined player's game crashed once in four 50-minute test sessions, inside
+  the game's own memory handling. This build catches that crash and plays on (the log
+  gets a "broken free list" warning); what causes it was not found.
 
 
 SHORTCUTS (optional)
@@ -321,9 +331,11 @@ you sent it to can join. The mod listens only on the VPN / LAN adapter (UDP 3701
 
 AFTER A GAME UPDATE
 -------------------
-Co-op+ is made for one exact game version. When Steam updates the game, Co-op+
-switches itself off and the game simply runs without it (solo). Nothing breaks; wait
-for a Co-op+ update, and both players install it.
+Co-op+ is made for one exact game version (1.0.0.3850). When Steam updates the game,
+Co-op+ switches itself off and the game simply runs without it (solo). Nothing breaks.
+This is the final build from the original developer, so no update is planned from
+him: Co-op+ comes back on a newer game version only if someone in the community
+ports it (the handoff document in the source repository says how).
 
 
 PROBLEMS?
@@ -340,3 +352,5 @@ LICENSE
 GPL v3 (LICENSE.txt). The full source code of exactly this build is in source.zip
 (Co-op+) and source-native.zip (the shared-world base, commit @NATIVE@).
 Third-party parts and their licenses: THIRD-PARTY-NOTICES.txt.
+Credit is required if you reuse any of this work: "Asher Sheets and his Discord
+playtester team" (the terms are in NOTICE.md).

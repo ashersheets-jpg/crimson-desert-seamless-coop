@@ -125,6 +125,7 @@ foreach ($f in 'install.ps1', 'uninstall.ps1', 'diagnose.ps1', 'vanilla.ps1', 'c
 (Get-Content (Join-Path $kit 'README.txt') -Raw).Replace('@VERSION@', $version) |
     Set-Content -Encoding ascii (Join-Path $stage 'README.txt')
 Copy-Item (Join-Path $root 'CREDITS.md') $stage
+Copy-Item (Join-Path $root 'NOTICE.md') $stage                                       # the credit term (GPL 7(b))
 Copy-Item (Join-Path $kit 'BUG-REPORT.txt') $stage                                   # T27
 Copy-Item (Join-Path $root 'docs\compatibility.md') (Join-Path $stage 'OTHER-MODS.md')  # T28
 Copy-Item (Join-Path $root 'CHANGELOG.md') $stage
@@ -134,7 +135,7 @@ Copy-Item (Join-Path $up 'kit\public\THIRD-PARTY-NOTICES.txt') $stage
 # changes, our sim layer and toml++, the settings, the kit and this script) -- not the project's notes and logs.
 Invoke-Git archive --format=zip -o (Join-Path $stage 'source.zip') HEAD -- upstream/cd-coop-3446 src/sim `
     third_party/tomlplusplus config kit/coopplus tools/package-coopplus.ps1 tools/fetch-asi-loader.ps1 LICENSE `
-    CREDITS.md CHANGELOG.md docs/SOURCE-README.md
+    CREDITS.md NOTICE.md CHANGELOG.md docs/SOURCE-README.md
 
 Get-ChildItem $stage -File -Recurse | Where-Object Name -ne 'SHA256.txt' | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.FullName.Substring($stage.Length + 1)
@@ -151,6 +152,7 @@ if (Test-Path $mstage) { Remove-Item -Recurse -Force $mstage }
 New-Item -ItemType Directory -Force (Join-Path $mstage 'bin64') | Out-Null
 Copy-Item (Join-Path $stage 'mod\*') (Join-Path $mstage 'bin64') -Recurse
 Copy-Item (Join-Path $stage 'README.txt'), (Join-Path $stage 'LICENSE.txt'), (Join-Path $stage 'CREDITS.md'), (Join-Path $stage 'THIRD-PARTY-NOTICES.txt') (Join-Path $mstage 'bin64')
+Copy-Item (Join-Path $stage 'NOTICE.md') (Join-Path $mstage 'bin64\CoopPlus-NOTICE.md')
 Rename-Item (Join-Path $mstage 'bin64\README.txt') 'CoopPlus-README.txt'
 Rename-Item (Join-Path $mstage 'bin64\LICENSE.txt') 'CoopPlus-LICENSE.txt'
 Rename-Item (Join-Path $mstage 'bin64\CREDITS.md') 'CoopPlus-CREDITS.md'

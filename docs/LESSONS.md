@@ -1344,3 +1344,18 @@ then make only that task's Read / Grep / Edit / Write calls; never a call whose 
   refused by the permission check, and rightly: the token is the owner's credential. Read channels by navigating
   to each one and reading the message list from the page (li[id^="chat-messages-"]); nothing that touches tokens,
   cookies or the app's internal modules.
+
+## Build nothing between packaging and the checklist (2026-12-04, pp85)
+After package-native.ps1 made 7534cee8 I ran the native unit tests with scripts/build.ps1, which relinked cdmp.asi.
+The checklist's game steps run the build tree's cdmp.asi, so 25 steps tested a file that was not the zip's (same
+source, another link), and the static step said so ("package cdmp.asi differs from the native build output"): the
+pass could not count for the package. Order: commit, build and unit-test FIRST, then package, then the checklist,
+and no build of either DLL until the pass ends.
+
+## A heap write-after-free: guard the crash site, cap the guard, say what it hides (2026-12-04, cs168c)
+The joined player's game crashed once in four 50-minute runs in the game's small-block allocator (a free block's
+link overwritten after the free). The writer was not found from one minidump with no heap in it. What was worth
+doing: rule out our own writers by reading them (stack-only writes, byte copies), then a vectored handler AT the two
+pop sites that drops the broken list and takes the game's own empty-pool way, capped (32 per process) and logged as a
+warning that the session's state is suspect. A guard like this keeps the game running on memory something still
+writes to: it is first aid, not the fix, and the handoff says so.

@@ -59,7 +59,7 @@ $solo = @(
 [IO.File]::WriteAllText((Join-Path $stage 'mod\cdmp.ini'), $solo + "`r`n", (New-Object Text.UnicodeEncoding($false, $true)))
 # The native base's GPL source (its own repository, this commit).
 $natSha = (& git -C $nat rev-parse --short=8 HEAD).Trim()
-& git -C $nat archive --format=zip -o (Join-Path $stage 'source-native.zip') HEAD -- src CMakeLists.txt cmake LICENSE README.md third_party scripts tests tools
+& git -C $nat archive --format=zip -o (Join-Path $stage 'source-native.zip') HEAD -- src CMakeLists.txt cmake LICENSE README.md NOTICE-COOPPLUS.md third_party scripts tests tools
 if ($LASTEXITCODE -ne 0) { throw 'git archive of the native base failed' }
 # 2026-11-21: the shared-world README (kit\coopplus\README-shared-world.txt) REPLACES the normal package's, whose body
 # describes the two-worlds mode (townsfolk not shared, F8 panel, hotkeys, no trading...).
@@ -78,7 +78,7 @@ $mstage = Join-Path $out "$name-mod-manager"
 if (Test-Path $mstage) { Remove-Item -Recurse -Force $mstage }
 New-Item -ItemType Directory -Force (Join-Path $mstage 'bin64') | Out-Null
 Copy-Item (Join-Path $stage 'mod\*') (Join-Path $mstage 'bin64') -Recurse
-foreach ($f in 'README.txt', 'LICENSE.txt', 'CREDITS.md', 'THIRD-PARTY-NOTICES.txt') {
+foreach ($f in 'README.txt', 'LICENSE.txt', 'CREDITS.md', 'NOTICE.md', 'THIRD-PARTY-NOTICES.txt') {
     Copy-Item (Join-Path $stage $f) (Join-Path $mstage "bin64\CoopPlus-$f")
 }
 $manager = Join-Path $out "$name-mod-manager.zip"
