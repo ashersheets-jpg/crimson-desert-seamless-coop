@@ -14097,3 +14097,20 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   characters; it links the GitHub release instead of attaching zips).
 - Progress chart regenerated: docs/drafts/progress-2026-12-11.png.
 - Game 2.07.00: Steam has it scheduled for about 07:50 (2.19 GB). A watcher waits for it; then the port is measured.
+- **05:10** The handoff's build steps checked on a fresh clone of `main` (C:/fc-test): native base built, 98 / 98
+  unit tests, layer built, both DLLs out. HANDOFF says so. (The clone folder is still there: the safety check
+  refused my delete.)
+- **07:39 Steam installed the game update: exe 1.0.0.4014** (title screen: GameVersion 2.07.01; Steam build
+  27311695). Archived: build/exe-archive/CrimsonDesert-1.0.0.4014.exe.
+- **Port measured, not done** (docs/research/port-2.07.md): code +0x51000, sections scrambled, fmap pairs 96.5%,
+  the RTTI class names are gone (15,188 -> 1,644; no TrocTr name), message numbers renumbered (1,047 of the 1,114
+  that troc86.py could follow by code). A 3840-sized port or larger: it does not fit in the last day.
+- **pp89** (the final package as a real install on 4014, held at the title): "Co-op+ is off: this mod was made for
+  game version 1.0.0.3850, not 1.0.0.4014", no error line, the game at its title, REAL SAVES UNCHANGED, install
+  restored 5 / 5. (Its 4 "fails" are the checks that expect a working Co-op menu.)
+- Windows showed "Your device will restart to update outside of active hours" at 07:54: everything is committed
+  and pushed before that.
+
+**END STATE (2026-12-11).** Final build bb7b02f9 for game 1.0.0.3850: all 32 checklist steps passed on the exact
+package; on GitHub as a release; `main` = the final state with HANDOFF.md. Not done: the Discord post (signed out;
+text ready), the port to 1.0.0.4014 (measured and documented), the topic notes (kept private).

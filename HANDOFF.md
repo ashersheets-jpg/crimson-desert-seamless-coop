@@ -86,8 +86,10 @@ is the list of mistakes made and the rules drawn from them, `ROADMAP.md` is the 
   package could not be run:** see the next point.
 - **The game moved on the day this was written.** Pearl Abyss released patch 2.07.00 on 10 Dec 2026. On that game
   version every Co-op+ build, this one included, switches itself off (the game runs normally, solo). The mod works
-  again only after a port (section 5). A port to 2.07.00 was not finished by the developer; where it stood on the last day is in `docs/research/port-2.07.md`
-if that file exists, and at the end of `PROGRESS.md`.
+  again only after a port (section 5). The port to 2.07.00 (exe 1.0.0.4014) was measured on the last day and not done: it is a large one (message numbers
+renumbered again, 96.5% of functions paired) with a new obstacle (the game's class names are gone from the exe).
+The measurements, a tool that follows the messages by their code instead of their names, and the steps are in
+`docs/research/port-2.07.md`.
 - Never tested by the developer: two different PCs over Steam (the playtesters did that), AMD / Intel graphics
   cards, a controller in a player's hands, sessions longer than about 50 minutes.
 - Every posted build and what it fixed: `CHANGELOG.md`. The player's manual, with the known issues players are told

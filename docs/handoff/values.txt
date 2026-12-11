@@ -1,6 +1,8 @@
 [PORTSTATUS]
-A port to 2.07.00 was not finished by the developer; where it stood on the last day is in `docs/research/port-2.07.md`
-if that file exists, and at the end of `PROGRESS.md`.
+The port to 2.07.00 (exe 1.0.0.4014) was measured on the last day and not done: it is a large one (message numbers
+renumbered again, 96.5% of functions paired) with a new obstacle (the game's class names are gone from the exe).
+The measurements, a tool that follows the messages by their code instead of their names, and the steps are in
+`docs/research/port-2.07.md`.
 [FRESHCLONE]
 (Checked on 2026-12-11: a fresh `git clone` of `main` into an empty folder on the developer's PC, then exactly these
 steps: the native base built and its 98 unit tests passed, the layer configured and built, both `.asi` files came
