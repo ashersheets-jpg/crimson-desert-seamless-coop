@@ -6,8 +6,13 @@ One world for both players, on the native shared-world base. Tested with two cop
 line says otherwise; two PCs, AMD / Intel graphics cards and long sessions are what the playtest is for.
 
 **FINAL BUILD (2026-12-11), for game 1.0.0.3850.** The last build from the original developer; development has
-ended. The full release checklist is run on this package before it is posted (its result is in the post and in
-HANDOFF.md). Everything of the earlier shared-world builds is in. New in the source repository with it: `HANDOFF.md`
+ended. **Tested:** the full release checklist (32 steps, two copies of the game on one PC, Nvidia) on this exact
+package: 29 steps passed in the first pass (pp87, 1843 checks pass) and the 3 that failed (the real install, XeSS,
+the late overlay hook; all in the first 40 minutes after Steam had been started) passed when run again (pp88,
+156 pass, 0 fail). The saves and the player's install were intact after every step. Known from that first pass:
+**start the game a minute or so after Steam, not at once**: when Steam's friends list is not ready the layer logs
+"Steam: exception in GetFriendCount; Steam transport disabled" and inviting over Steam is off until the game is
+restarted. Not tested: two PCs over Steam with this exact build, AMD / Intel cards. Everything of the earlier shared-world builds is in. New in the source repository with it: `HANDOFF.md`
 (what works, what does not, how to build, test and port it, where every finding is) and `NOTICE.md` (credit
 "Asher Sheets and his Discord playtester team" if you use any of this work). The package's README says so too, and
 no longer promises an update after a game patch. The one code change since 2f9dfe01, found by two more 50-minute

@@ -14059,3 +14059,21 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   start, porting, what is not in the repository, reusable parts, timeline); six read-only agents draft the other
   sections into docs/handoff/ (status by feature, native base map, layer map, open problems, test harness, research
   index). ROADMAP.md: a FINAL STATE note at the top. Post draft: download-bb7b02f9-draft.txt.
+- 19:38 pp86 ended: 1008 pass, 431 fail over 32 steps, every game step "Steam is not running"; SAVES OK and the
+  player's install back 5/5 in all 31 game steps; the test co-op world untouched. ~19:50-23:30 nothing ran: the
+  account's usage limit (the six agents used it up; three of them stopped at the limit, two of those after writing
+  their files). LESSON for a cost-bound day: research agents one at a time, not six at once.
+- 23:32 back. The handoff's sections were all there but the research index (30-coopplus-layer-map.md 476 lines and
+  40-open-problems.md 487 lines complete; 60-research-index.md written by hand from the document titles).
+  HANDOFF.md is GENERATED from docs/handoff/NN-*.md by tools/gen/make_handoff.py (2,773 lines; docs/handoff/values.txt
+  holds the two last-day texts). The test harness copied into tools/harness/ and the 3840 / 3850 port working tools
+  into tools/native-port/port3840 (with hand/) and port3850 (scratchpad export_tools.py: 201 files, the Steam account
+  number replaced by STEAM_ACCOUNT_ID in four of them, no other private line found). Committed 3b9bb1c, PUSHED.
+- 23:33 Steam started (steam.exe -silent; signed in by itself). Its content log: "AppID 3321460 state changed: Update
+  Required, Fully Installed (Update delayed for 29182 secs)", 2,189,510,416 bytes to download: Steam holds the
+  update back about 8 hours (the game was last played on 4 Dec), so the game is still 1.0.0.3850 (the installed exe =
+  the archived one, sha256 08d72c2b...).
+- 23:38 pp87 started in that window: the full 32 steps on the final package bb7b02f9 (`bash
+  build/scratch-keep/run_pp.sh pp87 bb7b02f9 static real fresh ... lagrun`, output build/native/chain_1210d.out).
+  Nothing was built since the package was made. Steam may still update the game between two steps (as on 26 Nov
+  mid-pass): from that step on the pass would not count. No shell until it ends.
