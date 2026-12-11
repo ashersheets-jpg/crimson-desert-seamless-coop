@@ -14040,3 +14040,22 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
   guard as first aid.
 - Plan: commit, native build + unit tests, package (package-native.ps1), the full 32 steps as pp86 on that package
   with no build in between, HANDOFF.md written during the pass (reads only), then push, post, and the roadmap page.
+- 19:18 native unit tests 98 / 98 (nativetests_1210a.out), then package 0.1.0-alpha+bb7b02f9 (outer bb7b02f, native
+  81ca55c; package_1210b.out): the zip's cdmp.asi = the build tree's (sha 5fd0ad5a...), NOTICE.md in the zip, the
+  README says FINAL BUILD, NOTICE-COOPPLUS.md in source-native.zip.
+- 19:20 pp86 started (`bash build/scratch-keep/run_pp.sh pp86 bb7b02f9 static real fresh ... lagrun`, output
+  build/native/chain_1210c.out). static: 12 pass, 0 fail. EVERY game step then failed within a minute:
+  pp86-fresh.out says "Steam is not running" (twocopy.ps1:75). No game started; each step still put the player's
+  install back (5/5) and SAVES OK. Not a fault of the build: the PC's Steam is closed (LastPlayed in the app manifest
+  = the 4 Dec run).
+- 19:3x *** THE GAME WAS PATCHED TODAY *** Steam's news feed for app 3321460: "Patch Notes Version 2.07.00",
+  2026-12-10 05:02 UTC (a content patch: housing, building, mercenaries; 2.06.01 of 30 Nov was 1.0.0.3850). The
+  installed game here is still 1.0.0.3850 only because Steam has not run since (manifest buildid 27031466,
+  AutoUpdateBehavior 0: it will update as soon as Steam starts). So for every player whose Steam updated today, the
+  posted 2f9dfe01 and the final bb7b02f9 switch themselves off. The 3850 exe is archived (build/exe-archive, same
+  size as the installed one). Decision put to the owner: port to 2.07.00 as the final build (a go / no-go after the
+  first measurements: function pairing, message numbers, struct fields), or leave the final build on 3850.
+- 19:2x-19:4x handoff: docs/handoff/00-overview.md written (credit term, what it is, the final build, layout, quick
+  start, porting, what is not in the repository, reusable parts, timeline); six read-only agents draft the other
+  sections into docs/handoff/ (status by feature, native base map, layer map, open problems, test harness, research
+  index). ROADMAP.md: a FINAL STATE note at the top. Post draft: download-bb7b02f9-draft.txt.

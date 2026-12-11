@@ -1,5 +1,12 @@
 # Crimson Desert Seamless Co-op+ — Autonomous Roadmap
 
+> **FINAL STATE (2026-12-11): development by the original author has ended.** This file is kept as it stood on the
+> last day: each task's line carries its history and its last known state ([x] done, [~] partly done or waiting on a
+> two-PC test, [ ] not started, [-] dropped, [!] blocked). A summary of every item, the open problems and how to
+> carry on are in [`HANDOFF.md`](HANDOFF.md). The instructions below were written for the AI coding agent that did
+> the work; they are kept because they explain how it was done. Credit is required if you use any of this work:
+> "Asher Sheets and his Discord playtester team" ([`NOTICE.md`](NOTICE.md)).
+
 You are continuing development of the mod "Crimson Desert Seamless Co-op+" (base game only, no DLC). Work through this file top to bottom without stopping to ask the user questions. The user will not be watching.
 
 ---

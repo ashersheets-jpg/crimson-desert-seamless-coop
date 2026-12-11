@@ -13,3 +13,12 @@ Methods that worked: functions close together keep their order and spacing (ToNe
 .data region share a shift (+0x454D60 around WorldSystem); a sequence with wildcards over its displacements decodes
 the global it reads; a vtable's slot confirms a function picked by bytes. ByJunter's Ghidra name list for 2976:
 upstream/cdmp-native/docs/research/ghidra/scripts/data/known_names_repo.csv.
+
+## The working folders of each port (added 2026-12-11)
+
+`port3663/`, `port3732/`, `port3840/` and `port3850/` are copies of the working folders `build/port<build>/` (the
+Python tools only, not their outputs). `port3840/hand/` holds the hand part of the large 3840 port: the four
+helpers' briefs, their rows with evidence and what was applied. The tools expect to run from `build/port<build>/`
+and carry the developer's absolute paths: copy the newest folder to `build/`, then run `make_port<NN>.py` for the
+next build (it copies the tools on and moves the build pair forward). The recipe: `docs/research/port-3850.md`
+(a small port) and `port-3840.md` (a large one); summary in `HANDOFF.md`, section 5.
