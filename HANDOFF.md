@@ -162,7 +162,9 @@ upstream\cdmp-native\scripts\build.ps1
 tools\package-native.ps1        # -> dist\CrimsonDesert-SeamlessCoop-<version>-shared-world.zip (+ mod-manager, + symbols)
 ```
 
-(These steps were not run on a second machine: a fresh clone was not built by the developer before the handoff.)
+(Checked on 2026-12-11: a fresh `git clone` of `main` into an empty folder on the developer's PC, then exactly these
+steps: the native base built and its 98 unit tests passed, the layer configured and built, both `.asi` files came
+out. Not checked on a second machine.)
 
 Rules that will save you a day each:
 
