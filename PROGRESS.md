@@ -14114,3 +14114,7 @@ pressing Y once, 48 s after the lobby shows ([dev] title_pad). SAVES OK, 5/5 in 
 **END STATE (2026-12-11).** Final build bb7b02f9 for game 1.0.0.3850: all 32 checklist steps passed on the exact
 package; on GitHub as a release; `main` = the final state with HANDOFF.md. Not done: the Discord post (signed out;
 text ready), the port to 1.0.0.4014 (measured and documented), the topic notes (kept private).
+
+- **23:34 11 Dec: Discord post made.** The owner signed in to Discord in the browser pane; the text of
+  `docs/release/shared-world-playtest/download-bb7b02f9.txt` was posted in #download-here unchanged. Still not done:
+  the port to 1.0.0.4014 and the topic notes.
